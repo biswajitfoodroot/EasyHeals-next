@@ -51,7 +51,7 @@ function Field({ label, required, children, hint }: { label: string; required?: 
   );
 }
 
-const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all";
+const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)] outline-none transition-all";
 const selectCls = `${inputCls} cursor-pointer`;
 
 function Spinner() {
@@ -64,7 +64,7 @@ function SubmitBtn({ busy, label, onClick }: { busy: boolean; label: string; onC
       type={onClick ? "button" : "submit"}
       onClick={onClick}
       disabled={busy}
-      className="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+      className="w-full py-3 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
     >
       {busy ? <><Spinner /> Please wait...</> : label}
     </button>
@@ -76,7 +76,7 @@ function MatchCard({ m, selected, onSelect, action }: { m: HospitalMatch; select
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left p-3.5 rounded-xl border transition-all ${selected ? "border-teal-500 bg-teal-50 ring-2 ring-teal-500/20" : "border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50"}`}
+      className={`w-full text-left p-3.5 rounded-xl border transition-all ${selected ? "border-[var(--primary)] bg-[var(--primary-light)] ring-2 ring-[var(--primary)]/20" : "border-slate-200 bg-white hover:border-[var(--primary)] hover:bg-slate-50"}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -88,13 +88,13 @@ function MatchCard({ m, selected, onSelect, action }: { m: HospitalMatch; select
           {m.phone && <p className="text-xs text-slate-400">📞 {m.phone}</p>}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
-          {m.verified && <span className="text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full font-medium">✅ Verified</span>}
+          {m.verified && <span className="text-xs bg-[var(--primary-light)] text-[var(--primary-dark)] px-2 py-0.5 rounded-full font-medium">✅ Verified</span>}
           {m.claimed && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium">Claimed</span>}
           <span className="text-xs text-slate-400 capitalize">{m.type?.replace("_", " ")}</span>
         </div>
       </div>
       {action && selected && (
-        <div className="mt-2 text-xs font-semibold text-teal-700 flex items-center gap-1">✓ {action}</div>
+        <div className="mt-2 text-xs font-semibold text-[var(--primary-dark)] flex items-center gap-1">✓ {action}</div>
       )}
     </button>
   );
@@ -426,12 +426,12 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                 {mode !== "select" && (
                   <button type="button" onClick={() => setModeAndReset("select")} className="text-slate-400 hover:text-slate-700 text-sm font-medium mr-1">←</button>
                 )}
-                <span className="text-xs font-semibold text-teal-700 uppercase tracking-wide">{modeLabels[mode]}</span>
+                <span className="text-xs font-semibold text-[var(--primary-dark)] uppercase tracking-wide">{modeLabels[mode]}</span>
               </div>
               {mode !== "select" && (
                 <div className="flex gap-1.5 mt-1.5">
                   {Array.from({ length: totalSteps }).map((_, i) => (
-                    <div key={i} className={`h-1.5 rounded-full transition-all ${i < step ? "bg-teal-500" : "bg-slate-200"} ${i === step - 1 ? "w-8" : "w-4"}`} />
+                    <div key={i} className={`h-1.5 rounded-full transition-all ${i < step ? "bg-[var(--primary)]" : "bg-slate-200"} ${i === step - 1 ? "w-8" : "w-4"}`} />
                   ))}
                 </div>
               )}
@@ -467,7 +467,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                 {success.dashboardUrl ? (
                   <a
                     href={success.dashboardUrl}
-                    className="block w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm text-center transition-colors"
+                    className="block w-full py-3 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm text-center transition-colors"
                   >
                     Go to Your Portal Dashboard →
                   </a>
@@ -484,7 +484,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
             ) : !authChecked ? (
               /* Auth loading */
               <div className="flex justify-center py-12">
-                <div className="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
               </div>
             ) : !authUser ? (
               /* ── Google Sign-in Screen ── */
@@ -502,7 +502,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                 {!GOOGLE_CLIENT_ID && (
                   <p className="text-xs text-red-500">Google Client ID not configured.</p>
                 )}
-                {busy && <p className="text-sm text-teal-600">Verifying...</p>}
+                {busy && <p className="text-sm text-[var(--primary)]">Verifying...</p>}
                 <div className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3 text-left space-y-1">
                   <p className="font-semibold text-slate-500">Why Google sign-in?</p>
                   <p>Verifying your Google account helps prevent fraudulent listings and gives us a secure identity to process your request.</p>
@@ -524,7 +524,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                       icon: "🏥",
                       title: "Register New Facility",
                       desc: "Create a brand new listing — hospital, clinic, diagnostic centre, or nursing home.",
-                      color: "border-teal-200 hover:border-teal-400 hover:bg-teal-50",
+                      color: "border-[var(--line)] hover:border-[var(--primary)] hover:bg-[var(--primary-light)]",
                     },
                     {
                       mode: "claim" as Mode,
@@ -574,7 +574,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                           key={ft.value}
                           type="button"
                           onClick={() => { setFacilityType(ft.value); setError(null); }}
-                          className={`p-4 rounded-xl border-2 text-left transition-all ${facilityType === ft.value ? "border-teal-500 bg-teal-50 ring-2 ring-teal-500/20" : "border-slate-200 hover:border-teal-300 bg-white"}`}
+                          className={`p-4 rounded-xl border-2 text-left transition-all ${facilityType === ft.value ? "border-[var(--primary)] bg-[var(--primary-light)] ring-2 ring-[var(--primary)]/20" : "border-slate-200 hover:border-[var(--primary)] bg-white"}`}
                         >
                           <div className="text-2xl mb-1">{ft.icon}</div>
                           <p className="font-semibold text-slate-800 text-sm">{ft.label}</p>
@@ -585,7 +585,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                     <button
                       type="button"
                       onClick={goNext}
-                      className="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                      className="w-full py-3 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                     >
                       Continue →
                     </button>
@@ -655,7 +655,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                                     <p className="font-semibold text-slate-800 text-sm">{m.name}</p>
                                     <p className="text-xs text-slate-500">{m.city}{m.state ? `, ${m.state}` : ""}{m.pincode ? ` — ${m.pincode}` : ""}</p>
                                   </div>
-                                  {m.verified && <span className="text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full shrink-0">✅ Verified</span>}
+                                  {m.verified && <span className="text-xs bg-[var(--primary-light)] text-[var(--primary-dark)] px-2 py-0.5 rounded-full shrink-0">✅ Verified</span>}
                                 </div>
                                 <button
                                   type="button"
@@ -684,7 +684,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                           if (dupMatches.length > 0 && !acknowledgedDup) { setError("Please confirm this is not a duplicate, or claim an existing listing."); return; }
                           goNext();
                         }}
-                        className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                        className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                       >
                         Continue →
                       </button>
@@ -721,7 +721,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
 
                     <div className="flex gap-3 pt-1">
                       <button type="button" onClick={goBack} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm border border-slate-200 transition-colors">← Back</button>
-                      <button type="button" onClick={() => void submitNew()} disabled={busy} className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+                      <button type="button" onClick={() => void submitNew()} disabled={busy} className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
                         {busy ? <><Spinner /> Creating...</> : "Create Facility →"}
                       </button>
                     </div>
@@ -752,7 +752,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                       <button
                         type="button"
                         onClick={() => { if (!claimSelected) { setError("Please select a facility."); return; } goNext(); }}
-                        className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                        className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                       >
                         Continue →
                       </button>
@@ -762,9 +762,9 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
 
                 {step === 2 && (
                   <div className="space-y-4">
-                    <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 text-sm">
-                      <p className="font-semibold text-teal-800">Claiming: {claimSelected?.name}</p>
-                      <p className="text-xs text-teal-600">{claimSelected?.city}{claimSelected?.state ? `, ${claimSelected.state}` : ""}</p>
+                    <div className="bg-[var(--primary-light)] border border-[var(--line)] rounded-xl p-3 text-sm">
+                      <p className="font-semibold text-[var(--primary-dark)]">Claiming: {claimSelected?.name}</p>
+                      <p className="text-xs text-[var(--primary)]">{claimSelected?.city}{claimSelected?.state ? `, ${claimSelected.state}` : ""}</p>
                     </div>
 
                     <Field label="Your relationship to this facility" required>
@@ -810,7 +810,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                           if (!claimDocs.trim()) { setError("At least one proof document URL is required."); return; }
                           goNext();
                         }}
-                        className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                        className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                       >
                         Continue →
                       </button>
@@ -829,7 +829,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                     </Field>
 
                     <label className="flex items-start gap-3 cursor-pointer p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 accent-teal-600 shrink-0" />
+                      <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 accent-[var(--primary)] shrink-0" />
                       <span className="text-xs text-slate-700 leading-relaxed">
                         I declare that I am an authorized representative of <strong>{claimSelected?.name}</strong> and that all information and documents provided are genuine and accurate. I understand that providing false information may result in permanent account suspension.
                       </span>
@@ -873,7 +873,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                       <button
                         type="button"
                         onClick={() => { if (!dupSelected) { setError("Please select the duplicate listing."); return; } goNext(); }}
-                        className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                        className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                       >
                         Continue →
                       </button>
@@ -934,7 +934,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
                           if (!dupDocs.trim()) { setError("At least one proof document URL is required."); return; }
                           goNext();
                         }}
-                        className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm transition-colors"
+                        className="flex-1 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-semibold rounded-xl text-sm transition-colors"
                       >
                         Continue →
                       </button>
