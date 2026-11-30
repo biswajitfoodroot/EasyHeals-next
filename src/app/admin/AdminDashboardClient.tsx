@@ -134,7 +134,15 @@ type Hospital = {
   slug: string;
   isActive: boolean;
   specialties: string[] | null;
+  networkTierCode?: string | null;
 };
+
+/** Appends the hospitals from `more` that are not already in `list`. */
+function appendNewHospitals(list: Hospital[], more: Hospital[]): Hospital[] {
+  const seen = new Set(list.map((h) => h.id));
+  return [...list, ...more.filter((h) => !seen.has(h.id))];
+}
+
 type TaxonomyNode = {
   id: string;
   title: string;
@@ -148,6 +156,7 @@ type TaxonomyNode = {
 type Props = {
   me: Me;
   hospitals: Hospital[];
+  networkHospitals: Hospital[];
   nodes: TaxonomyNode[];
 };
 
@@ -312,7 +321,7 @@ function getDefaultTab(role: string, allowed: Tab[]): Tab {
   return allowed[0] ?? "contributions";
 }
 
-export default function AdminDashboardClient({ me, hospitals: initialHospitals, nodes: initialNodes }: Props) {
+export default function AdminDashboardClient({ me, hospitals: initialHospitals, networkHospitals: initialNetworkHospitals, nodes: initialNodes }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as Tab | null;
@@ -334,7 +343,10 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   }, [tabParam]);
 
   // ── Hospital Management ─────────────────────────────────────────────────────
-  const [hospitalList, setHospitalList] = useState<Hospital[]>(initialHospitals);
+  const [hospitalList, setHospitalList] = useState<Hospital[]>(() => appendNewHospitals(initialHospitals, initialNetworkHospitals));
+  // Rows consumed from the recent-first listing; differs from hospitalList.length once network rows are merged in
+  const [hospitalOffset, setHospitalOffset] = useState(initialHospitals.length);
+  const [hospitalNetworkOnly, setHospitalNetworkOnly] = useState(initialNetworkHospitals.length > 0);
   const [hospitalHasMore, setHospitalHasMore] = useState(initialHospitals.length >= 500);
   const [hospitalLoadingMore, setHospitalLoadingMore] = useState(false);
   const [hospitalSearch, setHospitalSearch] = useState("");
@@ -566,9 +578,12 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
       const matchStatus =
         hospitalStatusFilter === "all" ||
         (hospitalStatusFilter === "active" ? h.isActive : !h.isActive);
-      return matchSearch && matchCity && matchStatus;
+      const matchNetwork = !hospitalNetworkOnly || Boolean(h.networkTierCode);
+      return matchSearch && matchCity && matchStatus && matchNetwork;
     });
-  }, [hospitalList, hospitalSearch, hospitalCityFilter, hospitalStatusFilter]);
+  }, [hospitalList, hospitalSearch, hospitalCityFilter, hospitalStatusFilter, hospitalNetworkOnly]);
+
+  const networkHospitalCount = useMemo(() => hospitalList.filter((h) => h.networkTierCode).length, [hospitalList]);
 
   const allFilteredSelected = filteredHospitals.length > 0 && filteredHospitals.every(h => selectedHospitalIds.includes(h.id));
 
@@ -613,10 +628,11 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
     if (hospitalLoadingMore || !hospitalHasMore) return;
     setHospitalLoadingMore(true);
     try {
-      const res = await fetch(`/api/hospitals?offset=${hospitalList.length}&limit=500`, { credentials: "include", cache: "no-store" });
+      const res = await fetch(`/api/hospitals?offset=${hospitalOffset}&limit=500`, { credentials: "include", cache: "no-store" });
       if (!res.ok) return;
       const json = await res.json() as { data: Hospital[]; hasMore: boolean };
-      setHospitalList(prev => [...prev, ...json.data]);
+      setHospitalList(prev => appendNewHospitals(prev, json.data));
+      setHospitalOffset(prev => prev + json.data.length);
       setHospitalHasMore(json.hasMore);
     } finally {
       setHospitalLoadingMore(false);
@@ -704,6 +720,8 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
       return;
     }
     setHospitalList((prev) => prev.filter((item) => item.id !== h.id));
+    // May step back one row too far for a merged-in network hospital; appendNewHospitals drops repeats
+    setHospitalOffset((prev) => Math.max(0, prev - 1));
     setHospitalMgmtMsg({ type: "success", text: `"${h.name}" deleted.` });
     setTimeout(() => setHospitalMgmtMsg(null), 3000);
   }
@@ -737,6 +755,8 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
     const body = await res.json();
     if (body.data) {
       setHospitalList((prev) => [body.data as Hospital, ...prev]);
+      setHospitalOffset((prev) => prev + 1);
+      setHospitalNetworkOnly(false); // a new hospital is not in the network yet, so keep it visible
     }
     setCreateHospMsg({ type: "success", text: `"${body.data?.name}" created successfully!` });
     setNewHospName("");
@@ -1911,6 +1931,15 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
             </div>
             <select
               className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none text-sm text-slate-700"
+              value={hospitalNetworkOnly ? "network" : "all"}
+              onChange={(e) => setHospitalNetworkOnly(e.target.value === "network")}
+              aria-label="Network filter"
+            >
+              <option value="network">Network Hospitals ({networkHospitalCount})</option>
+              <option value="all">All Hospitals</option>
+            </select>
+            <select
+              className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none text-sm text-slate-700"
               value={hospitalCityFilter}
               onChange={(e) => setHospitalCityFilter(e.target.value)}
             >
@@ -1975,6 +2004,15 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm">
                       No hospitals match your filters.
+                      {hospitalNetworkOnly && (
+                        <button
+                          type="button"
+                          onClick={() => setHospitalNetworkOnly(false)}
+                          className="block mx-auto mt-3 min-h-[44px] px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm text-teal-700 hover:bg-teal-50"
+                        >
+                          Show all hospitals
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )}
@@ -1992,6 +2030,11 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                       <td className="px-4 py-3.5 max-w-[240px]">
                         <p className="font-semibold text-slate-800 truncate">{h.name}</p>
                         <p className="text-xs text-slate-400 mt-0.5 truncate">{h.slug}</p>
+                        {h.networkTierCode && (
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-[10px] font-semibold text-teal-700 capitalize">
+                            Network · {h.networkTierCode}
+                          </span>
+                        )}
                         <button
                           className="text-[10px] text-slate-300 font-mono mt-0.5 hover:text-teal-600 transition-colors"
                           title={`UUID: ${h.id} — click to copy`}
@@ -2167,7 +2210,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
           </div>
 
           {/* Load More */}
-          {hospitalHasMore && (
+          {hospitalHasMore && !hospitalNetworkOnly && (
             <div className="px-6 py-4 border-t border-slate-100 flex justify-center">
               <button
                 type="button"

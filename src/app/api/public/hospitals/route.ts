@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { listHospitalsDirectory } from "@/lib/profile-data";
+import { listHospitalsDirectory, NETWORK_DIRECTORY_LIMIT } from "@/lib/profile-data";
 import { normalizeCityName } from "@/lib/strings";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
   const offset = Math.max(0, Number(req.nextUrl.searchParams.get("offset") ?? 0));
   const q = req.nextUrl.searchParams.get("q") ?? undefined;
   const city = req.nextUrl.searchParams.get("city") ?? undefined;
-  const { items, hasMore } = await listHospitalsDirectory(20, offset, q, city);
+  const networkOnly = req.nextUrl.searchParams.get("network") === "1";
+  const limit = networkOnly ? NETWORK_DIRECTORY_LIMIT : 20;
+  const { items, hasMore } = await listHospitalsDirectory(limit, offset, q, city, networkOnly);
 
   const data = items.map((row) => ({
     id: row.id,

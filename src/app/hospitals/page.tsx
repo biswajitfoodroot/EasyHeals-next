@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { DirectorySearchList } from "@/components/profiles/DirectorySearchList";
-import { listHospitalsDirectory, listHospitalsFilterMeta } from "@/lib/profile-data";
+import { listHospitalsDirectory, listHospitalsFilterMeta, NETWORK_DIRECTORY_LIMIT } from "@/lib/profile-data";
 import { buildMetadata, buildItemListJsonLd, absoluteUrl } from "@/lib/seo";
 import { normalizeCityName } from "@/lib/strings";
 
@@ -14,10 +14,14 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function HospitalsPage() {
-  const [{ items: rows, hasMore }, metaRows] = await Promise.all([
-    listHospitalsDirectory(20, 0),
+  const [network, metaRows] = await Promise.all([
+    listHospitalsDirectory(NETWORK_DIRECTORY_LIMIT, 0, undefined, undefined, true),
     listHospitalsFilterMeta(),
   ]);
+
+  // Default to network hospitals; fall back to the full list so the page is never empty.
+  const defaultNetworkOnly = network.items.length > 0;
+  const { items: rows, hasMore } = defaultNetworkOnly ? network : await listHospitalsDirectory(20, 0);
 
   const cityOptions = Array.from(new Set(metaRows.map((item) => normalizeCityName(item.city)))).sort((a, b) => a.localeCompare(b));
 
@@ -38,6 +42,7 @@ export default async function HospitalsPage() {
         kind="hospital"
         cityOptions={cityOptions}
         hasMore={hasMore}
+        defaultNetworkOnly={defaultNetworkOnly}
         items={rows.map((row) => ({
           id: row.id,
           name: row.name,

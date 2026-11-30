@@ -2245,7 +2245,14 @@ a.contactValue:hover {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
   padding: 0;
+}
+
+.scopeToggleGroup {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .viewToggle,

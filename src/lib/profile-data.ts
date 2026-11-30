@@ -5,7 +5,16 @@ import { doctorHospitalAffiliations, doctors, hospitalListingPackages, hospitals
 import { enrichDoctorProfile } from "@/lib/doctor-enrich";
 import { buildDirectionsUrl, buildEmbedMapUrl, formatHospitalLocation, parseJsonRecord, parseStringArray } from "@/lib/profiles";
 
-export async function listHospitalsDirectory(limit = 100, offset = 0, q?: string, city?: string) {
+// Network hospitals are listed in full rather than paged; this is only a safety cap.
+export const NETWORK_DIRECTORY_LIMIT = 1000;
+
+// A hospital is in the network when it has an accepted agreement with a tier.
+// `hospitals.id` is written literally so the subquery correlates with the outer table.
+// Subqueries (not a JOIN) avoid fan-out when a hospital has multiple agreements.
+export const hospitalNetworkTierCode = sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
+export const isNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL)`;
+
+export async function listHospitalsDirectory(limit = 100, offset = 0, q?: string, city?: string, networkOnly = false) {
   const rows = await db
     .select({
       id: hospitals.id,
@@ -21,13 +30,13 @@ export async function listHospitalsDirectory(limit = 100, offset = 0, q?: string
       description: sql<string>`substr(${hospitals.description}, 1, 90)`,
       isPrivate: hospitals.isPrivate,
       isActive: hospitals.isActive,
-      // Correlated subquery avoids JOIN-fanout when a hospital has multiple agreements
-      networkTierCode: sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' LIMIT 1)`,
+      networkTierCode: hospitalNetworkTierCode,
     })
     .from(hospitals)
     .where(and(
       eq(hospitals.isActive, true),
       eq(hospitals.isPrivate, true),
+      networkOnly ? isNetworkHospital : undefined,
       city ? eq(hospitals.city, city) : undefined,
       q?.trim() ? or(
         like(hospitals.name, `%${q.trim()}%`),

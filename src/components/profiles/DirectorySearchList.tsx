@@ -41,6 +41,8 @@ type DirectorySearchListProps = {
   items: DirectoryItem[];
   cityOptions: string[];
   hasMore?: boolean;
+  /** Hospital directory only: `items` holds network hospitals and that filter starts selected. */
+  defaultNetworkOnly?: boolean;
 };
 
 function Stars({ rating, reviewCount }: { rating: number; reviewCount?: number }) {
@@ -55,11 +57,12 @@ function Stars({ rating, reviewCount }: { rating: number; reviewCount?: number }
   );
 }
 
-export function DirectorySearchList({ kind, items, cityOptions, hasMore: initialHasMore = false }: DirectorySearchListProps) {
+export function DirectorySearchList({ kind, items, cityOptions, hasMore: initialHasMore = false, defaultNetworkOnly = false }: DirectorySearchListProps) {
   const { t } = useTranslations();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("all");
   const [specialty, setSpecialty] = useState("all");
+  const [networkOnly, setNetworkOnly] = useState(defaultNetworkOnly);
   const [sort, setSort] = useState<"rating" | "name" | "reviews">("rating");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
@@ -75,8 +78,8 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
   const [loadingMore, setLoadingMore] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Track q+city that are currently reflected in allItems so Load More sends the same params
-  const fetchParamsRef = useRef<{ q: string; city: string }>({ q: "", city: "all" });
+  // Track the server-side params reflected in allItems so Load More sends the same ones
+  const fetchParamsRef = useRef({ q: "", city: "all", networkOnly: defaultNetworkOnly });
 
   function openFilterSheet() {
     setDraftCity(city);
@@ -100,7 +103,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
 
   const activeFilterCount = [city !== "all", specialty !== "all", sort !== "rating"].filter(Boolean).length;
 
-  // city and query are handled server-side; specialty and sort remain client-side
+  // city, query and network are handled server-side; specialty and sort remain client-side
   const filtered = useMemo(() => {
     let result = allItems.filter((item) => {
       if (specialty !== "all" && !item.specialties.some((s) => s.trim() === specialty)) return false;
@@ -122,51 +125,59 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
 
   const apiBase = kind === "hospital" ? "/api/public/hospitals" : "/api/public/doctors";
 
-  function buildApiUrl(offsetVal: number, qVal: string, cityVal: string) {
+  function buildApiUrl(offsetVal: number, filters: typeof fetchParamsRef.current) {
     const params = new URLSearchParams({ offset: String(offsetVal) });
-    if (qVal) params.set("q", qVal);
-    if (cityVal !== "all") params.set("city", cityVal);
+    if (filters.q) params.set("q", filters.q);
+    if (filters.city !== "all") params.set("city", filters.city);
+    if (filters.networkOnly) params.set("network", "1");
     return `${apiBase}?${params}`;
   }
 
-  // Debounced server-side search whenever query or city changes
+  // Debounced server-side search whenever query, city or network filter changes
   useEffect(() => {
-    const qTrimmed = query.trim();
+    const next = { q: query.trim(), city, networkOnly };
+    let cancelled = false; // ignore responses that arrive after the filters changed again
     const timer = setTimeout(async () => {
-      if (qTrimmed === fetchParamsRef.current.q && city === fetchParamsRef.current.city) return;
+      const current = fetchParamsRef.current;
+      if (next.q === current.q && next.city === current.city && next.networkOnly === current.networkOnly) return;
 
-      if (!qTrimmed && city === "all") {
-        // No active filter — reset to the SSR initial data
+      if (!next.q && next.city === "all" && next.networkOnly === defaultNetworkOnly) {
+        // Back to the default view — reset to the SSR initial data
         setAllItems(items);
         setServerOffset(items.length);
         setServerHasMore(initialHasMore);
-        fetchParamsRef.current = { q: "", city: "all" };
+        fetchParamsRef.current = next;
         return;
       }
 
       setIsSearching(true);
       try {
-        const res = await fetch(buildApiUrl(0, qTrimmed, city), { credentials: "include", cache: "no-store" });
+        const res = await fetch(buildApiUrl(0, next), { credentials: "include", cache: "no-store" });
         if (!res.ok) return;
         const json = await res.json() as { data: DirectoryItem[]; hasMore: boolean };
+        if (cancelled) return;
         setAllItems(json.data);
         setServerOffset(json.data.length);
         setServerHasMore(json.hasMore);
-        fetchParamsRef.current = { q: qTrimmed, city };
+        fetchParamsRef.current = next;
       } finally {
-        setIsSearching(false);
+        if (!cancelled) setIsSearching(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      setIsSearching(false);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, city]);
+  }, [query, city, networkOnly]);
 
   async function handleLoadMore() {
     if (loadingMore || !serverHasMore) return;
     setLoadingMore(true);
 
-    // Server already filters by q+city; only specialty remains client-side
+    // Server already filters by q+city+network; only specialty remains client-side
     function passesSpecialty(item: DirectoryItem) {
       if (specialty !== "all" && !item.specialties.some((s) => s.trim() === specialty)) return false;
       return true;
@@ -176,7 +187,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
     // or the server runs out of data. Caps at 4 requests to avoid runaway loops.
     const MIN_VISIBLE = 10;
     const MAX_BATCHES = 4;
-    const { q: currentQ, city: currentCity } = fetchParamsRef.current;
+    const filters = fetchParamsRef.current;
 
     let currentOffset = serverOffset;
     let accumulated: DirectoryItem[] = [];
@@ -184,7 +195,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
 
     try {
       for (let batch = 0; batch < MAX_BATCHES; batch++) {
-        const res = await fetch(buildApiUrl(currentOffset, currentQ, currentCity), { credentials: "include", cache: "no-store" });
+        const res = await fetch(buildApiUrl(currentOffset, filters), { credentials: "include", cache: "no-store" });
         if (!res.ok) break;
         const json = await res.json() as { data: DirectoryItem[]; hasMore: boolean };
         accumulated = [...accumulated, ...json.data];
@@ -192,6 +203,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
         hasMoreServer = json.hasMore;
         if (!hasMoreServer || accumulated.filter(passesSpecialty).length >= MIN_VISIBLE) break;
       }
+      if (fetchParamsRef.current !== filters) return; // filters changed while loading
       setAllItems((prev) => [...prev, ...accumulated]);
       setServerOffset(currentOffset);
       setServerHasMore(hasMoreServer);
@@ -328,6 +340,28 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
           </svg>
           {t("common.mapView")}
         </button>
+
+        {/* Network filter — the map embed shows Google results, so this applies to the list only */}
+        {kind === "hospital" && viewMode === "list" && (
+          <div className={styles.scopeToggleGroup} role="group" aria-label={t("common.filters")}>
+            <button
+              type="button"
+              className={networkOnly ? styles.viewToggleActive : styles.viewToggle}
+              onClick={() => setNetworkOnly(true)}
+              aria-pressed={networkOnly}
+            >
+              ✦ {t("common.networkHospitals")}
+            </button>
+            <button
+              type="button"
+              className={!networkOnly ? styles.viewToggleActive : styles.viewToggle}
+              onClick={() => setNetworkOnly(false)}
+              aria-pressed={!networkOnly}
+            >
+              {t("common.allHospitals")}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Map view panel ── */}
@@ -540,8 +574,15 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
           </article>
         ))}
 
-        {filtered.length === 0 && (
-          <p className={styles.emptyState}>{t("common.noResults")}</p>
+        {filtered.length === 0 && !isSearching && (
+          <div className={styles.emptyState}>
+            <p>{t("common.noResults")}</p>
+            {kind === "hospital" && networkOnly && (
+              <button type="button" className={styles.clearFiltersBtn} onClick={() => setNetworkOnly(false)}>
+                {t("common.showAllHospitals")}
+              </button>
+            )}
+          </div>
         )}
       </section>
 
