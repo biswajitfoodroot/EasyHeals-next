@@ -23,6 +23,12 @@ export const MT_CITIES: Record<string, readonly string[]> = {
   Kolkata: ["kolkata"],
 };
 
+/** The launch city a hospital's city belongs to, or null if it is outside all six. */
+export function launchCity(city: string): string | null {
+  const value = city.trim().toLowerCase();
+  return Object.entries(MT_CITIES).find(([, spellings]) => spellings.includes(value))?.[0] ?? null;
+}
+
 export const MT_REPLY_HOURS = 12;
 export const MT_ESCALATE_HOURS = 8;
 export const MT_CONSENT_VERSION = "mt-enquiry-1";

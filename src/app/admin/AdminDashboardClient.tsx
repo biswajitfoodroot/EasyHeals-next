@@ -11,6 +11,7 @@ import KycReviewTabContent from "./KycReviewTabContent";
 import { ResearchFieldSelector, defaultSelectedFields } from "@/components/admin/ResearchFieldSelector";
 import { ResearchWorkspace } from "@/app/admin/research/ResearchWorkspace";
 import { ScraperWorkspace } from "@/app/admin/ingestion/ScraperWorkspace";
+import { MtListingBadge, MtListingPanel, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
 
 // ── 40-Specialty Master List ─────────────────────────────────────────────────
 const SPECIALTY_LIST = [
@@ -357,6 +358,11 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   const [hospitalMgmtBusy, setHospitalMgmtBusy] = useState(false);
   const [hospitalMgmtMsg, setHospitalMgmtMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [selectedHospitalIds, setSelectedHospitalIds] = useState<string[]>([]);
+  // Medical tourism listing: only roles allowed to change what patients see
+  const canListForMt = ["owner", "admin", "admin_manager"].includes(me.role);
+  const mt = useMtListings(canListForMt && activeTab === "hospitals");
+  const [hospitalMtOnly, setHospitalMtOnly] = useState(false);
+  const [mtHospitalId, setMtHospitalId] = useState<string | null>(null);
 
   // ── Quick Create Hospital ───────────────────────────────────────────────────
   const [showAddHospital, setShowAddHospital] = useState(false);
@@ -579,11 +585,13 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
         hospitalStatusFilter === "all" ||
         (hospitalStatusFilter === "active" ? h.isActive : !h.isActive);
       const matchNetwork = !hospitalNetworkOnly || Boolean(h.networkTierCode);
-      return matchSearch && matchCity && matchStatus && matchNetwork;
+      const matchMt = !hospitalMtOnly || Boolean(mt.listings?.get(h.id)?.ready);
+      return matchSearch && matchCity && matchStatus && matchNetwork && matchMt;
     });
-  }, [hospitalList, hospitalSearch, hospitalCityFilter, hospitalStatusFilter, hospitalNetworkOnly]);
+  }, [hospitalList, hospitalSearch, hospitalCityFilter, hospitalStatusFilter, hospitalNetworkOnly, hospitalMtOnly, mt.listings]);
 
   const networkHospitalCount = useMemo(() => hospitalList.filter((h) => h.networkTierCode).length, [hospitalList]);
+  const mtHospitalCount = useMemo(() => hospitalList.filter((h) => mt.listings?.get(h.id)?.ready).length, [hospitalList, mt.listings]);
 
   const allFilteredSelected = filteredHospitals.length > 0 && filteredHospitals.every(h => selectedHospitalIds.includes(h.id));
 
@@ -1931,11 +1939,15 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
             </div>
             <select
               className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none text-sm text-slate-700"
-              value={hospitalNetworkOnly ? "network" : "all"}
-              onChange={(e) => setHospitalNetworkOnly(e.target.value === "network")}
-              aria-label="Network filter"
+              value={hospitalMtOnly ? "medicaltourism" : hospitalNetworkOnly ? "network" : "all"}
+              onChange={(e) => {
+                setHospitalNetworkOnly(e.target.value === "network");
+                setHospitalMtOnly(e.target.value === "medicaltourism");
+              }}
+              aria-label="Hospital list filter"
             >
               <option value="network">Network Hospitals ({networkHospitalCount})</option>
+              {mt.listings && <option value="medicaltourism">Medical Tourism Hospitals ({mtHospitalCount})</option>}
               <option value="all">All Hospitals</option>
             </select>
             <select
@@ -1976,6 +1988,11 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
           {hospitalMgmtMsg && (
             <div className="px-6 pt-4">
               <Toast msg={hospitalMgmtMsg} />
+            </div>
+          )}
+          {mt.error && (
+            <div className="px-6 pt-4">
+              <Toast msg={{ type: "error", text: `Medical tourism listing could not be loaded: ${mt.error}` }} />
             </div>
           )}
 
@@ -2035,6 +2052,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                             Network · {h.networkTierCode}
                           </span>
                         )}
+                        <MtListingBadge listing={mt.listings?.get(h.id)} />
                         <button
                           className="text-[10px] text-slate-300 font-mono mt-0.5 hover:text-teal-600 transition-colors"
                           title={`UUID: ${h.id} — click to copy`}
@@ -2103,6 +2121,18 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                           >
                             🤖
                           </button>
+                          {mt.listings && (
+                            <button
+                              type="button"
+                              onClick={() => setMtHospitalId(mtHospitalId === h.id ? null : h.id)}
+                              aria-expanded={mtHospitalId === h.id}
+                              aria-label={`Medical tourism: ${h.name}`}
+                              title="Show in Medical Tourism"
+                              className={`p-1.5 rounded-lg transition-all text-sm leading-none ${mtHospitalId === h.id ? "bg-sky-100" : mt.listings.get(h.id)?.ready ? "bg-sky-50 hover:bg-sky-100" : "grayscale hover:grayscale-0 hover:bg-sky-50"}`}
+                            >
+                              🌏
+                            </button>
+                          )}
                           <button
                             onClick={() => onDeleteHospital(h)}
                             disabled={hospitalMgmtBusy}
@@ -2116,6 +2146,13 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                         </div>
                       </td>
                     </tr>
+                    {mtHospitalId === h.id && mt.listings && (
+                      <tr className="bg-sky-50/40">
+                        <td colSpan={6} className="px-6 py-5">
+                          <MtListingPanel hospital={h} listing={mt.listings.get(h.id)} onSaved={mt.reload} onClose={() => setMtHospitalId(null)} />
+                        </td>
+                      </tr>
+                    )}
                     {/* Inline edit row */}
                     {editingHospitalId === h.id && (
                       <tr className="bg-teal-50/40">
@@ -2210,7 +2247,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
           </div>
 
           {/* Load More */}
-          {hospitalHasMore && !hospitalNetworkOnly && (
+          {hospitalHasMore && !hospitalNetworkOnly && !hospitalMtOnly && (
             <div className="px-6 py-4 border-t border-slate-100 flex justify-center">
               <button
                 type="button"

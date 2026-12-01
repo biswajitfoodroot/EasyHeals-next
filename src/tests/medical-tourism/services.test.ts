@@ -15,7 +15,7 @@ vi.hoisted(() => {
 
 import * as mt from "@/db/mt-schema";
 import { hospitals } from "@/db/schema";
-import { listPublicHospitals, listPublicPartners, listPublicPrices, partnerSchema, priceSchema, profileSchema, savePartner, savePrice, saveProfile } from "@/lib/medical-tourism/server/directory";
+import { listProfiles, listPublicHospitals, listPublicPartners,listPublicPrices, partnerSchema, priceSchema, profileSchema, savePartner, savePrice, saveProfile } from "@/lib/medical-tourism/server/directory";
 import { createEnquiry, enquirySchema, enquirySummary, getEnquiry, listEnquiries, updateEnquiry } from "@/lib/medical-tourism/server/enquiries";
 import { createPartnerRequest, listPartnerRequests, partnerRequestSchema } from "@/lib/medical-tourism/server/partner-requests";
 
@@ -151,6 +151,10 @@ describe("hospitals and prices", () => {
     const listed = await listPublicHospitals(db, NOW);
     expect(listed.map((h) => [h.name, h.city])).toEqual([["Alpha Hospital", "Bangalore"]]);
     expect(listed[0].accreditations).toEqual([{ type: "NABH", verifiedYear: "2026" }]);
+
+    // the main Hospitals tab sees every saved profile, with whether patients can see it
+    const profiles = await listProfiles(db, NOW);
+    expect(profiles.map((p) => [p.hospitalId, p.ready, p.shown]).sort()).toEqual([["a", true, true], ["b", true, false]]);
   });
 
   it("never allows a range for transplant or fertility and hides expired ranges", async () => {

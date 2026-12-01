@@ -8,7 +8,7 @@ import { apiRequest, buttonClass, cardClass, Field, ghostClass, inputClass, Noti
 
 type Accreditation = { type: "NABH" | "JCI"; number?: string; validUntil: string; verifiedOn: string };
 
-type Profile = {
+export type Profile = {
   ready: boolean; consentBy: string | null; consentOn: string | null; deskPhone: string | null; deskEmail: string | null;
   languages: string[]; services: string[]; accreditations: Accreditation[];
 };
@@ -55,7 +55,7 @@ export function Hospitals() {
   );
 }
 
-function ProfileForm({ hospital, onSaved }: { hospital: Hospital; onSaved: () => void }) {
+export function ProfileForm({ hospital, onSaved }: { hospital: Hospital; onSaved: () => void }) {
   const current = hospital.profile;
   const find = (type: Accreditation["type"]) => current?.accreditations.find((item) => item.type === type);
   const blank = (type: Accreditation["type"]) => ({

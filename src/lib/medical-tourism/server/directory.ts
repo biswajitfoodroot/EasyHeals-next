@@ -8,7 +8,7 @@ import { z } from "zod";
 import { mtHospitalProfiles, mtPartners, mtPriceRanges, mtReplyTemplates } from "@/db/mt-schema";
 import { hospitals } from "@/db/schema";
 import { AppError } from "@/lib/errors/app-error";
-import { MT_CITIES, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
+import { launchCity, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
 import type { LocalPartner } from "@/lib/medical-tourism/partners";
 
 import type { MtDb } from "./db";
@@ -28,10 +28,7 @@ const optionalEmail = z.union([z.literal(""), z.email()]).optional().transform((
 
 const invalid = (message: string) => new AppError("VALIDATION_ERROR", message, message, 400);
 
-export function launchCity(city: string): string | null {
-  const value = city.trim().toLowerCase();
-  return Object.entries(MT_CITIES).find(([, spellings]) => spellings.includes(value))?.[0] ?? null;
-}
+export { launchCity };
 
 export function isTestRecord(name: string): boolean {
   return /\b(test|demo|dummy)\b/i.test(name);
@@ -84,6 +81,16 @@ export async function searchHospitals(db: MtDb, query: string) {
     .where(like(hospitals.name, `%${query.trim()}%`))
     .orderBy(asc(hospitals.name))
     .limit(30);
+}
+
+/**
+ * Every saved profile, marked with whether patients can see the hospital now.
+ * Includes unlisted ones, so that editing a hospital never starts from a blank form.
+ */
+export async function listProfiles(db: MtDb, now = new Date()) {
+  const [profiles, shown] = await Promise.all([db.select().from(mtHospitalProfiles), listPublicHospitals(db, now)]);
+  const visible = new Set(shown.map((hospital) => hospital.id));
+  return profiles.map((profile) => ({ ...profile, shown: visible.has(profile.hospitalId) }));
 }
 
 export type PublicHospital = {
