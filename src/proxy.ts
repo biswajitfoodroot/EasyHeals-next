@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+
+import { MT_BASE_PATH, isMtPath, mtLanguageFromPath } from "@/lib/medical-tourism/languages";
 // Note: do NOT import from Node's 'crypto' — middleware runs in Edge runtime.
 // globalThis.crypto.randomUUID() is available in Edge/Web Crypto API.
 
@@ -26,6 +28,14 @@ const PATIENT_COOKIE = "eh_patient_session";
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const requestId = globalThis.crypto.randomUUID();
+
+  // ── Medical tourism: capitals in the address redirect to lowercase ─────────
+  const lowerPath = pathname.toLowerCase();
+  if (pathname !== lowerPath && isMtPath(lowerPath)) {
+    const url = req.nextUrl.clone();
+    url.pathname = lowerPath;
+    return NextResponse.redirect(url, 308);
+  }
 
   // ── Admin route guard ───────────────────────────────────────────────────────
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
@@ -70,7 +80,15 @@ export function proxy(req: NextRequest) {
   }
 
   // ── Pass through all other routes ──────────────────────────────────────────
-  const response = NextResponse.next();
+  // Medical tourism pages take their language from the address; tell the page
+  // frame so it can set <html lang> and the text direction. Any value sent by
+  // the browser itself is discarded.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete("x-mt-lang");
+  if (pathname === MT_BASE_PATH || pathname.startsWith(`${MT_BASE_PATH}/`)) {
+    requestHeaders.set("x-mt-lang", mtLanguageFromPath(pathname).code);
+  }
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   // X-Request-Id for distributed tracing
   response.headers.set("X-Request-Id", requestId);

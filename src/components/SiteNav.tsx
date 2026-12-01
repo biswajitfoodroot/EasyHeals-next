@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useMemo } from "react";
 
+import { FeatureGate } from "@/components/FeatureGate";
 import { useTranslations } from "@/i18n/LocaleContext";
 import { LOCALES } from "@/i18n/translations";
+import { isMtPath } from "@/lib/medical-tourism/languages";
 
 const CITY_GROUPS = [
   {
@@ -90,7 +92,7 @@ export function SiteNav() {
       .filter((g) => g.cities.length > 0);
   }, [citySearch]);
 
-  if (pathname.startsWith("/admin") || pathname.startsWith("/portal") || pathname.startsWith("/provider-management") || pathname.startsWith("/unauthorized") || pathname.startsWith("/dashboard") || pathname === "/") return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/portal") || pathname.startsWith("/provider-management") || pathname.startsWith("/unauthorized") || pathname.startsWith("/dashboard") || pathname === "/" || isMtPath(pathname)) return null;
 
   const pillStyle: React.CSSProperties = {
     display: "flex",
@@ -212,6 +214,23 @@ export function SiteNav() {
               </Link>
             );
           })}
+          <FeatureGate flag="medical_tourism">
+            <Link
+              href="/medicaltourism"
+              style={{
+                color: "#5A7367",
+                textDecoration: "none",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                fontFamily: "var(--font-bricolage), sans-serif",
+                fontSize: "14px",
+                fontWeight: 500,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {t("nav.medicalTourism")}
+            </Link>
+          </FeatureGate>
         </nav>
 
         {/* ── City picker — hidden on mobile ── */}
@@ -644,6 +663,25 @@ export function SiteNav() {
                   </Link>
                 );
               })}
+
+              <FeatureGate flag="medical_tourism">
+                <Link
+                  href="/medicaltourism"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "11px 14px",
+                    borderRadius: "10px",
+                    textDecoration: "none",
+                    color: "#1A2B23",
+                    fontWeight: 500,
+                    fontSize: "15px",
+                    fontFamily: "var(--font-bricolage), sans-serif",
+                  }}
+                >
+                  {t("nav.medicalTourism")}
+                </Link>
+              </FeatureGate>
 
               <div style={{ height: "1px", background: "#E8F0EB", margin: "6px 0" }} />
 

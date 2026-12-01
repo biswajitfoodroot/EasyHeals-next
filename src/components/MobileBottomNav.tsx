@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useTranslations } from "@/i18n/LocaleContext";
+import { isMtPath } from "@/lib/medical-tourism/languages";
 
 const NAV_ITEMS = [
   {
@@ -81,7 +82,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { t } = useTranslations();
 
-  if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (isMtPath(pathname) || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return null;
   }
 

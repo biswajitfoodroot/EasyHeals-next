@@ -1,0 +1,138 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+import { useTranslations } from "@/i18n/LocaleContext";
+import { mtLanguageFromPath, mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
+
+export type ContactChannel = "whatsapp" | "callback" | "email";
+
+/** What the visitor has typed. Kept in the module layout so a language switch does not lose it. */
+export type EnquiryDraft = {
+  country: string;
+  treatment: string;
+  phone: string;
+  name: string;
+  channel: ContactChannel;
+  time: string;
+  email: string;
+  needs: string[];
+  consent: boolean;
+};
+
+export type MtDialog =
+  | { type: "contactStep" }
+  | { type: "contact"; channel: "whatsapp" | "callback" }
+  | { type: "treatment"; id: string }
+  | { type: "visa"; countryId: string }
+  | { type: "partners"; countryId?: string }
+  | { type: "partnerRequest" }
+  | null;
+
+type MtContextValue = {
+  draft: EnquiryDraft;
+  updateDraft: (patch: Partial<EnquiryDraft>) => void;
+  dialog: MtDialog;
+  openDialog: (dialog: MtDialog) => void;
+  closeDialog: () => void;
+  goToEnquiry: (patch?: Partial<EnquiryDraft>) => void;
+  resetDraft: () => void;
+  /** where the visit came from, for campaign reporting */
+  attribution: () => Attribution;
+  language: MtLanguageCode;
+};
+
+export type Attribution = {
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  landingPath?: string;
+  referrerHost?: string;
+};
+
+function readAttribution(): Attribution {
+  const query = new URLSearchParams(window.location.search);
+  const get = (name: string) => query.get(name)?.slice(0, 80) || undefined;
+  let referrerHost: string | undefined;
+  try {
+    const host = document.referrer ? new URL(document.referrer).host : "";
+    referrerHost = host && host !== window.location.host ? host : undefined;
+  } catch {
+    referrerHost = undefined;
+  }
+  return {
+    utmSource: get("utm_source"),
+    utmMedium: get("utm_medium"),
+    utmCampaign: get("utm_campaign"),
+    utmContent: get("utm_content"),
+    landingPath: window.location.pathname,
+    referrerHost,
+  };
+}
+
+const EMPTY_DRAFT: EnquiryDraft = {
+  country: "", treatment: "", phone: "", name: "", channel: "whatsapp", time: "", email: "", needs: [], consent: false,
+};
+
+const MtContext = createContext<MtContextValue | null>(null);
+
+export function useMt(): MtContextValue {
+  const value = useContext(MtContext);
+  if (!value) throw new Error("useMt must be used inside MtProvider");
+  return value;
+}
+
+export function MtProvider({ children }: { children: React.ReactNode }) {
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [dialog, setDialog] = useState<MtDialog>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const { locale: siteLocale } = useTranslations();
+  // captured once, from the page the visitor arrived on
+  const arrival = useRef<Attribution>({});
+  useEffect(() => {
+    arrival.current = readAttribution();
+  }, []);
+  const attribution = useCallback(() => arrival.current, []);
+  const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
+  const language = mtLanguageFromPath(pathname).code;
+
+  // The server sets <html lang/dir> on first load; keep it right across client navigation.
+  useEffect(() => {
+    const language = mtLanguageFromPath(pathname);
+    document.documentElement.lang = language.code;
+    document.documentElement.dir = language.dir;
+    return () => {
+      document.documentElement.lang = siteLocale;
+      document.documentElement.removeAttribute("dir");
+    };
+  }, [pathname, siteLocale]);
+
+  const updateDraft = useCallback((patch: Partial<EnquiryDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
+  const closeDialog = useCallback(() => setDialog(null), []);
+
+  const goToEnquiry = useCallback((patch?: Partial<EnquiryDraft>) => {
+    if (patch) updateDraft(patch);
+    setDialog(null);
+    // wait for the dialog to close so the page can take focus again
+    window.setTimeout(() => {
+      const form = document.getElementById("enquiry");
+      // pages without the form send the visitor to the main page, keeping what was filled in
+      if (!form) {
+        router.push(`${mtPath(mtLanguageFromPath(window.location.pathname).code)}#enquiry`);
+        return;
+      }
+      form.scrollIntoView();
+      document.getElementById("country-field")?.focus({ preventScroll: true });
+    }, 0);
+  }, [updateDraft, router]);
+
+  const value = useMemo(
+    () => ({ draft, updateDraft, dialog, openDialog: setDialog, closeDialog, goToEnquiry, resetDraft, attribution, language }),
+    [draft, updateDraft, dialog, closeDialog, goToEnquiry, resetDraft, attribution, language],
+  );
+
+  return <MtContext.Provider value={value}>{children}</MtContext.Provider>;
+}

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { easyHealsPublicData } from "@/data/easyhealsPublicData";
+import { FeatureGate } from "@/components/FeatureGate";
 import { useTranslations } from "@/i18n/LocaleContext";
+import { isMtPath } from "@/lib/medical-tourism/languages";
 import styles from "./footer.module.css";
 
 const HIDDEN_PREFIXES = [
@@ -15,7 +17,7 @@ export function SiteFooter() {
   const pathname = usePathname();
   const { t } = useTranslations();
 
-  if (HIDDEN_PREFIXES.some((p) => pathname.startsWith(p))) return null;
+  if (isMtPath(pathname) || HIDDEN_PREFIXES.some((p) => pathname.startsWith(p))) return null;
 
   const phone = easyHealsPublicData.contact.phone;
   const phoneTel = phone.replace(/-/g, "");
@@ -86,6 +88,9 @@ export function SiteFooter() {
             <Link href="/treatments" className={styles.link}>{t("nav.treatments")}</Link>
             <Link href="/diagnostics" className={styles.link}>{t("nav.diagnostics")}</Link>
             <Link href="/ask" className={styles.link}>{t("footer.aiAssistant")}</Link>
+            <FeatureGate flag="medical_tourism">
+              <Link href="/medicaltourism" className={styles.link}>{t("nav.medicalTourism")}</Link>
+            </FeatureGate>
           </div>
 
           {/* ③ Legal */}

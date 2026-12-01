@@ -16,6 +16,9 @@ const nextConfig: any = {
   },
   async redirects() {
     return [
+      // Medical tourism: other spellings of the address
+      { source: "/medical-tourism/:path*", destination: "/medicaltourism/:path*", permanent: true },
+      { source: "/medicaltourisom/:path*", destination: "/medicaltourism/:path*", permanent: true },
       { source: "/search/treatment", destination: "/treatments", permanent: false },
       { source: "/search/hospital", destination: "/hospitals", permanent: false },
       { source: "/search/doctor", destination: "/hospitals", permanent: false },

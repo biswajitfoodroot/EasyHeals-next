@@ -15,7 +15,10 @@
  * Usage: <MSG91HelloChat /> in root layout (rendered client-side only).
  */
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+
+import { isMtPath } from "@/lib/medical-tourism/languages";
 
 declare global {
   interface Window {
@@ -39,8 +42,11 @@ interface Props {
 export function MSG91HelloChat({ patientName, patientPhone }: Props) {
   const widgetToken = process.env.NEXT_PUBLIC_MSG91_HELLO_WIDGET_TOKEN;
 
+  // Medical tourism pages have their own contact bar, which the chat bubble would cover.
+  const hidden = isMtPath(usePathname());
+
   useEffect(() => {
-    if (!widgetToken) return;
+    if (!widgetToken || hidden) return;
 
     // Already loaded
     if (document.getElementById("msg91-hello-script")) return;
@@ -70,7 +76,7 @@ export function MSG91HelloChat({ patientName, patientPhone }: Props) {
     return () => {
       // Do not remove on unmount — widget should persist across navigations
     };
-  }, [widgetToken, patientName, patientPhone]);
+  }, [widgetToken, patientName, patientPhone, hidden]);
 
   // No visible DOM — widget renders its own bubble
   return null;

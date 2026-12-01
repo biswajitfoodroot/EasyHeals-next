@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+// Medical tourism tables (defined separately; listed here for drizzle tooling)
+export * from "./mt-schema";
+
 // Re-export for convenience
 export type { InferSelectModel, InferInsertModel } from "drizzle-orm";
 

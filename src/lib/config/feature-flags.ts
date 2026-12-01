@@ -68,12 +68,17 @@ export const P6_FLAGS = [
   "provider_insights",        // hospital/doctor analytics portal (own stats only)
 ] as const;
 
+/** Medical tourism module — OFF until launch is approved */
+export const MT_FLAGS = [
+  "medical_tourism",          // /medicaltourism pages and menu links
+] as const;
+
 export type P1Flag = (typeof P1_FLAGS)[number];
 export type P2Flag = (typeof P2_FLAGS)[number];
 export type P3Flag = (typeof P3_FLAGS)[number];
 export type P5Flag = (typeof P5_FLAGS)[number];
 export type P6Flag = (typeof P6_FLAGS)[number];
-export type FeatureFlagKey = P1Flag | P2Flag | P3Flag | P5Flag | P6Flag;
+export type FeatureFlagKey = P1Flag | P2Flag | P3Flag | P5Flag | P6Flag | (typeof MT_FLAGS)[number];
 
 // ─── In-process cache (60s TTL) ───────────────────────────────────────────────
 
@@ -181,7 +186,7 @@ export const getFeatureFlag = isFeatureEnabled;
  * Returns a record of key → boolean.
  */
 export async function getAllFlags(): Promise<Record<string, boolean>> {
-  const allKeys: string[] = [...P1_FLAGS, ...P2_FLAGS, ...P3_FLAGS, ...P5_FLAGS, ...P6_FLAGS];
+  const allKeys: string[] = [...P1_FLAGS, ...P2_FLAGS, ...P3_FLAGS, ...P5_FLAGS, ...P6_FLAGS, ...MT_FLAGS];
   const entries = await Promise.all(
     allKeys.map(async (key) => [key, await isFeatureEnabled(key)] as const),
   );

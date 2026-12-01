@@ -12,7 +12,7 @@ import {
   Noto_Sans_Tamil,
   Noto_Sans_Telugu,
 } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import { ToastProvider } from "@/components/toast/ToastContext";
@@ -22,6 +22,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { MSG91HelloChat } from "@/components/MSG91HelloChat";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { findMtLanguage } from "@/lib/medical-tourism/languages";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -164,8 +165,11 @@ export default async function RootLayout({
   const rawLocale = cookieStore.get("easyheals_locale")?.value ?? "en";
   const initialLocale: Locale = VALID_LOCALES.has(rawLocale as Locale) ? (rawLocale as Locale) : "en";
 
+  // Set by proxy.ts for medical tourism pages only; undefined everywhere else.
+  const mtLanguage = findMtLanguage((await headers()).get("x-mt-lang"));
+
   return (
-    <html lang={initialLocale}>
+    <html lang={mtLanguage?.code ?? initialLocale} dir={mtLanguage?.dir}>
       <body className={`${bricolage.variable} ${dmSans.variable} ${dmSerif.variable} ${notoSans.variable} ${notoBengali.variable} ${notoTamil.variable} ${notoMalayalam.variable} ${notoKannada.variable} ${notoTelugu.variable} ${notoArabic.variable} ${notoSinhala.variable}`}>
         <LocaleProvider initialLocale={initialLocale}>
           <ToastProvider>

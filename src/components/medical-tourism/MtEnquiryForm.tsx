@@ -1,0 +1,76 @@
+"use client";
+
+import type { MtContent } from "@/lib/medical-tourism/content";
+
+import { useMt } from "./MtProvider";
+
+/** International number: "+", country code, 7–15 digits in total. */
+const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
+
+export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" | "countries" | "otherCountry" | "treatments"> }) {
+  const { draft, updateDraft, openDialog } = useMt();
+  const text = content.enquiry;
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("phone") as HTMLInputElement;
+    if (!PHONE_PATTERN.test(draft.phone.trim().replace(/[ ().-]/g, ""))) {
+      field.setCustomValidity(text.phoneError);
+      field.reportValidity();
+      return;
+    }
+    openDialog({ type: "contactStep" });
+  }
+
+  return (
+    <section className="enquiry" id="enquiry" aria-labelledby="enquiry-title" data-mt-primary-action>
+      <div className="form-heading">
+        <h2 id="enquiry-title">{text.title}</h2>
+        <p>{text.subtitle}</p>
+      </div>
+      <form onSubmit={submit}>
+        <label>
+          {text.country}
+          <select id="country-field" name="country" required value={draft.country} onChange={(e) => updateDraft({ country: e.target.value })}>
+            <option value="">{text.selectCountry}</option>
+            {content.countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+            <option value="other">{content.otherCountry}</option>
+          </select>
+        </label>
+        <label>
+          {text.treatment}
+          <select name="treatment" required value={draft.treatment} onChange={(e) => updateDraft({ treatment: e.target.value })}>
+            <option value="">{text.selectTreatment}</option>
+            {content.treatments.items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            <option value="other">{content.treatments.other}</option>
+            <option value="not-sure">{content.treatments.notSure}</option>
+          </select>
+        </label>
+        <label>
+          {text.phone}
+          <input
+            id="phone-field"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            required
+            maxLength={24}
+            placeholder={text.phonePlaceholder}
+            aria-describedby="enquiry-help"
+            value={draft.phone}
+            onChange={(e) => {
+              e.target.setCustomValidity("");
+              updateDraft({ phone: e.target.value });
+            }}
+          />
+        </label>
+        <button className="button form-submit" type="submit">
+          {text.submit} <span className="mt-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+      <p className="form-note" id="enquiry-help">{text.note}</p>
+    </section>
+  );
+}

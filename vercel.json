@@ -5,6 +5,10 @@
   "outputDirectory": ".next",
   "crons": [
     {
+      "path": "/api/cron/mt-crm",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/outbox",
       "schedule": "0 1 * * *"
     },

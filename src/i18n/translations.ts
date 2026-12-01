@@ -22,6 +22,7 @@ export type Dict = {
     register: string;
     changeLanguage: string;
     diagnostics?: string;
+    medicalTourism?: string;
   };
   // Namespaces below are optional per-locale; missing keys fall back to English
   // via getTranslation so newly added strings render correctly across locales.
@@ -458,6 +459,7 @@ const en: Dict = {
     register: "Register Hospital",
     changeLanguage: "Language",
     diagnostics: "Diagnostics",
+    medicalTourism: "Medical Tourism",
   },
   search: {
     placeholder: "Type symptoms, doctor name, or ask anything...",
@@ -892,6 +894,7 @@ const hi: Dict = {
     register: "अस्पताल पंजीकृत करें",
     changeLanguage: "भाषा",
     diagnostics: "जांच",
+    medicalTourism: "मेडिकल टूरिज़्म",
   },
   search: {
     placeholder: "लक्षण, डॉक्टर का नाम, या कुछ भी पूछें...",
@@ -1320,6 +1323,7 @@ const mr: Dict = {
     register: "रुग्णालय नोंदणी",
     changeLanguage: "भाषा",
     diagnostics: "निदान",
+    medicalTourism: "वैद्यकीय पर्यटन",
   },
   search: {
     placeholder: "लक्षणे, डॉक्टरचे नाव किंवा काहीही विचारा...",
@@ -1743,6 +1747,7 @@ const ta: Dict = {
     register: "மருத்துவமனை பதிவு",
     changeLanguage: "மொழி",
     diagnostics: "கண்டறிதல்",
+    medicalTourism: "மருத்துவ சுற்றுலா",
   },
   search: {
     placeholder: "அறிகுறிகள், மருத்துவர் பெயர் அல்லது எதையும் கேளுங்கள்...",
@@ -2167,6 +2172,7 @@ const bn: Dict = {
     register: "হাসপাতাল নিবন্ধন",
     changeLanguage: "ভাষা",
     diagnostics: "পরীক্ষা",
+    medicalTourism: "মেডিকেল ট্যুরিজম",
   },
   search: {
     placeholder: "লক্ষণ, ডাক্তারের নাম বা যেকোনো কিছু জিজ্ঞাসা করুন...",
@@ -2590,6 +2596,7 @@ const ml: Dict = {
     register: "ആശുപത്രി രജിസ്റ്റർ ചെയ്യുക",
     changeLanguage: "ഭാഷ",
     diagnostics: "ഡയഗ്നോസ്റ്റിക്സ്",
+    medicalTourism: "മെഡിക്കൽ ടൂറിസം",
   },
   search: {
     placeholder: "രോഗലക്ഷണങ്ങൾ, ഡോക്ടറുടെ പേര്, അല്ലെങ്കിൽ എന്തും ചോദിക്കൂ...",
@@ -3013,6 +3020,7 @@ const kn: Dict = {
     register: "ಆಸ್ಪತ್ರೆ ನೋಂದಣಿ",
     changeLanguage: "ಭಾಷೆ",
     diagnostics: "ರೋಗನಿರ್ಣಯ",
+    medicalTourism: "ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ",
   },
   search: {
     placeholder: "ರೋಗಲಕ್ಷಣಗಳು, ವೈದ್ಯರ ಹೆಸರು ಅಥವಾ ಏನಾದರೂ ಕೇಳಿ...",
@@ -3436,6 +3444,7 @@ const te: Dict = {
     register: "ఆసుపత్రి నమోదు",
     changeLanguage: "భాష",
     diagnostics: "నిర్ధారణ",
+    medicalTourism: "మెడికల్ టూరిజం",
   },
   search: {
     placeholder: "లక్షణాలు, వైద్యుని పేరు, లేదా ఏదైనా అడగండి...",
@@ -3859,6 +3868,7 @@ const ar: Dict = {
     register: "سجّل مستشفى",
     changeLanguage: "اللغة",
     diagnostics: "التشخيص",
+    medicalTourism: "السياحة العلاجية",
   },
   search: {
     placeholder: "أدخل الأعراض أو اسم الطبيب أو اسأل أي شيء...",
@@ -4282,6 +4292,7 @@ const si: Dict = {
     register: "රෝහල ලියාපදිංචි කරන්න",
     changeLanguage: "භාෂාව",
     diagnostics: "රෝග විනිශ්චය",
+    medicalTourism: "වෛද්‍ය සංචාරක",
   },
   search: {
     placeholder: "රෝග ලක්ෂණ, වෛද්‍යවරයා නම, හෝ ඕනෑ දෙයක් අසන්න...",

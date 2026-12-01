@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { FeatureGate } from "@/components/FeatureGate";
 import { useTranslations } from "@/i18n/LocaleContext";
 import { LOCALES } from "@/i18n/translations";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
@@ -207,6 +208,9 @@ export default function HomePage({ topHospitals }: HomePageProps) {
             <Link href="/diagnostics">{t("nav.diagnostics")}</Link>
             <Link href="/hospitals">{t("nav.hospitals")}</Link>
             <Link href="/doctors">{t("nav.doctors")}</Link>
+            <FeatureGate flag="medical_tourism">
+              <Link href="/medicaltourism">{t("nav.medicalTourism")}</Link>
+            </FeatureGate>
           </nav>
 
           {/* City picker */}
@@ -309,6 +313,9 @@ export default function HomePage({ topHospitals }: HomePageProps) {
             <Link href="/diagnostics" onClick={() => setMenuOpen(false)}>🔬 {t("nav.diagnostics")}</Link>
             <Link href="/hospitals" onClick={() => setMenuOpen(false)}>🏥 {t("nav.hospitals")}</Link>
             <Link href="/doctors" onClick={() => setMenuOpen(false)}>👨‍⚕️ {t("nav.doctors")}</Link>
+            <FeatureGate flag="medical_tourism">
+              <Link href="/medicaltourism" onClick={() => setMenuOpen(false)}>🌏 {t("nav.medicalTourism")}</Link>
+            </FeatureGate>
 
             <div className={styles.mobileMenuDivider} />
             {isLoggedIn === true ? (
