@@ -36,23 +36,21 @@ export function isTestRecord(name: string): boolean {
 
 // ── Hospital profiles ─────────────────────────────────────────────────────────
 
-export const profileSchema = z
-  .object({
-    hospitalId: z.string().min(1).max(64),
-    ready: z.boolean(),
-    consentBy: z.string().trim().max(120).optional(),
-    consentOn: z.union([z.literal(""), date]).optional(),
-    deskPhone: optionalPhone,
-    deskEmail: optionalEmail,
-    languages: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
-    services: z.array(z.enum(MT_NEED_IDS)).default([]),
-    accreditations: z
-      .array(z.object({ type: z.enum(["NABH", "JCI"]), number: z.string().trim().max(60).optional(), validUntil: date, verifiedOn: date }))
-      .max(2)
-      .default([]),
-  })
-  .refine((p) => !p.ready || (p.consentBy && p.consentOn), { path: ["consentBy"], message: "Consent (who and when) is needed before a hospital can be listed" })
-  .refine((p) => !p.ready || p.deskPhone || p.deskEmail, { path: ["deskPhone"], message: "An international desk phone or email is needed before listing" });
+// Listing needs no hospital consent and no desk contact (owner's decision, 1-2 December 2026,
+// replacing the user stories' rule). A desk phone or email is optional and shown when entered;
+// otherwise the card links to the EasyHeals hospital page and enquiries go through EasyHeals.
+export const profileSchema = z.object({
+  hospitalId: z.string().min(1).max(64),
+  ready: z.boolean(),
+  deskPhone: optionalPhone,
+  deskEmail: optionalEmail,
+  languages: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  services: z.array(z.enum(MT_NEED_IDS)).default([]),
+  accreditations: z
+    .array(z.object({ type: z.enum(["NABH", "JCI"]), number: z.string().trim().max(60).optional(), validUntil: date, verifiedOn: date }))
+    .max(2)
+    .default([]),
+});
 
 export async function saveProfile(db: MtDb, input: z.infer<typeof profileSchema>, userId: string) {
   const [hospital] = await db.select({ name: hospitals.name, city: hospitals.city }).from(hospitals).where(eq(hospitals.id, input.hospitalId)).limit(1);
@@ -60,15 +58,7 @@ export async function saveProfile(db: MtDb, input: z.infer<typeof profileSchema>
   if (input.ready && isTestRecord(hospital.name)) throw invalid("Test records cannot be listed");
   if (input.ready && !launchCity(hospital.city)) throw invalid(`${hospital.city} is not one of the launch cities`);
 
-  const values = {
-    ...input,
-    consentBy: input.consentBy || null,
-    consentOn: input.consentOn || null,
-    deskPhone: input.deskPhone ?? null,
-    deskEmail: input.deskEmail ?? null,
-    updatedByUserId: userId,
-    updatedAt: new Date(),
-  };
+  const values = { ...input, deskPhone: input.deskPhone ?? null, deskEmail: input.deskEmail ?? null, updatedByUserId: userId, updatedAt: new Date() };
   await db.insert(mtHospitalProfiles).values(values).onConflictDoUpdate({ target: mtHospitalProfiles.hospitalId, set: values });
 }
 
@@ -101,13 +91,14 @@ export type PublicHospital = {
   accreditations: { type: string; verifiedYear: string }[];
   languages: string[];
   services: string[];
+  /** only when the admin entered them */
   deskPhone: string | null;
   deskEmail: string | null;
 };
 
 /**
- * Hospitals that may be shown to international patients: marked ready with
- * consent, active, private, in a launch city and not a test record.
+ * Hospitals that may be shown to international patients: marked ready, active,
+ * private, in a launch city and not a test record.
  */
 export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<PublicHospital[]> {
   const rows = await db
@@ -121,7 +112,7 @@ export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<P
   return rows.flatMap((row) => {
     const city = launchCity(row.city);
     const { profile } = row;
-    if (!city || !profile.consentOn || !profile.consentBy || isTestRecord(row.name)) return [];
+    if (!city || isTestRecord(row.name)) return [];
     return [{
       id: row.id,
       slug: row.slug,

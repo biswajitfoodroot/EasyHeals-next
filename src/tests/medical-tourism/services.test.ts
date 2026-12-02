@@ -131,12 +131,27 @@ describe("enquiries", () => {
 describe("hospitals and prices", () => {
   const profile = (hospitalId: string, over: Record<string, unknown> = {}) =>
     profileSchema.parse({
-      hospitalId, ready: true, consentBy: "Desk head", consentOn: "2026-12-01", deskEmail: "desk@example.org",
+      hospitalId, ready: true,
       accreditations: [{ type: "NABH", validUntil: "2027-01-31", verifiedOn: "2026-11-01" }, { type: "JCI", validUntil: "2026-01-01", verifiedOn: "2025-01-01" }], ...over,
     });
 
-  it("refuses listing without consent, outside launch cities or for test records", async () => {
-    expect(() => profile("a", { consentBy: "" })).toThrow();
+  it("lists a hospital from the tick alone, without consent or desk contact", async () => {
+    await addHospital("a", "Alpha Hospital", "Kolkata");
+    await saveProfile(db, profileSchema.parse({ hospitalId: "a", ready: true }), "u");
+    const [listed] = await listPublicHospitals(db, NOW);
+    expect(listed.name).toBe("Alpha Hospital");
+    expect(listed).toMatchObject({ deskPhone: null, deskEmail: null });
+  });
+
+  it("shows desk contact only when the admin enters it", async () => {
+    await addHospital("a", "Alpha Hospital", "Kolkata");
+    await saveProfile(db, profileSchema.parse({ hospitalId: "a", ready: true, deskPhone: "+91 98300 12345", deskEmail: "desk@example.org" }), "u");
+    expect((await listPublicHospitals(db, NOW))[0]).toMatchObject({ deskPhone: "+919830012345", deskEmail: "desk@example.org" });
+    await saveProfile(db, profileSchema.parse({ hospitalId: "a", ready: true, deskPhone: "", deskEmail: "" }), "u");
+    expect((await listPublicHospitals(db, NOW))[0]).toMatchObject({ deskPhone: null, deskEmail: null });
+  });
+
+  it("refuses listing outside launch cities or for test records", async () => {
     await addHospital("pune", "City Care", "Pune");
     await addHospital("t", "EasyHeals Test", "Mumbai");
     await expect(saveProfile(db, profile("pune"), "u")).rejects.toThrow(/launch cities/);

@@ -11,7 +11,7 @@ import KycReviewTabContent from "./KycReviewTabContent";
 import { ResearchFieldSelector, defaultSelectedFields } from "@/components/admin/ResearchFieldSelector";
 import { ResearchWorkspace } from "@/app/admin/research/ResearchWorkspace";
 import { ScraperWorkspace } from "@/app/admin/ingestion/ScraperWorkspace";
-import { MtListingBadge, MtListingPanel, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
+import { MtListingToggle, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
 
 // ── 40-Specialty Master List ─────────────────────────────────────────────────
 const SPECIALTY_LIST = [
@@ -362,7 +362,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   const canListForMt = ["owner", "admin", "admin_manager"].includes(me.role);
   const mt = useMtListings(canListForMt && activeTab === "hospitals");
   const [hospitalMtOnly, setHospitalMtOnly] = useState(false);
-  const [mtHospitalId, setMtHospitalId] = useState<string | null>(null);
+  const [mtMessage, setMtMessage] = useState("");
 
   // ── Quick Create Hospital ───────────────────────────────────────────────────
   const [showAddHospital, setShowAddHospital] = useState(false);
@@ -1990,9 +1990,9 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
               <Toast msg={hospitalMgmtMsg} />
             </div>
           )}
-          {mt.error && (
+          {(mt.error || mtMessage) && (
             <div className="px-6 pt-4">
-              <Toast msg={{ type: "error", text: `Medical tourism listing could not be loaded: ${mt.error}` }} />
+              <Toast msg={{ type: "error", text: mtMessage || `Medical tourism listing could not be loaded: ${mt.error}` }} />
             </div>
           )}
 
@@ -2012,6 +2012,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Hospital</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Location</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact</th>
+                  {canListForMt && <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Medical Tourism</th>}
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                 </tr>
@@ -2019,7 +2020,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
               <tbody className="divide-y divide-slate-50">
                 {filteredHospitals.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm">
+                    <td colSpan={canListForMt ? 7 : 6} className="px-6 py-12 text-center text-slate-400 text-sm">
                       No hospitals match your filters.
                       {hospitalNetworkOnly && (
                         <button
@@ -2052,7 +2053,6 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                             Network · {h.networkTierCode}
                           </span>
                         )}
-                        <MtListingBadge listing={mt.listings?.get(h.id)} />
                         <button
                           className="text-[10px] text-slate-300 font-mono mt-0.5 hover:text-teal-600 transition-colors"
                           title={`UUID: ${h.id} — click to copy`}
@@ -2069,6 +2069,13 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                         <p className="text-xs text-slate-600 font-mono">{h.phone ?? <span className="text-slate-300">—</span>}</p>
                         <p className="text-xs text-slate-400 mt-0.5 truncate max-w-[160px]">{h.email ?? ""}</p>
                       </td>
+                      {canListForMt && (
+                        <td className="px-4 py-1.5">
+                          {mt.listings
+                            ? <MtListingToggle hospital={h} listing={mt.listings.get(h.id)} onSaved={mt.reload} onError={setMtMessage} />
+                            : <span className="text-xs text-slate-300">…</span>}
+                        </td>
+                      )}
                       <td className="px-4 py-3.5">
                         <StatusBadge active={h.isActive} />
                       </td>
@@ -2121,18 +2128,6 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                           >
                             🤖
                           </button>
-                          {mt.listings && (
-                            <button
-                              type="button"
-                              onClick={() => setMtHospitalId(mtHospitalId === h.id ? null : h.id)}
-                              aria-expanded={mtHospitalId === h.id}
-                              aria-label={`Medical tourism: ${h.name}`}
-                              title="Show in Medical Tourism"
-                              className={`p-1.5 rounded-lg transition-all text-sm leading-none ${mtHospitalId === h.id ? "bg-sky-100" : mt.listings.get(h.id)?.ready ? "bg-sky-50 hover:bg-sky-100" : "grayscale hover:grayscale-0 hover:bg-sky-50"}`}
-                            >
-                              🌏
-                            </button>
-                          )}
                           <button
                             onClick={() => onDeleteHospital(h)}
                             disabled={hospitalMgmtBusy}
@@ -2146,17 +2141,10 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                         </div>
                       </td>
                     </tr>
-                    {mtHospitalId === h.id && mt.listings && (
-                      <tr className="bg-sky-50/40">
-                        <td colSpan={6} className="px-6 py-5">
-                          <MtListingPanel hospital={h} listing={mt.listings.get(h.id)} onSaved={mt.reload} onClose={() => setMtHospitalId(null)} />
-                        </td>
-                      </tr>
-                    )}
                     {/* Inline edit row */}
                     {editingHospitalId === h.id && (
                       <tr className="bg-teal-50/40">
-                        <td colSpan={6} className="px-6 py-5">
+                        <td colSpan={canListForMt ? 7 : 6} className="px-6 py-5">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div>
                               <label className="text-xs font-semibold text-slate-500 mb-1.5 block">Hospital Name</label>

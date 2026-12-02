@@ -9,7 +9,7 @@ import { apiRequest, buttonClass, cardClass, Field, ghostClass, inputClass, Noti
 type Accreditation = { type: "NABH" | "JCI"; number?: string; validUntil: string; verifiedOn: string };
 
 export type Profile = {
-  ready: boolean; consentBy: string | null; consentOn: string | null; deskPhone: string | null; deskEmail: string | null;
+  ready: boolean; deskPhone: string | null; deskEmail: string | null;
   languages: string[]; services: string[]; accreditations: Accreditation[];
 };
 
@@ -31,7 +31,7 @@ export function Hospitals() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">A hospital is shown to patients only when it is marked ready with consent, is active, and is in Delhi, Mumbai, Chennai, Bangalore, Hyderabad or Kolkata.</p>
+      <p className="text-sm text-slate-600">A hospital is shown to patients when it is ticked, is an active private hospital, and is in Delhi, Mumbai, Chennai, Bangalore, Hyderabad or Kolkata.</p>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSelected(null); setQuery(search); }}>
         <input className={inputClass} placeholder="Search hospital name" aria-label="Search hospital name" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button className={buttonClass} type="submit">Search</button>
@@ -65,8 +65,6 @@ export function ProfileForm({ hospital, onSaved }: { hospital: Hospital; onSaved
   });
   const [form, setForm] = useState({
     ready: current?.ready ?? false,
-    consentBy: current?.consentBy ?? "",
-    consentOn: current?.consentOn ?? "",
     deskPhone: current?.deskPhone ?? "",
     deskEmail: current?.deskEmail ?? "",
     languages: current?.languages.join(", ") ?? "English",
@@ -95,11 +93,14 @@ export function ProfileForm({ hospital, onSaved }: { hospital: Hospital; onSaved
   return (
     <form className={`${cardClass} space-y-3`} onSubmit={(e) => void save(e)}>
       <h2 className="font-bold">International profile: {hospital.name}</h2>
+      <p className="text-sm text-slate-600">Nothing else is required. Without contact details, the hospital appears as a card that opens its EasyHeals profile, and enquiries go through EasyHeals.</p>
+      <label className="flex items-center gap-2 text-sm font-semibold min-h-[44px]">
+        <input type="checkbox" checked={form.ready} onChange={(e) => set({ ready: e.target.checked })} />
+        Show this hospital to international patients
+      </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Consent given by (name and role)"><input className={inputClass} value={form.consentBy} onChange={(e) => set({ consentBy: e.target.value })} /></Field>
-        <Field label="Consent date"><input className={inputClass} type="date" value={form.consentOn} onChange={(e) => set({ consentOn: e.target.value })} /></Field>
-        <Field label="International desk phone (+ country code)"><input className={inputClass} value={form.deskPhone} onChange={(e) => set({ deskPhone: e.target.value })} /></Field>
-        <Field label="International desk email"><input className={inputClass} type="email" value={form.deskEmail} onChange={(e) => set({ deskEmail: e.target.value })} /></Field>
+        <Field label="International desk phone, with country code (optional, shown to patients)"><input className={inputClass} value={form.deskPhone} onChange={(e) => set({ deskPhone: e.target.value })} /></Field>
+        <Field label="International desk email (optional, shown to patients)"><input className={inputClass} type="email" value={form.deskEmail} onChange={(e) => set({ deskEmail: e.target.value })} /></Field>
         <Field label="Languages (comma separated)"><input className={inputClass} value={form.languages} onChange={(e) => set({ languages: e.target.value })} /></Field>
       </div>
       <fieldset className="flex flex-wrap gap-4">
@@ -119,10 +120,6 @@ export function ProfileForm({ hospital, onSaved }: { hospital: Hospital; onSaved
           <Field label="Verified on"><input className={inputClass} type="date" value={form[type].verifiedOn} onChange={(e) => set({ [type]: { ...form[type], verifiedOn: e.target.value } })} /></Field>
         </fieldset>
       ))}
-      <label className="flex items-center gap-2 text-sm font-semibold min-h-[44px]">
-        <input type="checkbox" checked={form.ready} onChange={(e) => set({ ready: e.target.checked })} />
-        Show this hospital to international patients
-      </label>
       <Notice message={message} />
       <button className={buttonClass} disabled={busy} type="submit">Save profile</button>
     </form>

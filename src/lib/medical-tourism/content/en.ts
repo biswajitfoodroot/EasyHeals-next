@@ -177,7 +177,7 @@ export const en = {
     desk: "International desk",
     empty: "No hospital is listed here for this city yet.",
     directory: "Open the EasyHeals directory",
-    footnote: "Ask the hospital to confirm international patient services and accreditation before booking.",
+    footnote: "Send your enquiry through EasyHeals. Ask us to confirm international patient services and accreditation before booking.",
   },
   travel: {
     eyebrow: "Visa and travel",
