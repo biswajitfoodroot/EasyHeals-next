@@ -28,6 +28,12 @@ export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" 
         <h2 id="enquiry-title">{text.title}</h2>
         <p>{text.subtitle}</p>
       </div>
+      {draft.hospital && (
+        <p className="enquiry-hospital">
+          <span>{text.forHospital} <strong>{draft.hospital.name}</strong></span>
+          <button className="text-link" type="button" onClick={() => updateDraft({ hospital: null })}>{text.clearHospital}</button>
+        </p>
+      )}
       <form onSubmit={submit}>
         <label>
           {text.country}

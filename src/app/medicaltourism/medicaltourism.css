@@ -134,6 +134,8 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root .hospital-card { padding: 18px; border: 1px solid #dce9df; background: #fff; border-radius: 16px; min-height: 166px; }
 .mt-root .hospital-card p { color: var(--muted); font-size: 13px; margin: 8px 0 4px; }
 .mt-root .hospital-card a { display: inline-block; font-size: 13px; margin-top: 9px; }
+.mt-root .hospital-card .hospital-enquire { display: flex; margin-top: 12px; min-height: 44px; font-size: 14px; }
+.mt-root .enquiry-hospital { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 0 0 12px; padding: 9px 13px; border-radius: 10px; background: var(--mint); color: var(--primary-dark); font-size: 14px; }
 .mt-root .filter-label { min-width: min(100%, 156px); }
 .mt-root .empty-state { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 12px; padding: 15px; }
 .mt-root .hospital-grid + .footnote { margin-top: 11px; }

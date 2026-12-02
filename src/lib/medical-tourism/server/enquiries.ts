@@ -13,6 +13,7 @@ import {
 import { decryptPhone as decrypt, encryptPhone as encrypt, hashPhone } from "@/lib/security/encryption";
 
 import type { MtDb } from "./db";
+import { listPublicHospitals } from "./directory";
 
 const HOUR = 60 * 60 * 1000;
 /** Limits that stop floods and repeated submissions. */
@@ -41,6 +42,8 @@ export const enquirySchema = z
     timeZone: optionalText(64),
     needs: z.array(z.enum(MT_NEED_IDS)).max(MT_NEED_IDS.length).default([]),
     consent: z.literal(true),
+    /** a hospital card the enquiry was made from; checked against the listed hospitals */
+    hospitalId: z.string().trim().max(64).optional().transform((value) => value || undefined),
     language: z.enum(MT_LANGUAGES.map((language) => language.code) as [string, ...string[]]).default("en"),
     utmSource: optionalText(80),
     utmMedium: optionalText(80),
@@ -76,16 +79,23 @@ export async function createEnquiry(
 
   const phoneHash = hashPhone(input.phone);
 
-  // a double submission: same person, number and treatment. Family members are kept.
+  // The name and city come from our own list, never from the browser. A hospital that is
+  // no longer listed is ignored: the enquiry itself must still be kept.
+  const hospital = input.hospitalId
+    ? (await listPublicHospitals(db, now).catch(() => [])).find((item) => item.id === input.hospitalId)
+    : undefined;
+
+  // a double submission: same person, number, treatment and hospital. Family members are kept.
   const recent = await db
-    .select({ ref: mtEnquiries.ref, nameEnc: mtEnquiries.nameEnc })
+    .select({ ref: mtEnquiries.ref, nameEnc: mtEnquiries.nameEnc, hospitalId: mtEnquiries.hospitalId })
     .from(mtEnquiries)
     .where(and(
       eq(mtEnquiries.phoneHash, phoneHash),
       eq(mtEnquiries.treatment, input.treatment),
       gte(mtEnquiries.createdAt, new Date(now.getTime() - REPEAT_WINDOW_MS)),
     ));
-  const repeat = recent.find((row) => decrypt(row.nameEnc).toLowerCase() === input.name.toLowerCase());
+  const repeat = recent.find((row) =>
+    decrypt(row.nameEnc).toLowerCase() === input.name.toLowerCase() && (row.hospitalId ?? null) === (hospital?.id ?? null));
   if (repeat) return { ref: repeat.ref, created: false };
 
   const [fromIp] = await db
@@ -121,6 +131,9 @@ export async function createEnquiry(
     timeZone: input.timeZone ?? null,
     needs: input.needs,
     restricted: MT_RESTRICTED_TREATMENTS.includes(input.treatment),
+    hospitalId: hospital?.id ?? null,
+    hospitalName: hospital?.name ?? null,
+    hospitalCity: hospital?.city ?? null,
     language: input.language,
     // clock hours: weekends and holidays count
     replyDueAt: new Date(now.getTime() + MT_REPLY_HOURS * HOUR),
@@ -167,7 +180,8 @@ export async function listEnquiries(db: MtDb, filters: z.infer<typeof listSchema
     .select({
       id: mtEnquiries.id, ref: mtEnquiries.ref, country: mtEnquiries.country, treatment: mtEnquiries.treatment,
       channel: mtEnquiries.channel, language: mtEnquiries.language, status: mtEnquiries.status,
-      restricted: mtEnquiries.restricted, assignedUserId: mtEnquiries.assignedUserId, createdAt: mtEnquiries.createdAt,
+      restricted: mtEnquiries.restricted, hospitalName: mtEnquiries.hospitalName,
+      assignedUserId: mtEnquiries.assignedUserId, createdAt: mtEnquiries.createdAt,
       replyDueAt: mtEnquiries.replyDueAt, firstRepliedAt: mtEnquiries.firstRepliedAt,
       utmSource: mtEnquiries.utmSource, utmCampaign: mtEnquiries.utmCampaign,
       crmState: mtCrmDeliveries.state, crmRef: mtCrmDeliveries.crmRef, crmMissing: mtCrmDeliveries.crmMissing,

@@ -11,9 +11,10 @@ import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents } from "@/db/mt-schema";
 import { getMtContent } from "@/lib/medical-tourism/content";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
+import { launchCity } from "@/lib/medical-tourism/options";
 import { decryptPhone as decrypt } from "@/lib/security/encryption";
 
-import { CrmError, type CrmClient, type CrmLead } from "./crm-client";
+import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "./crm-client";
 import type { MtDb } from "./db";
 
 const MINUTE = 60 * 1000;
@@ -43,12 +44,43 @@ function samePhone(lead: CrmLead, phone: string): boolean {
 
 const newestFirst = (a: CrmLead, b: CrmLead) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""));
 
+const GENERIC_WORDS = new Set(["hospital", "hospitals", "the", "and", "of", "pvt", "ltd", "private", "limited"]);
+const nameWords = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((word) => word && !GENERIC_WORDS.has(word));
+const cityKey = (value: string) => launchCity(value) ?? nameWords(value).join(" ");
+
+/**
+ * The CRM's own record of a hospital shown on the website, or null when there is not exactly one.
+ * Names must be the same apart from words like "Hospital"; a different city rules a record out.
+ * Never guesses: a wrong hospital on a lead is worse than none.
+ */
+export function matchCrmHospital(candidates: CrmHospital[], name: string, city: string | null): CrmHospital | null {
+  const wanted = nameWords(name).join(" ");
+  if (!wanted) return null;
+  const same = candidates.filter((item) =>
+    nameWords(item.name).join(" ") === wanted && (!item.city || !city || cityKey(item.city) === cityKey(city)));
+  return same.length === 1 ? same[0] : null;
+}
+
+/** A failed look-up never holds the lead back: it is sent with the hospital named in its remark. */
+async function findCrmHospital(crm: CrmClient, enquiry: Enquiry): Promise<CrmHospital | null> {
+  if (!enquiry.hospitalName) return null;
+  const words = nameWords(enquiry.hospitalName);
+  const term = words.filter((word) => word.length >= 3).sort((a, b) => b.length - a.length)[0] ?? words[0];
+  if (!term) return null;
+  try {
+    return matchCrmHospital(await crm.hospitals(term), enquiry.hospitalName, enquiry.hospitalCity);
+  } catch {
+    return null;
+  }
+}
+
 export function buildCrmLead(
   enquiry: Enquiry,
   patient: { name: string; phone: string; email: string | null },
   match: CrmMatch,
   previousRef: string | null,
   includeEmail: boolean,
+  crmHospital: CrmHospital | null = null,
 ) {
   // coordinators work in English
   const content = getMtContent("en");
@@ -65,6 +97,9 @@ export function buildCrmLead(
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
     `Website ${enquiry.ref}`,
     treatment,
+    enquiry.hospitalName
+      ? `Hospital: ${enquiry.hospitalName}${enquiry.hospitalCity ? `, ${enquiry.hospitalCity}` : ""}${crmHospital ? "" : " (not matched in CRM: please choose it)"}`
+      : null,
     enquiry.restricted ? "Hospital-led: no price" : null,
     `Contact: ${channel ?? enquiry.channel}${callTime ? ` at ${callTime}` : ""}`,
     needs.length ? `Support: ${needs.join(", ")}` : null,
@@ -78,6 +113,7 @@ export function buildCrmLead(
     ...(patient.email && includeEmail ? { email: patient.email } : {}),
     ...(country ? { country } : {}),
     medicalIssue: treatment,
+    ...(crmHospital ? { hospitalId: crmHospital.id } : {}),
     ...(callTime ? { preferredCallTime: callTime } : {}),
     preferredLanguage: findMtLanguage(enquiry.language)?.name ?? enquiry.language,
     lang: enquiry.language,
@@ -87,6 +123,7 @@ export function buildCrmLead(
     utmParams: {
       web_ref: enquiry.ref,
       channel: "medical_tourism",
+      ...(enquiry.hospitalName ? { hospital: enquiry.hospitalName } : {}),
       ...(match === "requery" ? { requery: true, is_duplicate: true, previous_ref: previousRef } : {}),
       ...(match === "shared_phone" ? { shared_phone_with: previousRef } : {}),
       ...(enquiry.utmSource ? { utm_source: enquiry.utmSource } : {}),
@@ -118,11 +155,12 @@ async function send(crm: CrmClient, enquiry: Enquiry) {
   const previousRef = (samePerson ?? sharing[0])?.refId ?? null;
   const match: CrmMatch = samePerson ? "requery" : sharing.length ? "shared_phone" : "new";
 
+  const crmHospital = await findCrmHospital(crm, enquiry);
   let force = sharing.length > 0;
   let includeEmail = true;
   // at most one more try for each of the two duplicate checks
   for (let attempt = 0; attempt < 3; attempt++) {
-    const result = await crm.create({ ...buildCrmLead(enquiry, patient, match, previousRef, includeEmail), ...(force ? { force: true } : {}) });
+    const result = await crm.create({ ...buildCrmLead(enquiry, patient, match, previousRef, includeEmail, crmHospital), ...(force ? { force: true } : {}) });
     if (result.ok) return { id: result.id, refId: result.refId, match, previousRef };
     // the CRM compares the number without its country code, so another patient can trigger this
     if (result.duplicate === "phone") force = true;

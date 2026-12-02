@@ -64,6 +64,8 @@ export const en = {
     phoneError: "Enter an international number beginning with + and the country code.",
     submit: "Continue",
     note: "Free enquiry. EasyHeals coordinators reply in English.",
+    forHospital: "Enquiry about",
+    clearHospital: "Remove",
   },
   countries: [
     { id: "bangladesh", name: "Bangladesh" },
@@ -172,6 +174,7 @@ export const en = {
     filter: "Filter by city",
     allCities: "All six cities",
     profile: "View EasyHeals profile",
+    enquire: "Enquire about this hospital",
     verified: "verified",
     languages: "Languages",
     desk: "International desk",

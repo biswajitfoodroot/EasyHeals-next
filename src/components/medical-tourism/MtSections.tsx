@@ -37,6 +37,8 @@ export function TreatmentGrid({ items }: { items: MtContent["treatments"]["items
 }
 
 export type DirectoryHospital = {
+  /** absent only for the design-review samples, which cannot be enquired about */
+  id?: string;
   slug: string;
   city: string;
   name: string;
@@ -58,6 +60,7 @@ export function HospitalDirectory({
   hospitals: DirectoryHospital[];
 }) {
   const [city, setCity] = useState("all");
+  const { goToEnquiry } = useMt();
   const visible = hospitals.filter((hospital) => city === "all" || hospital.city === city);
 
   return (
@@ -97,6 +100,11 @@ export function HospitalDirectory({
             <Link className="text-link" href={`/hospitals/${hospital.slug}`}>
               {text.profile} <span aria-hidden="true">↗</span>
             </Link>
+            {hospital.id && (
+              <button className="button button-ghost hospital-enquire" type="button" onClick={() => goToEnquiry({ hospital: { id: hospital.id as string, name: hospital.name } })}>
+                {text.enquire}
+              </button>
+            )}
           </article>
         ))}
         {visible.length === 0 && (

@@ -29,6 +29,10 @@ export const mtEnquiries = sqliteTable(
     needs: text("needs", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     /** transplant and fertility: hospital-led, no price shown */
     restricted: integer("restricted", { mode: "boolean" }).notNull().default(false),
+    /** the hospital card the enquiry was made from: id, and name and city as they were then */
+    hospitalId: text("hospital_id"),
+    hospitalName: text("hospital_name"),
+    hospitalCity: text("hospital_city"),
     language: text("language").notNull().default("en"),
     status: text("status").notNull().default("new"),
     assignedUserId: text("assigned_user_id"),

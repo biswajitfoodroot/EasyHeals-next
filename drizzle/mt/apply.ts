@@ -1,6 +1,7 @@
 /**
- * Creates the medical tourism tables. Safe to run again: every statement is
- * "IF NOT EXISTS" and no existing table is touched.
+ * Creates the medical tourism tables and adds their columns. Safe to run again:
+ * tables are "IF NOT EXISTS", added columns are skipped when present, and no
+ * existing table outside mt_ is touched.
  *
  * Usage: npx tsx drizzle/mt/apply.ts <database-host>
  *
@@ -34,8 +35,21 @@ async function main() {
     .map((statement) => statement.trim())
     .filter(Boolean);
 
-  await client.batch(statements, "write");
-  console.log(`Applied ${statements.length} statements to ${host}`);
+  // Run again at any time: a column that already exists is skipped, anything else stops the run.
+  let skipped = 0;
+  for (const statement of statements) {
+    try {
+      await client.execute(statement);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/^ALTER TABLE .* ADD COLUMN/i.test(statement) && /duplicate column/i.test(message)) {
+        skipped++;
+        continue;
+      }
+      throw error;
+    }
+  }
+  console.log(`Applied ${statements.length - skipped} statements to ${host} (${skipped} already in place)`);
 }
 
 main().catch((error) => {

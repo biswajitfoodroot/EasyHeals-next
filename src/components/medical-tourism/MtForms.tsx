@@ -72,6 +72,8 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     event.preventDefault();
     const sent = await send({
       ...draft,
+      // only the id travels; the server looks the name up itself
+      hospitalId: draft.hospital?.id,
       preferredTime: draft.channel === "callback" ? draft.time : "",
       email: draft.channel === "email" ? draft.email : "",
       timeZone,
@@ -107,6 +109,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     <form className="dialog-form" onSubmit={(event) => void submit(event)}>
       <p className="dialog-summary">
         {country} · {treatment}
+        {draft.hospital ? ` · ${draft.hospital.name}` : ""}
         {MT_RESTRICTED_TREATMENTS.includes(draft.treatment) ? ` · ${text.restricted}` : ""}
       </p>
       <label>

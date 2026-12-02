@@ -10,7 +10,7 @@ type Sla = "replied" | "overdue" | "due_soon" | "on_time" | "not_required";
 
 type Row = {
   id: string; ref: string; country: string; treatment: string; channel: string; language: string; status: string;
-  restricted: boolean; createdAt: string; replyDueAt: string; sla: Sla; utmSource: string | null; utmCampaign: string | null;
+  restricted: boolean; hospitalName: string | null; createdAt: string; replyDueAt: string; sla: Sla; utmSource: string | null; utmCampaign: string | null;
   crmState?: string | null; crmRef?: string | null; crmMissing?: boolean | null; crmQueuedAt?: string | null;
 };
 
@@ -100,7 +100,7 @@ export function Enquiries() {
               <span className={`text-xs px-2 py-0.5 rounded-full ${SLA_LABEL[row.sla].className}`}>{SLA_LABEL[row.sla].text}</span>
               {crmLabel(row) && <span className={`text-xs px-2 py-0.5 rounded-full ${crmLabel(row)!.className}`}>{crmLabel(row)!.text}</span>}
               {row.restricted && <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Hospital-led: no price</span>}
-              <span className="text-sm text-slate-600">{row.country} · {row.treatment} · {row.channel} · {row.language}</span>
+              <span className="text-sm text-slate-600">{row.country} · {row.treatment}{row.hospitalName ? ` · ${row.hospitalName}` : ""} · {row.channel} · {row.language}</span>
               <span className="ms-auto text-xs text-slate-500">Reply by {when(row.replyDueAt)}</span>
             </button>
             {openId === row.id && <EnquiryDetail id={row.id} crmUrl={data.crm.url} onChanged={reload} />}
@@ -171,6 +171,7 @@ function EnquiryDetail({ id, crmUrl, onChanged }: { id: string; crmUrl: string |
         </div>
         {enquiry.email && <div><dt className="text-xs text-slate-500">Email</dt><dd><a className="text-teal-700 underline" href={`mailto:${enquiry.email}`}>{enquiry.email}</a></dd></div>}
         {enquiry.preferredTime && <div><dt className="text-xs text-slate-500">Preferred time</dt><dd>{enquiry.preferredTime} ({enquiry.timeZone})</dd></div>}
+        {enquiry.hospitalName && <div><dt className="text-xs text-slate-500">Hospital chosen</dt><dd>{enquiry.hospitalName}</dd></div>}
         <div><dt className="text-xs text-slate-500">Support needed</dt><dd>{enquiry.needs.join(", ") || "None stated"}</dd></div>
         <div><dt className="text-xs text-slate-500">Came from</dt><dd>{[enquiry.utmSource, enquiry.utmCampaign, enquiry.referrerHost, enquiry.landingPath].filter(Boolean).join(" · ") || "Direct"}</dd></div>
       </dl>

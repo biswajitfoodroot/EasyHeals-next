@@ -19,7 +19,7 @@ import { listProfiles, listPublicHospitals, listPublicPartners,listPublicPrices,
 import { createEnquiry, enquirySchema, enquirySummary, getEnquiry, listEnquiries, updateEnquiry } from "@/lib/medical-tourism/server/enquiries";
 import { createPartnerRequest, listPartnerRequests, partnerRequestSchema } from "@/lib/medical-tourism/server/partner-requests";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 
@@ -55,9 +55,19 @@ describe("migration", () => {
     }
   });
 
-  it("can be applied twice and only creates mt_ objects", async () => {
-    for (const statement of migration) await client.execute(statement);
-    for (const statement of migration) expect(statement.replace(/^--.*$/gm, "").trim()).toMatch(/^CREATE (TABLE|INDEX|UNIQUE INDEX) IF NOT EXISTS mt_/);
+  it("can be applied twice and only touches mt_ objects", async () => {
+    for (const statement of migration) {
+      try {
+        await client.execute(statement);
+      } catch (error) {
+        // a column that is already there is the only acceptable complaint on a second run
+        expect(statement).toMatch(/ADD COLUMN/);
+        expect(String(error)).toMatch(/duplicate column/i);
+      }
+    }
+    for (const statement of migration) {
+      expect(statement.replace(/^--.*$/gm, "").trim()).toMatch(/^(CREATE (TABLE|INDEX|UNIQUE INDEX) IF NOT EXISTS mt_|ALTER TABLE mt_\w+ ADD COLUMN )/);
+    }
   });
 });
 
@@ -120,6 +130,33 @@ describe("enquiries", () => {
     const second = await createEnquiry(db, enquiry({ name: "Joseph Test" }), "ip1", hours(0.05));
     expect(second.ref).not.toBe(first.ref);
     expect(await db.select().from(mt.mtEnquiries)).toHaveLength(2);
+  });
+
+  it("records the hospital chosen on a card, reading its name from our own list", async () => {
+    await addHospital("alpha", "Alpha Hospital", "Kolkata");
+    await saveProfile(db, profileSchema.parse({ hospitalId: "alpha", ready: true }), "u");
+    await createEnquiry(db, enquiry({ hospitalId: "alpha" }), "ip1", NOW);
+    expect((await db.select().from(mt.mtEnquiries))[0]).toMatchObject({ hospitalId: "alpha", hospitalName: "Alpha Hospital", hospitalCity: "Kolkata" });
+  });
+
+  it("keeps an enquiry whose hospital is not listed, without the hospital", async () => {
+    await addHospital("hidden", "Hidden Hospital", "Kolkata");
+    await createEnquiry(db, enquiry({ hospitalId: "hidden" }), "ip1", NOW);
+    await createEnquiry(db, enquiry({ hospitalId: "no-such-id", phone: "+254712000111" }), "ip1", NOW);
+    expect((await db.select().from(mt.mtEnquiries)).map((row) => row.hospitalId)).toEqual([null, null]);
+  });
+
+  it("counts the same person asking about another hospital as a new enquiry", async () => {
+    for (const id of ["alpha", "beta"]) {
+      await addHospital(id, `${id} Hospital`, "Mumbai");
+      await saveProfile(db, profileSchema.parse({ hospitalId: id, ready: true }), "u");
+    }
+    const first = await createEnquiry(db, enquiry({ hospitalId: "alpha" }), "ip1", NOW);
+    const again = await createEnquiry(db, enquiry({ hospitalId: "alpha" }), "ip1", hours(0.05));
+    const other = await createEnquiry(db, enquiry({ hospitalId: "beta" }), "ip1", hours(0.05));
+    expect(again.created).toBe(false);
+    expect(again.ref).toBe(first.ref);
+    expect(other.created).toBe(true);
   });
 
   it("flags transplant and fertility as hospital-led", async () => {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createClient } from "@libsql/client";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,13 +14,15 @@ vi.hoisted(() => {
 });
 
 import * as mt from "@/db/mt-schema";
+import { hospitals } from "@/db/schema";
 import { mtCrmSettings } from "@/lib/medical-tourism/config";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { createCrmClient } from "@/lib/medical-tourism/server/crm-client";
-import { crmSummary, deliverEnquiry, resendEnquiry, runCrmCycle } from "@/lib/medical-tourism/server/crm-delivery";
+import { crmSummary, deliverEnquiry, matchCrmHospital, resendEnquiry, runCrmCycle } from "@/lib/medical-tourism/server/crm-delivery";
+import { profileSchema, saveProfile } from "@/lib/medical-tourism/server/directory";
 import { createEnquiry, enquirySchema, getEnquiry, listEnquiries } from "@/lib/medical-tourism/server/enquiries";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 
@@ -35,6 +37,8 @@ function fakeCrm() {
     /** the lead is stored but the reply never arrives */
     loseNextReply: false,
     tokens: 0,
+    hospitals: [] as { id: string; name: string; city: string | null }[],
+    hospitalsDown: false,
   };
 
   const add = (lead: Record<string, unknown>) => {
@@ -76,6 +80,12 @@ function fakeCrm() {
       }
       return reply(201, { id: lead.id, ref_id: lead.refId, status: lead.status });
     }
+    if (method === "GET" && url.pathname === "/v1/masters/hospitals") {
+      if (state.hospitalsDown) return reply(403, {});
+      const term = (url.searchParams.get("search") ?? "").toLowerCase();
+      // the real reply also carries email addresses, which the website must not keep
+      return reply(200, state.hospitals.filter((h) => h.name.toLowerCase().includes(term)).map((h) => ({ ...h, emailIds: ["desk@hospital.example"] })));
+    }
     const remarksFor = url.pathname.match(/^\/v1\/leads\/([^/]+)\/remarks$/);
     if (method === "GET" && remarksFor) return reply(200, state.remarks.filter((r) => r.leadId === remarksFor[1]));
     return reply(404, {});
@@ -92,6 +102,8 @@ beforeEach(async () => {
   const connection = createClient({ url: ":memory:" });
   for (const statement of migration) await connection.execute(statement);
   db = drizzle(connection);
+  // only the columns the website reads from its existing hospitals table
+  await connection.execute(`CREATE TABLE hospitals (${Object.values(getTableColumns(hospitals)).map((c) => `"${c.name}"`).join(", ")})`);
   crm = fakeCrm();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -296,5 +308,67 @@ describe("reading progress back", () => {
     await sent();
     await runCrmCycle(db, crm.client(), minutes(20));
     expect(crm.state.calls.some((c) => ["PATCH", "PUT", "DELETE"].includes(c.method))).toBe(false);
+  });
+});
+
+describe("hospital on the lead", () => {
+  const site = (id: string, name: string, city: string) =>
+    db.run(sql`INSERT INTO hospitals (id, name, slug, city, is_active, is_private) VALUES (${id}, ${name}, ${id}, ${city}, 1, 1)`);
+
+  async function enquireAbout(id: string, name: string, city: string) {
+    await site(id, name, city);
+    await saveProfile(db, profileSchema.parse({ hospitalId: id, ready: true }), "u");
+    const { id: enquiryId } = await submit({ hospitalId: id });
+    expect(await deliverEnquiry(db, crm.client(), enquiryId, NOW)).toBe("delivered");
+    return crm.state.leads[0];
+  }
+
+  it("fills in the CRM's own record of the hospital and names it in the remark", async () => {
+    crm.state.hospitals.push({ id: "crm-peerless", name: "Peerless Hospital & B K Roy Research Centre", city: "Kolkata" }, { id: "crm-manipal", name: "Manipal Hospital EM Bypass", city: "Kolkata" });
+    const lead = await enquireAbout("web-manipal", "Manipal Hospitals EM Bypass", "Kolkata");
+    expect(lead).toMatchObject({ hospitalId: "crm-manipal", utmParams: { hospital: "Manipal Hospitals EM Bypass" } });
+    expect(String(lead.notes)).toContain("Hospital: Manipal Hospitals EM Bypass, Kolkata");
+    expect(String(lead.notes)).not.toContain("not matched");
+  });
+
+  it("still creates the lead, naming the hospital, when the CRM has no single match", async () => {
+    crm.state.hospitals.push({ id: "a", name: "Manipal Hospital EM Bypass", city: "Kolkata" }, { id: "b", name: "Manipal Hospital EM Bypass", city: "Kolkata" });
+    const lead = await enquireAbout("web-manipal", "Manipal Hospitals EM Bypass", "Kolkata");
+    expect(lead).not.toHaveProperty("hospitalId");
+    expect(String(lead.notes)).toContain("Hospital: Manipal Hospitals EM Bypass, Kolkata (not matched in CRM: please choose it)");
+  });
+
+  it("does not hold the lead back when the hospital look-up is refused", async () => {
+    crm.state.hospitalsDown = true;
+    const lead = await enquireAbout("web-a", "Alpha Hospital", "Mumbai");
+    expect(lead).not.toHaveProperty("hospitalId");
+    expect(String(lead.notes)).toContain("Hospital: Alpha Hospital, Mumbai");
+  });
+
+  it("sends no hospital look-up for an enquiry that names none", async () => {
+    const { id } = await submit();
+    await deliverEnquiry(db, crm.client(), id, NOW);
+    expect(crm.state.calls.some((c) => c.path === "/v1/masters/hospitals")).toBe(false);
+    expect(crm.state.leads[0]).not.toHaveProperty("hospitalId");
+  });
+
+  it("only ever reads the hospital list", async () => {
+    crm.state.hospitals.push({ id: "crm-a", name: "Alpha Hospital", city: "Mumbai" });
+    await enquireAbout("web-a", "Alpha Hospital", "Mumbai");
+    expect(crm.state.calls.filter((c) => c.path.startsWith("/v1/masters")).every((c) => c.method === "GET")).toBe(true);
+  });
+
+  it("matches names apart from generic words, and never guesses", () => {
+    const list = [
+      { id: "1", name: "Apollo Hospitals", city: "Chennai" },
+      { id: "2", name: "Apollo Hospitals", city: "Delhi" },
+      { id: "3", name: "The Fortis Hospital", city: null },
+    ];
+    expect(matchCrmHospital(list, "Apollo Hospital", "Chennai")?.id).toBe("1");
+    expect(matchCrmHospital(list, "Apollo Hospitals", "New Delhi")?.id).toBe("2");
+    expect(matchCrmHospital(list, "Apollo Hospitals", "Mumbai")).toBeNull();
+    expect(matchCrmHospital(list, "Fortis", "Mumbai")?.id).toBe("3");
+    expect(matchCrmHospital(list, "Apollo Gleneagles", "Kolkata")).toBeNull();
+    expect(matchCrmHospital([...list, { id: "4", name: "Fortis", city: "Mumbai" }], "Fortis Hospital", "Mumbai")).toBeNull();
   });
 });

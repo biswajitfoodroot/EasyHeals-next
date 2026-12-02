@@ -19,7 +19,9 @@ export type CrmLead = {
   utmParams: Record<string, unknown>;
 };
 
-export type CrmRemark = { type: string; performedBy: string | null; createdAt: string | null };
+export type CrmHospital = { id: string; name: string; city: string | null };
+
+export type CrmRemark ={ type: string; performedBy: string | null; createdAt: string | null };
 
 export type CrmCreateResult =
   | { ok: true; id: string; refId: string }
@@ -110,6 +112,18 @@ export function createCrmClient(settings: CrmSettings, fetchImpl: typeof fetch =
       if (response.status === 409 && (body?.field === "phone" || body?.field === "email")) return { ok: false, duplicate: body.field };
       if (!response.ok || !body?.id || !body.ref_id) throw new CrmError(`CRM did not create the lead (${response.status})`);
       return { ok: true, id: body.id, refId: body.ref_id };
+    },
+
+    /** Active hospitals in the CRM's master data whose name contains the term. Read only. */
+    async hospitals(term: string): Promise<CrmHospital[]> {
+      const response = await authorised(`/v1/masters/hospitals?search=${encodeURIComponent(term)}`);
+      if (!response.ok) throw new CrmError(`CRM hospitals could not be read (${response.status})`);
+      const body = (await response.json().catch(() => null)) as { id?: unknown; name?: unknown; city?: unknown }[] | null;
+      if (!Array.isArray(body)) throw new CrmError("CRM hospitals returned an unexpected reply");
+      // only these three fields are kept: the reply also holds the hospitals' email addresses
+      return body.flatMap((row) => typeof row.id === "string" && typeof row.name === "string"
+        ? [{ id: row.id, name: row.name, city: typeof row.city === "string" ? row.city : null }]
+        : []);
     },
 
     async remarks(leadId: string): Promise<CrmRemark[]> {
