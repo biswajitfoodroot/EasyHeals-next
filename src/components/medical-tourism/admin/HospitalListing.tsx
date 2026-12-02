@@ -3,7 +3,7 @@
 /** Medical tourism Yes / No switch shown in the main admin Hospitals tab. */
 import { useCallback, useEffect, useState } from "react";
 
-import { launchCity } from "@/lib/medical-tourism/options";
+import { YesNoSwitch } from "@/components/admin/YesNoSwitch";
 
 import type { Profile } from "./Hospitals";
 import { apiRequest } from "./shared";
@@ -42,7 +42,6 @@ type RowHospital = { id: string; name: string; city: string; isActive: boolean; 
 /** Why a hospital set to Yes would still stay hidden from patients. */
 function hiddenReasons(hospital: RowHospital): string[] {
   const reasons: string[] = [];
-  if (!launchCity(hospital.city)) reasons.push("outside the six cities");
   if (!hospital.isActive) reasons.push("inactive");
   if (hospital.isPrivate === false) reasons.push("not private");
   return reasons;
@@ -82,20 +81,7 @@ export function MtListingToggle({ hospital, listing, onSaved, onError }: {
 
   return (
     <div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={`Show ${hospital.name} in Medical Tourism`}
-        disabled={busy}
-        onClick={() => void toggle()}
-        className="inline-flex items-center gap-2 min-h-[44px] pr-2 disabled:opacity-50"
-      >
-        <span className={`relative inline-block w-10 h-6 rounded-full transition-colors ${on ? "bg-sky-600" : "bg-slate-300"}`}>
-          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
-        </span>
-        <span className="text-sm font-semibold text-slate-700">{on ? "Yes" : "No"}</span>
-      </button>
+      <YesNoSwitch on={on} busy={busy} label={`Show ${hospital.name} in Medical Tourism`} onToggle={() => void toggle()} />
       {reasons.length > 0 && <p className="text-[11px] text-amber-600">Not showing: {reasons.join(", ")}</p>}
     </div>
   );

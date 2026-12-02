@@ -11,7 +11,7 @@ import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents } from "@/db/mt-schema";
 import { getMtContent } from "@/lib/medical-tourism/content";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
-import { launchCity } from "@/lib/medical-tourism/options";
+import { canonicalCity } from "@/lib/medical-tourism/options";
 import { decryptPhone as decrypt } from "@/lib/security/encryption";
 
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "./crm-client";
@@ -46,7 +46,7 @@ const newestFirst = (a: CrmLead, b: CrmLead) => String(b.createdAt ?? "").locale
 
 const GENERIC_WORDS = new Set(["hospital", "hospitals", "the", "and", "of", "pvt", "ltd", "private", "limited"]);
 const nameWords = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((word) => word && !GENERIC_WORDS.has(word));
-const cityKey = (value: string) => launchCity(value) ?? nameWords(value).join(" ");
+const cityKey = (value: string) => canonicalCity(value).toLowerCase();
 
 /**
  * The CRM's own record of a hospital shown on the website, or null when there is not exactly one.

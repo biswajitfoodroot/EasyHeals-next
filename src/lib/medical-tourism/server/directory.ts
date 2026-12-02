@@ -8,7 +8,7 @@ import { z } from "zod";
 import { mtHospitalProfiles, mtPartners, mtPriceRanges, mtReplyTemplates } from "@/db/mt-schema";
 import { hospitals } from "@/db/schema";
 import { AppError } from "@/lib/errors/app-error";
-import { launchCity, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
+import { canonicalCity, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
 import type { LocalPartner } from "@/lib/medical-tourism/partners";
 
 import type { MtDb } from "./db";
@@ -27,8 +27,6 @@ const optionalPhone = z.string().max(30).optional().transform((value, ctx) => {
 const optionalEmail = z.union([z.literal(""), z.email()]).optional().transform((value) => value || undefined);
 
 const invalid = (message: string) => new AppError("VALIDATION_ERROR", message, message, 400);
-
-export { launchCity };
 
 export function isTestRecord(name: string): boolean {
   return /\b(test|demo|dummy)\b/i.test(name);
@@ -53,10 +51,9 @@ export const profileSchema = z.object({
 });
 
 export async function saveProfile(db: MtDb, input: z.infer<typeof profileSchema>, userId: string) {
-  const [hospital] = await db.select({ name: hospitals.name, city: hospitals.city }).from(hospitals).where(eq(hospitals.id, input.hospitalId)).limit(1);
+  const [hospital] = await db.select({ name: hospitals.name }).from(hospitals).where(eq(hospitals.id, input.hospitalId)).limit(1);
   if (!hospital) throw new AppError("DB_NOT_FOUND", "Hospital not found", "Hospital not found", 404);
   if (input.ready && isTestRecord(hospital.name)) throw invalid("Test records cannot be listed");
-  if (input.ready && !launchCity(hospital.city)) throw invalid(`${hospital.city} is not one of the launch cities`);
 
   const values = { ...input, deskPhone: input.deskPhone ?? null, deskEmail: input.deskEmail ?? null, updatedByUserId: userId, updatedAt: new Date() };
   await db.insert(mtHospitalProfiles).values(values).onConflictDoUpdate({ target: mtHospitalProfiles.hospitalId, set: values });
@@ -98,7 +95,7 @@ export type PublicHospital = {
 
 /**
  * Hospitals that may be shown to international patients: marked ready, active,
- * private, in a launch city and not a test record.
+ * private and not a test record, in any city.
  */
 export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<PublicHospital[]> {
   const rows = await db
@@ -110,14 +107,13 @@ export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<P
     .limit(100);
 
   return rows.flatMap((row) => {
-    const city = launchCity(row.city);
     const { profile } = row;
-    if (!city || isTestRecord(row.name)) return [];
+    if (isTestRecord(row.name)) return [];
     return [{
       id: row.id,
       slug: row.slug,
       name: row.name,
-      city,
+      city: canonicalCity(row.city),
       // an expired accreditation is never shown
       accreditations: profile.accreditations
         .filter((item) => item.validUntil >= today(now))

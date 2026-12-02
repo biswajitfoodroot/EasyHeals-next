@@ -66,6 +66,7 @@ export function MtShell({
         content={{
           dialogs: content.dialogs, treatments: content.treatments, visa: content.visa, countries: content.countries,
           otherCountry: content.otherCountry, services: content.services, partners: content.partners, partnerRequest: content.partnerRequest,
+          enquiry: content.enquiry,
         }}
         visaPortalUrl={MT_VISA_PORTAL_URL}
         whatsappNumber={MT_WHATSAPP_NUMBER}

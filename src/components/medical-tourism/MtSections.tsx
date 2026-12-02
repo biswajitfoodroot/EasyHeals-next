@@ -48,8 +48,6 @@ export type DirectoryHospital = {
   deskEmail?: string | null;
 };
 
-const CITIES = ["Delhi", "Mumbai", "Chennai", "Bangalore", "Hyderabad", "Kolkata"];
-
 export function HospitalDirectory({
   text,
   eyebrowId,
@@ -60,7 +58,9 @@ export function HospitalDirectory({
   hospitals: DirectoryHospital[];
 }) {
   const [city, setCity] = useState("all");
-  const { goToEnquiry } = useMt();
+  const { openDialog, updateDraft } = useMt();
+  // any city can be listed, so the filter offers the cities of the hospitals shown
+  const cities = [...new Set(hospitals.map((hospital) => hospital.city))].sort((a, b) => a.localeCompare(b));
   const visible = hospitals.filter((hospital) => city === "all" || hospital.city === city);
 
   return (
@@ -75,7 +75,7 @@ export function HospitalDirectory({
           {text.filter}
           <select value={city} onChange={(event) => setCity(event.target.value)}>
             <option value="all">{text.allCities}</option>
-            {CITIES.map((name) => <option key={name} value={name}>{name}</option>)}
+            {cities.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
       </div>
@@ -101,7 +101,10 @@ export function HospitalDirectory({
               {text.profile} <span aria-hidden="true">↗</span>
             </Link>
             {hospital.id && (
-              <button className="button button-ghost hospital-enquire" type="button" onClick={() => goToEnquiry({ hospital: { id: hospital.id as string, name: hospital.name } })}>
+              <button className="button button-ghost hospital-enquire" type="button" onClick={() => {
+                  updateDraft({ hospital: { id: hospital.id as string, name: hospital.name } });
+                  openDialog({ type: "enquiry" });
+                }}>
                 {text.enquire}
               </button>
             )}

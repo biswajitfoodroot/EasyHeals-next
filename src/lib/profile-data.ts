@@ -12,6 +12,8 @@ export const NETWORK_DIRECTORY_LIMIT = 1000;
 // `hospitals.id` is written literally so the subquery correlates with the outer table.
 // Subqueries (not a JOIN) avoid fan-out when a hospital has multiple agreements.
 export const hospitalNetworkTierCode = sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
+// The agreement behind that tier, so an admin screen can end it (same row, same conditions).
+export const hospitalNetworkAgreementId = sql<string | null>`(SELECT id FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
 export const isNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL)`;
 
 export async function listHospitalsDirectory(limit = 100, offset = 0, q?: string, city?: string, networkOnly = false) {

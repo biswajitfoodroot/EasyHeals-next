@@ -6,7 +6,7 @@ import { db } from "@/db/client";
 import { hospitals } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { phiSafeChanges, writeAuditLog } from "@/lib/audit";
-import { hospitalNetworkTierCode } from "@/lib/profile-data";
+import { hospitalNetworkAgreementId, hospitalNetworkTierCode } from "@/lib/profile-data";
 import { ensureRole } from "@/lib/rbac";
 import { slugify } from "@/lib/strings";
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   if (search) filters.push(like(hospitals.name, `%${search}%`));
 
   const rows = await db
-    .select({ ...getTableColumns(hospitals), networkTierCode: hospitalNetworkTierCode })
+    .select({ ...getTableColumns(hospitals), networkTierCode: hospitalNetworkTierCode, networkAgreementId: hospitalNetworkAgreementId })
     .from(hospitals)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(hospitals.createdAt))

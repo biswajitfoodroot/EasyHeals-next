@@ -25,6 +25,8 @@ export type EnquiryDraft = {
 
 export type MtDialog =
   | { type: "contactStep" }
+  /** the first step in a popup, for a hospital card */
+  | { type: "enquiry" }
   | { type: "contact"; channel: "whatsapp" | "callback" }
   | { type: "treatment"; id: string }
   | { type: "visa"; countryId: string }

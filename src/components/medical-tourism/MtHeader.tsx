@@ -42,11 +42,11 @@ export function MtHeader({
           {text.menu} <span aria-hidden="true">☰</span>
         </button>
         <nav className={menuOpen ? "site-nav is-open" : "site-nav"} id="site-nav" aria-label={text.navLabel}>
+          <Link href={mtPath(language)} aria-current="page" onClick={() => setMenuOpen(false)}>{text.medicalTourism}</Link>
           <Link href="/treatments">{text.treatments}</Link>
           <Link href="/diagnostics">{text.diagnostics}</Link>
           <Link href="/hospitals">{text.hospitals}</Link>
           <Link href="/doctors">{text.doctors}</Link>
-          <Link href={mtPath(language)} aria-current="page" onClick={() => setMenuOpen(false)}>{text.medicalTourism}</Link>
           {/* shown only once a second language is approved */}
           {languages.length > 1 && (
             <label className="language-field">

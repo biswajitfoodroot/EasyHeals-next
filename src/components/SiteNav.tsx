@@ -188,6 +188,24 @@ export function SiteNav() {
 
         {/* Nav links — hidden on mobile via sitenav-links class */}
         <nav className="sitenav-links" style={{ display: "flex", alignItems: "center", gap: "2px" }}>
+          {/* first in the menu, by the owner's choice (2 December 2026) */}
+          <FeatureGate flag="medical_tourism">
+            <Link
+              href="/medicaltourism"
+              style={{
+                color: pathname.startsWith("/medicaltourism") ? "#1B8A4A" : "#5A7367",
+                textDecoration: "none",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                fontFamily: "var(--font-bricolage), sans-serif",
+                fontSize: "14px",
+                fontWeight: 500,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {t("nav.medicalTourism")}
+            </Link>
+          </FeatureGate>
           {[
             { href: "/treatments", label: t("nav.treatments") },
             { href: "/diagnostics", label: t("nav.diagnostics") },
@@ -214,23 +232,6 @@ export function SiteNav() {
               </Link>
             );
           })}
-          <FeatureGate flag="medical_tourism">
-            <Link
-              href="/medicaltourism"
-              style={{
-                color: "#5A7367",
-                textDecoration: "none",
-                padding: "6px 12px",
-                borderRadius: "8px",
-                fontFamily: "var(--font-bricolage), sans-serif",
-                fontSize: "14px",
-                fontWeight: 500,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("nav.medicalTourism")}
-            </Link>
-          </FeatureGate>
         </nav>
 
         {/* ── City picker — hidden on mobile ── */}
@@ -635,6 +636,25 @@ export function SiteNav() {
 
               <div style={{ height: "1px", background: "#E8F0EB", margin: "2px 0 6px" }} />
 
+              <FeatureGate flag="medical_tourism">
+                <Link
+                  href="/medicaltourism"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "11px 14px",
+                    borderRadius: "10px",
+                    textDecoration: "none",
+                    color: "#1A2B23",
+                    fontWeight: 500,
+                    fontSize: "15px",
+                    fontFamily: "var(--font-bricolage), sans-serif",
+                  }}
+                >
+                  {t("nav.medicalTourism")}
+                </Link>
+              </FeatureGate>
+
               {[
                 { href: "/treatments", label: t("nav.treatments") },
                 { href: "/hospitals", label: t("nav.hospitals") },
@@ -663,25 +683,6 @@ export function SiteNav() {
                   </Link>
                 );
               })}
-
-              <FeatureGate flag="medical_tourism">
-                <Link
-                  href="/medicaltourism"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    padding: "11px 14px",
-                    borderRadius: "10px",
-                    textDecoration: "none",
-                    color: "#1A2B23",
-                    fontWeight: 500,
-                    fontSize: "15px",
-                    fontFamily: "var(--font-bricolage), sans-serif",
-                  }}
-                >
-                  {t("nav.medicalTourism")}
-                </Link>
-              </FeatureGate>
 
               <div style={{ height: "1px", background: "#E8F0EB", margin: "6px 0" }} />
 

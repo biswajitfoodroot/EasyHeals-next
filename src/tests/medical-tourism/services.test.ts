@@ -188,11 +188,16 @@ describe("hospitals and prices", () => {
     expect((await listPublicHospitals(db, NOW))[0]).toMatchObject({ deskPhone: null, deskEmail: null });
   });
 
-  it("refuses listing outside launch cities or for test records", async () => {
-    await addHospital("pune", "City Care", "Pune");
+  it("lists a hospital in any city, shows a city once however it is spelled, and refuses test records", async () => {
+    await addHospital("pune", "City Care", "pune");
+    await addHospital("durgapur", "Mission Hospital", "Durgapur");
+    await addHospital("blr1", "Alpha Hospital", "Bengaluru");
+    await addHospital("blr2", "Beta Hospital", "Bangalore");
     await addHospital("t", "EasyHeals Test", "Mumbai");
-    await expect(saveProfile(db, profile("pune"), "u")).rejects.toThrow(/launch cities/);
+    for (const id of ["pune", "durgapur", "blr1", "blr2"]) await saveProfile(db, profile(id), "u");
     await expect(saveProfile(db, profile("t"), "u")).rejects.toThrow(/Test records/);
+    const cities = (await listPublicHospitals(db, NOW)).map((h) => h.city);
+    expect([...new Set(cities)].sort()).toEqual(["Bangalore", "Durgapur", "Pune"]);
   });
 
   it("lists only ready, active hospitals and hides expired accreditation", async () => {

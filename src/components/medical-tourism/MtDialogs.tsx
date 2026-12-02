@@ -8,11 +8,12 @@ import { treatmentSlug } from "@/lib/medical-tourism/articles";
 import type { MtContent } from "@/lib/medical-tourism/content";
 import type { LocalPartner } from "@/lib/medical-tourism/partners";
 
+import { HospitalEnquiry } from "./MtEnquiryForm";
 import { ContactStep, PartnerRequestForm } from "./MtForms";
 import { MtPartners } from "./MtPartners";
 import { useMt } from "./MtProvider";
 
-type DialogContent = Pick<MtContent, "dialogs" | "treatments" | "visa" | "countries" | "otherCountry" | "services" | "partners" | "partnerRequest">;
+type DialogContent = Pick<MtContent, "dialogs" | "treatments" | "visa" | "countries" | "otherCountry" | "services" | "partners" | "partnerRequest" | "enquiry">;
 
 /** One native <dialog> whose contents follow the current dialog state. */
 export function MtDialogs({
@@ -28,7 +29,7 @@ export function MtDialogs({
   partners: LocalPartner[];
   links: Record<string, string>;
 }) {
-  const { dialog, closeDialog } = useMt();
+  const { dialog, closeDialog, draft } = useMt();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -41,7 +42,10 @@ export function MtDialogs({
   let title = "";
   let body: React.ReactNode = null;
 
-  if (dialog?.type === "contactStep") {
+  if (dialog?.type === "enquiry") {
+    title = draft.hospital ? content.enquiry.dialogTitle.replace("{hospital}", draft.hospital.name) : content.enquiry.title;
+    body = <HospitalEnquiry content={content} />;
+  } else if (dialog?.type === "contactStep") {
     title = content.dialogs.contactStep.title;
     body = <ContactStep content={content} whatsappNumber={whatsappNumber} />;
   } else if (dialog?.type === "contact") {

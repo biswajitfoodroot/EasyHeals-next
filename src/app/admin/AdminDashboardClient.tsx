@@ -11,6 +11,7 @@ import KycReviewTabContent from "./KycReviewTabContent";
 import { ResearchFieldSelector, defaultSelectedFields } from "@/components/admin/ResearchFieldSelector";
 import { ResearchWorkspace } from "@/app/admin/research/ResearchWorkspace";
 import { ScraperWorkspace } from "@/app/admin/ingestion/ScraperWorkspace";
+import { NetworkSwitch } from "@/components/admin/NetworkSwitch";
 import { MtListingToggle, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
 
 // ── 40-Specialty Master List ─────────────────────────────────────────────────
@@ -136,6 +137,7 @@ type Hospital = {
   isActive: boolean;
   specialties: string[] | null;
   networkTierCode?: string | null;
+  networkAgreementId?: string | null;
 };
 
 /** Appends the hospitals from `more` that are not already in `list`. */
@@ -360,6 +362,10 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   const [selectedHospitalIds, setSelectedHospitalIds] = useState<string[]>([]);
   // Medical tourism listing: only roles allowed to change what patients see
   const canListForMt = ["owner", "admin", "admin_manager"].includes(me.role);
+  // the network API is limited to owner and admin, the same as on the Providers page
+  const canEditNetwork = ["owner", "admin"].includes(me.role);
+  // columns of the hospital table, for rows that span it
+  const hospitalTableColumns = 6 + (canListForMt ? 1 : 0) + (canEditNetwork ? 1 : 0);
   const mt = useMtListings(canListForMt && activeTab === "hospitals");
   const [hospitalMtOnly, setHospitalMtOnly] = useState(false);
   const [mtMessage, setMtMessage] = useState("");
@@ -2012,6 +2018,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Hospital</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Location</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact</th>
+                  {canEditNetwork && <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Network</th>}
                   {canListForMt && <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Medical Tourism</th>}
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
@@ -2020,7 +2027,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
               <tbody className="divide-y divide-slate-50">
                 {filteredHospitals.length === 0 && (
                   <tr>
-                    <td colSpan={canListForMt ? 7 : 6} className="px-6 py-12 text-center text-slate-400 text-sm">
+                    <td colSpan={hospitalTableColumns} className="px-6 py-12 text-center text-slate-400 text-sm">
                       No hospitals match your filters.
                       {hospitalNetworkOnly && (
                         <button
@@ -2069,6 +2076,20 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                         <p className="text-xs text-slate-600 font-mono">{h.phone ?? <span className="text-slate-300">—</span>}</p>
                         <p className="text-xs text-slate-400 mt-0.5 truncate max-w-[160px]">{h.email ?? ""}</p>
                       </td>
+                      {canEditNetwork && (
+                        <td className="px-4 py-1.5">
+                          <NetworkSwitch
+                            hospital={h}
+                            onChanged={(next) => setHospitalList((prev) => prev.map((item) => item.id === h.id
+                              ? { ...item, networkTierCode: next?.networkTierCode ?? null, networkAgreementId: next?.networkAgreementId ?? null }
+                              : item))}
+                            onMessage={(message) => {
+                              setHospitalMgmtMsg(message);
+                              if (message.type === "success") setTimeout(() => setHospitalMgmtMsg(null), 3000);
+                            }}
+                          />
+                        </td>
+                      )}
                       {canListForMt && (
                         <td className="px-4 py-1.5">
                           {mt.listings
@@ -2144,7 +2165,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                     {/* Inline edit row */}
                     {editingHospitalId === h.id && (
                       <tr className="bg-teal-50/40">
-                        <td colSpan={canListForMt ? 7 : 6} className="px-6 py-5">
+                        <td colSpan={hospitalTableColumns} className="px-6 py-5">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div>
                               <label className="text-xs font-semibold text-slate-500 mb-1.5 block">Hospital Name</label>

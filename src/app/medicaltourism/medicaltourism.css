@@ -178,6 +178,8 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root .close { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--light); border: 1px solid var(--line); font-size: 23px; }
 .mt-root .dialog-form, .mt-root .dialog-content { display: grid; gap: 13px; align-items: start; padding: 18px 22px 23px; }
 .mt-root .dialog-content > .button { justify-self: start; }
+.mt-root .dialog-form.dialog-form-flush { padding: 0; }
+.mt-root .dialog-form-flush .form-submit { justify-self: start; }
 .mt-root .dialog-content .cost-list, .mt-root .dialog-content .check-list { margin-top: 0; }
 .mt-root .dialog-summary { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--light); }
 .mt-root .check-field { display: flex; align-items: start; font-weight: 650; gap: 7px; }

@@ -7,9 +7,17 @@ import { useMt } from "./MtProvider";
 /** International number: "+", country code, 7–15 digits in total. */
 const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
 
-export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" | "countries" | "otherCountry" | "treatments"> }) {
+type FormContent = Pick<MtContent, "enquiry" | "countries" | "otherCountry" | "treatments">;
+
+/**
+ * The first step of every enquiry: country, treatment and phone. The page's
+ * "Tell us what you need" form and the hospital popup both use it, then continue
+ * to the same contact step.
+ */
+export function EnquiryFields({ content, idPrefix = "", className }: { content: FormContent; idPrefix?: string; className?: string }) {
   const { draft, updateDraft, openDialog } = useMt();
   const text = content.enquiry;
+  const helpId = `${idPrefix}enquiry-help`;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,21 +31,11 @@ export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" 
   }
 
   return (
-    <section className="enquiry" id="enquiry" aria-labelledby="enquiry-title" data-mt-primary-action>
-      <div className="form-heading">
-        <h2 id="enquiry-title">{text.title}</h2>
-        <p>{text.subtitle}</p>
-      </div>
-      {draft.hospital && (
-        <p className="enquiry-hospital">
-          <span>{text.forHospital} <strong>{draft.hospital.name}</strong></span>
-          <button className="text-link" type="button" onClick={() => updateDraft({ hospital: null })}>{text.clearHospital}</button>
-        </p>
-      )}
-      <form onSubmit={submit}>
+    <>
+      <form className={className} onSubmit={submit}>
         <label>
           {text.country}
-          <select id="country-field" name="country" required value={draft.country} onChange={(e) => updateDraft({ country: e.target.value })}>
+          <select id={`${idPrefix}country-field`} name="country" required value={draft.country} onChange={(e) => updateDraft({ country: e.target.value })}>
             <option value="">{text.selectCountry}</option>
             {content.countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
             <option value="other">{content.otherCountry}</option>
@@ -55,7 +53,7 @@ export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" 
         <label>
           {text.phone}
           <input
-            id="phone-field"
+            id={`${idPrefix}phone-field`}
             name="phone"
             type="tel"
             inputMode="tel"
@@ -64,7 +62,7 @@ export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" 
             required
             maxLength={24}
             placeholder={text.phonePlaceholder}
-            aria-describedby="enquiry-help"
+            aria-describedby={helpId}
             value={draft.phone}
             onChange={(e) => {
               e.target.setCustomValidity("");
@@ -76,7 +74,38 @@ export function MtEnquiryForm({ content }: { content: Pick<MtContent, "enquiry" 
           {text.submit} <span className="mt-arrow" aria-hidden="true">→</span>
         </button>
       </form>
-      <p className="form-note" id="enquiry-help">{text.note}</p>
+      <p className="form-note" id={helpId}>{text.note}</p>
+    </>
+  );
+}
+
+export function MtEnquiryForm({ content }: { content: FormContent }) {
+  const { draft, updateDraft } = useMt();
+  const text = content.enquiry;
+
+  return (
+    <section className="enquiry" id="enquiry" aria-labelledby="enquiry-title" data-mt-primary-action>
+      <div className="form-heading">
+        <h2 id="enquiry-title">{text.title}</h2>
+        <p>{text.subtitle}</p>
+      </div>
+      {draft.hospital && (
+        <p className="enquiry-hospital">
+          <span>{text.forHospital} <strong>{draft.hospital.name}</strong></span>
+          <button className="text-link" type="button" onClick={() => updateDraft({ hospital: null })}>{text.clearHospital}</button>
+        </p>
+      )}
+      <EnquiryFields content={content} />
     </section>
+  );
+}
+
+/** Popup body for "Enquire about this hospital": the same fields, stacked. */
+export function HospitalEnquiry({ content }: { content: FormContent }) {
+  return (
+    <div className="dialog-content">
+      <p>{content.enquiry.dialogIntro}</p>
+      <EnquiryFields content={content} idPrefix="dialog-" className="dialog-form dialog-form-flush" />
+    </div>
   );
 }

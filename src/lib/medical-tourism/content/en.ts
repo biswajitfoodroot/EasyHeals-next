@@ -66,6 +66,9 @@ export const en = {
     note: "Free enquiry. EasyHeals coordinators reply in English.",
     forHospital: "Enquiry about",
     clearHospital: "Remove",
+    /** popup title; {hospital} is replaced by the hospital's name */
+    dialogTitle: "Enquire about {hospital}",
+    dialogIntro: "Three questions, then how we should contact you. An EasyHeals coordinator replies; the enquiry is free.",
   },
   countries: [
     { id: "bangladesh", name: "Bangladesh" },
@@ -170,9 +173,9 @@ export const en = {
   hospitals: {
     eyebrow: "Hospital directory",
     title: "Explore hospitals in India",
-    intro: "Hospitals for international patients in six cities.",
+    intro: "Hospitals for international patients.",
     filter: "Filter by city",
-    allCities: "All six cities",
+    allCities: "All cities",
     profile: "View EasyHeals profile",
     enquire: "Enquire about this hospital",
     verified: "verified",

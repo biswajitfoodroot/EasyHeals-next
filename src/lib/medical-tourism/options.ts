@@ -13,7 +13,7 @@ export const MT_NEED_IDS = ["interpreter", "food", "prayer", "female-clinician",
 
 export const MT_STATUSES = ["new", "contacted", "qualified", "closed", "spam"] as const;
 
-/** Launch cities, each with the spellings found in the hospital directory. */
+/** Spellings of one city found in the hospital directory, merged so the city shows once. */
 export const MT_CITIES: Record<string, readonly string[]> = {
   Delhi: ["delhi", "new delhi"],
   Mumbai: ["mumbai"],
@@ -23,10 +23,14 @@ export const MT_CITIES: Record<string, readonly string[]> = {
   Kolkata: ["kolkata"],
 };
 
-/** The launch city a hospital's city belongs to, or null if it is outside all six. */
-export function launchCity(city: string): string | null {
-  const value = city.trim().toLowerCase();
-  return Object.entries(MT_CITIES).find(([, spellings]) => spellings.includes(value))?.[0] ?? null;
+/**
+ * How a hospital's city is shown. Known spellings are merged (Bengaluru, Bangalore);
+ * every other city is accepted and shown as written, so any city can be added.
+ */
+export function canonicalCity(city: string): string {
+  const value = city.trim().replace(/\s+/g, " ").toLowerCase();
+  const known = Object.entries(MT_CITIES).find(([, spellings]) => spellings.includes(value))?.[0];
+  return known ?? value.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export const MT_REPLY_HOURS = 12;
