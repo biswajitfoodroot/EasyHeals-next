@@ -60,6 +60,18 @@ export function whatsAppSendUrl(settings: WhatsAppCodeSettings): string {
   return `https://graph.facebook.com/${settings.graphVersion}/${settings.phoneNumberId}/messages`;
 }
 
+/** ", code 100, subcode 33, type OAuthException, trace abc" from Meta's error reply; numbers and short names only. */
+async function metaErrorNumbers(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: { code?: unknown; error_subcode?: unknown; type?: unknown; fbtrace_id?: unknown } } | null;
+  const error = body?.error;
+  if (!error) return "";
+  const safe = (value: unknown) => (typeof value === "number" || (typeof value === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(value)) ? String(value) : null);
+  const parts = [["code", error.code], ["subcode", error.error_subcode], ["type", error.type], ["trace", error.fbtrace_id]]
+    .map(([label, value]) => (safe(value) ? `${label} ${safe(value)}` : null))
+    .filter(Boolean);
+  return parts.length ? `, ${parts.join(", ")}` : "";
+}
+
 export async function sendWhatsAppCode(
   settings: WhatsAppCodeSettings,
   phone: string,
@@ -78,10 +90,12 @@ export async function sendWhatsAppCode(
     response = new Response(null, { status: 503 });
   }
   if (!response.ok) {
-    // the status only: Meta's reply can echo the number
+    // status and Meta's error numbers only: the reply's text can echo the patient's number
+    const detail = await metaErrorNumbers(response);
+    console.error(`[whatsapp-otp] Meta refused the code message: HTTP ${response.status}${detail}`);
     throw new AppError(
       "AUTH_CODE_UNAVAILABLE",
-      `WhatsApp code send failed (${response.status})`,
+      `WhatsApp code send failed (${response.status}${detail})`,
       "We couldn't send the code on WhatsApp. Check WhatsApp is set up on this number, or continue with Google.",
       502,
     );

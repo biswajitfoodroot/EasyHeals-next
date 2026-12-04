@@ -43,6 +43,23 @@ describe("WhatsApp sender (Meta Cloud API, no MSG91)", () => {
     );
   });
 
+  it("logs only the status and Meta's error numbers, never the number, code or message text", async () => {
+    withSettings();
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { logged.push(args.join(" ")); });
+    const reply = { error: { message: "(#100) Object with ID 254712345678 does not exist, code 482913", type: "OAuthException", code: 100, error_subcode: 33, fbtrace_id: "AbC123xyz" } };
+    const fetchImpl = (async () => new Response(JSON.stringify(reply), { status: 400 })) as unknown as typeof fetch;
+    const error = await sendWhatsAppCode(whatsAppCodeSettings()!, "+254712345678", "482913", fetchImpl).catch((e) => e);
+    spy.mockRestore();
+    expect(logged.join("\n")).toContain("HTTP 400, code 100, subcode 33, type OAuthException, trace AbC123xyz");
+    for (const text of [logged.join("\n"), String(error.message)]) {
+      expect(text).not.toContain("254712345678");
+      expect(text).not.toContain("482913");
+      expect(text).not.toContain("does not exist");
+    }
+    expect(error).toMatchObject({ code: "AUTH_CODE_UNAVAILABLE", statusCode: 502 });
+  });
+
   it("reports a failed send without repeating Meta's reply, and signs the call with the token", async () => {
     withSettings();
     let auth = "";
