@@ -14,6 +14,7 @@ import { referralCodes, referralConversions } from "@/db/schema";
 import { requirePatientSession } from "@/lib/core/patient-session";
 import { requireFeatureFlag } from "@/lib/config/feature-flags";
 import { withErrorHandler } from "@/lib/errors/app-error";
+import { SITE_URL } from "@/lib/site-url";
 
 // ── nanoid-lite: 8-char uppercase alphanumeric ─────────────────────────────────
 
@@ -62,7 +63,7 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
     .orderBy(referralConversions.convertedAt)
     .limit(10);
 
-  const baseUrl = process.env.APP_BASE_URL ?? "https://easy-heals-next.vercel.app";
+  const baseUrl = SITE_URL;
 
   return NextResponse.json({
     code: rc.code,
@@ -93,7 +94,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     .limit(1);
 
   if (existing.length > 0) {
-    const baseUrl = process.env.APP_BASE_URL ?? "https://easy-heals-next.vercel.app";
+    const baseUrl = SITE_URL;
     return NextResponse.json({
       code: existing[0].code,
       referralUrl: `${baseUrl}/r/${existing[0].code}`,
@@ -119,7 +120,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
 
   await db.insert(referralCodes).values({ patientId, code });
 
-  const baseUrl = process.env.APP_BASE_URL ?? "https://easy-heals-next.vercel.app";
+  const baseUrl = SITE_URL;
   return NextResponse.json({
     code,
     referralUrl: `${baseUrl}/r/${code}`,

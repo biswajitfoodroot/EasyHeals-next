@@ -23,6 +23,7 @@ import { SiteFooter } from "@/components/common/SiteFooter";
 import { MSG91HelloChat } from "@/components/MSG91HelloChat";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -108,7 +109,7 @@ const notoSinhala = Noto_Sans_Sinhala({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_BASE_URL || "https://easy-heals-next.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "EasyHeals — AI Healthcare Discovery Platform",
     template: "%s | EasyHeals",
@@ -134,7 +135,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "EasyHeals — AI Healthcare Discovery",
     description: "Find hospitals, doctors, treatments across 50+ cities in India. AI-powered multilingual search. Free for patients.",
-    url: process.env.APP_BASE_URL || "https://easy-heals-next.vercel.app",
+    url: SITE_URL,
     siteName: "EasyHeals",
     locale: "en_IN",
     type: "website",

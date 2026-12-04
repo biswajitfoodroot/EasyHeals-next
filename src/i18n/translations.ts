@@ -24,6 +24,25 @@ export type Dict = {
     diagnostics?: string;
     medicalTourism?: string;
   };
+  /** sign-in screens: WhatsApp code or Google (2026-12 action register A5) */
+  signIn?: {
+    title: string;
+    intro: string;
+    introGoogleOnly: string;
+    orPhone: string;
+    phoneLabel: string;
+    phoneHint: string;
+    send: string;
+    sending: string;
+    note: string;
+    codeTitle: string;
+    codeSent: string;
+    codeLabel: string;
+    verify: string;
+    verifying: string;
+    changeNumber: string;
+    phoneUnavailable: string;
+  };
   // Namespaces below are optional per-locale; missing keys fall back to English
   // via getTranslation so newly added strings render correctly across locales.
   disclaimer?: {
@@ -461,6 +480,24 @@ const en: Dict = {
     diagnostics: "Diagnostics",
     medicalTourism: "Medical Tourism",
   },
+  signIn: {
+    title: "Sign in to EasyHeals",
+    intro: "Use your WhatsApp number or Google account.",
+    introGoogleOnly: "Continue with your Google account.",
+    orPhone: "or use WhatsApp",
+    phoneLabel: "WhatsApp number",
+    phoneHint: "Include your country code, for example +91 for India",
+    send: "Send code on WhatsApp",
+    sending: "Sending code…",
+    note: "We'll send a 6-digit code to your WhatsApp.",
+    codeTitle: "Enter the code",
+    codeSent: "Sent on WhatsApp to",
+    codeLabel: "6-digit code",
+    verify: "Verify and sign in",
+    verifying: "Verifying…",
+    changeNumber: "Wrong number? Change it",
+    phoneUnavailable: "Sign-in with a WhatsApp code is coming soon. Please continue with Google.",
+  },
   search: {
     placeholder: "Type symptoms, doctor name, or ask anything...",
     send: "Send",
@@ -896,6 +933,24 @@ const hi: Dict = {
     diagnostics: "जांच",
     medicalTourism: "मेडिकल टूरिज़्म",
   },
+  signIn: {
+    title: "EasyHeals में साइन इन करें",
+    intro: "अपने WhatsApp नंबर या Google खाते का उपयोग करें।",
+    introGoogleOnly: "अपने Google खाते से जारी रखें।",
+    orPhone: "या WhatsApp का उपयोग करें",
+    phoneLabel: "WhatsApp नंबर",
+    phoneHint: "देश कोड के साथ लिखें, जैसे भारत के लिए +91",
+    send: "WhatsApp पर कोड भेजें",
+    sending: "कोड भेजा जा रहा है…",
+    note: "हम आपके WhatsApp पर 6 अंकों का कोड भेजेंगे।",
+    codeTitle: "कोड दर्ज करें",
+    codeSent: "WhatsApp पर भेजा गया:",
+    codeLabel: "6 अंकों का कोड",
+    verify: "सत्यापित करें और साइन इन करें",
+    verifying: "सत्यापित किया जा रहा है…",
+    changeNumber: "गलत नंबर? बदलें",
+    phoneUnavailable: "WhatsApp कोड से साइन इन जल्द आ रहा है। कृपया Google से जारी रखें।",
+  },
   search: {
     placeholder: "लक्षण, डॉक्टर का नाम, या कुछ भी पूछें...",
     send: "भेजें",
@@ -1325,6 +1380,24 @@ const mr: Dict = {
     diagnostics: "निदान",
     medicalTourism: "वैद्यकीय पर्यटन",
   },
+  signIn: {
+    title: "EasyHeals मध्ये साइन इन करा",
+    intro: "तुमचा WhatsApp नंबर किंवा Google खाते वापरा.",
+    introGoogleOnly: "तुमच्या Google खात्याने पुढे जा.",
+    orPhone: "किंवा WhatsApp वापरा",
+    phoneLabel: "WhatsApp नंबर",
+    phoneHint: "देश कोडसह लिहा, उदा. भारतासाठी +91",
+    send: "WhatsApp वर कोड पाठवा",
+    sending: "कोड पाठवत आहोत…",
+    note: "आम्ही तुमच्या WhatsApp वर 6 अंकी कोड पाठवू.",
+    codeTitle: "कोड टाका",
+    codeSent: "WhatsApp वर पाठवला:",
+    codeLabel: "6 अंकी कोड",
+    verify: "पडताळा आणि साइन इन करा",
+    verifying: "पडताळणी सुरू आहे…",
+    changeNumber: "चुकीचा नंबर? बदला",
+    phoneUnavailable: "WhatsApp कोडने साइन इन लवकरच सुरू होईल. कृपया Google ने पुढे जा.",
+  },
   search: {
     placeholder: "लक्षणे, डॉक्टरचे नाव किंवा काहीही विचारा...",
     send: "पाठवा",
@@ -1748,6 +1821,24 @@ const ta: Dict = {
     changeLanguage: "மொழி",
     diagnostics: "கண்டறிதல்",
     medicalTourism: "மருத்துவ சுற்றுலா",
+  },
+  signIn: {
+    title: "EasyHeals-இல் உள்நுழையவும்",
+    intro: "உங்கள் WhatsApp எண் அல்லது Google கணக்கைப் பயன்படுத்தவும்.",
+    introGoogleOnly: "உங்கள் Google கணக்குடன் தொடரவும்.",
+    orPhone: "அல்லது WhatsApp பயன்படுத்தவும்",
+    phoneLabel: "WhatsApp எண்",
+    phoneHint: "நாட்டுக் குறியீட்டுடன் உள்ளிடவும், எ.கா. இந்தியாவுக்கு +91",
+    send: "WhatsApp-இல் குறியீட்டை அனுப்பு",
+    sending: "குறியீடு அனுப்பப்படுகிறது…",
+    note: "உங்கள் WhatsApp-க்கு 6 இலக்கக் குறியீட்டை அனுப்புவோம்.",
+    codeTitle: "குறியீட்டை உள்ளிடவும்",
+    codeSent: "WhatsApp-இல் அனுப்பப்பட்டது:",
+    codeLabel: "6 இலக்கக் குறியீடு",
+    verify: "சரிபார்த்து உள்நுழை",
+    verifying: "சரிபார்க்கிறது…",
+    changeNumber: "தவறான எண்? மாற்றவும்",
+    phoneUnavailable: "WhatsApp குறியீடு மூலம் உள்நுழைவு விரைவில் வரும். Google மூலம் தொடரவும்.",
   },
   search: {
     placeholder: "அறிகுறிகள், மருத்துவர் பெயர் அல்லது எதையும் கேளுங்கள்...",
@@ -2174,6 +2265,24 @@ const bn: Dict = {
     diagnostics: "পরীক্ষা",
     medicalTourism: "মেডিকেল ট্যুরিজম",
   },
+  signIn: {
+    title: "EasyHeals-এ সাইন ইন করুন",
+    intro: "আপনার WhatsApp নম্বর বা Google অ্যাকাউন্ট ব্যবহার করুন।",
+    introGoogleOnly: "আপনার Google অ্যাকাউন্ট দিয়ে চালিয়ে যান।",
+    orPhone: "অথবা WhatsApp ব্যবহার করুন",
+    phoneLabel: "WhatsApp নম্বর",
+    phoneHint: "দেশের কোড সহ লিখুন, যেমন ভারতের জন্য +91",
+    send: "WhatsApp-এ কোড পাঠান",
+    sending: "কোড পাঠানো হচ্ছে…",
+    note: "আমরা আপনার WhatsApp-এ ৬ সংখ্যার কোড পাঠাব।",
+    codeTitle: "কোড লিখুন",
+    codeSent: "WhatsApp-এ পাঠানো হয়েছে:",
+    codeLabel: "৬ সংখ্যার কোড",
+    verify: "যাচাই করে সাইন ইন করুন",
+    verifying: "যাচাই করা হচ্ছে…",
+    changeNumber: "ভুল নম্বর? পরিবর্তন করুন",
+    phoneUnavailable: "WhatsApp কোড দিয়ে সাইন ইন শীঘ্রই আসছে। অনুগ্রহ করে Google দিয়ে চালিয়ে যান।",
+  },
   search: {
     placeholder: "লক্ষণ, ডাক্তারের নাম বা যেকোনো কিছু জিজ্ঞাসা করুন...",
     send: "পাঠান",
@@ -2597,6 +2706,24 @@ const ml: Dict = {
     changeLanguage: "ഭാഷ",
     diagnostics: "ഡയഗ്നോസ്റ്റിക്സ്",
     medicalTourism: "മെഡിക്കൽ ടൂറിസം",
+  },
+  signIn: {
+    title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
+    intro: "നിങ്ങളുടെ WhatsApp നമ്പറോ Google അക്കൗണ്ടോ ഉപയോഗിക്കുക.",
+    introGoogleOnly: "നിങ്ങളുടെ Google അക്കൗണ്ട് ഉപയോഗിച്ച് തുടരുക.",
+    orPhone: "അല്ലെങ്കിൽ WhatsApp ഉപയോഗിക്കുക",
+    phoneLabel: "WhatsApp നമ്പർ",
+    phoneHint: "രാജ്യ കോഡ് ഉൾപ്പെടുത്തുക, ഉദാ. ഇന്ത്യയ്ക്ക് +91",
+    send: "WhatsApp-ൽ കോഡ് അയയ്ക്കുക",
+    sending: "കോഡ് അയയ്ക്കുന്നു…",
+    note: "നിങ്ങളുടെ WhatsApp-ലേക്ക് 6 അക്ക കോഡ് അയയ്ക്കും.",
+    codeTitle: "കോഡ് നൽകുക",
+    codeSent: "WhatsApp-ൽ അയച്ചത്:",
+    codeLabel: "6 അക്ക കോഡ്",
+    verify: "സ്ഥിരീകരിച്ച് സൈൻ ഇൻ ചെയ്യുക",
+    verifying: "സ്ഥിരീകരിക്കുന്നു…",
+    changeNumber: "തെറ്റായ നമ്പർ? മാറ്റുക",
+    phoneUnavailable: "WhatsApp കോഡ് വഴിയുള്ള സൈൻ ഇൻ ഉടൻ വരുന്നു. Google ഉപയോഗിച്ച് തുടരുക.",
   },
   search: {
     placeholder: "രോഗലക്ഷണങ്ങൾ, ഡോക്ടറുടെ പേര്, അല്ലെങ്കിൽ എന്തും ചോദിക്കൂ...",
@@ -3022,6 +3149,24 @@ const kn: Dict = {
     diagnostics: "ರೋಗನಿರ್ಣಯ",
     medicalTourism: "ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ",
   },
+  signIn: {
+    title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    intro: "ನಿಮ್ಮ WhatsApp ಸಂಖ್ಯೆ ಅಥವಾ Google ಖಾತೆಯನ್ನು ಬಳಸಿ.",
+    introGoogleOnly: "ನಿಮ್ಮ Google ಖಾತೆಯೊಂದಿಗೆ ಮುಂದುವರಿಯಿರಿ.",
+    orPhone: "ಅಥವಾ WhatsApp ಬಳಸಿ",
+    phoneLabel: "WhatsApp ಸಂಖ್ಯೆ",
+    phoneHint: "ದೇಶದ ಕೋಡ್ ಸೇರಿಸಿ, ಉದಾ. ಭಾರತಕ್ಕೆ +91",
+    send: "WhatsApp ನಲ್ಲಿ ಕೋಡ್ ಕಳುಹಿಸಿ",
+    sending: "ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+    note: "ನಿಮ್ಮ WhatsApp ಗೆ 6 ಅಂಕಿಯ ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
+    codeTitle: "ಕೋಡ್ ನಮೂದಿಸಿ",
+    codeSent: "WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಲಾಗಿದೆ:",
+    codeLabel: "6 ಅಂಕಿಯ ಕೋಡ್",
+    verify: "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    verifying: "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+    changeNumber: "ತಪ್ಪು ಸಂಖ್ಯೆ? ಬದಲಾಯಿಸಿ",
+    phoneUnavailable: "WhatsApp ಕೋಡ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ. ದಯವಿಟ್ಟು Google ನೊಂದಿಗೆ ಮುಂದುವರಿಯಿರಿ.",
+  },
   search: {
     placeholder: "ರೋಗಲಕ್ಷಣಗಳು, ವೈದ್ಯರ ಹೆಸರು ಅಥವಾ ಏನಾದರೂ ಕೇಳಿ...",
     send: "ಕಳುಹಿಸಿ",
@@ -3445,6 +3590,24 @@ const te: Dict = {
     changeLanguage: "భాష",
     diagnostics: "నిర్ధారణ",
     medicalTourism: "మెడికల్ టూరిజం",
+  },
+  signIn: {
+    title: "EasyHeals లో సైన్ ఇన్ చేయండి",
+    intro: "మీ WhatsApp నంబర్ లేదా Google ఖాతాను ఉపయోగించండి.",
+    introGoogleOnly: "మీ Google ఖాతాతో కొనసాగండి.",
+    orPhone: "లేదా WhatsApp ఉపయోగించండి",
+    phoneLabel: "WhatsApp నంబర్",
+    phoneHint: "దేశ కోడ్‌తో నమోదు చేయండి, ఉదా. భారతదేశానికి +91",
+    send: "WhatsApp లో కోడ్ పంపండి",
+    sending: "కోడ్ పంపుతున్నాం…",
+    note: "మీ WhatsApp కి 6 అంకెల కోడ్ పంపుతాం.",
+    codeTitle: "కోడ్ నమోదు చేయండి",
+    codeSent: "WhatsApp లో పంపబడింది:",
+    codeLabel: "6 అంకెల కోడ్",
+    verify: "ధృవీకరించి సైన్ ఇన్ చేయండి",
+    verifying: "ధృవీకరిస్తోంది…",
+    changeNumber: "తప్పు నంబర్? మార్చండి",
+    phoneUnavailable: "WhatsApp కోడ్‌తో సైన్ ఇన్ త్వరలో వస్తుంది. దయచేసి Google తో కొనసాగండి.",
   },
   search: {
     placeholder: "లక్షణాలు, వైద్యుని పేరు, లేదా ఏదైనా అడగండి...",
@@ -3870,6 +4033,24 @@ const ar: Dict = {
     diagnostics: "التشخيص",
     medicalTourism: "السياحة العلاجية",
   },
+  signIn: {
+    title: "تسجيل الدخول إلى EasyHeals",
+    intro: "استخدم رقم واتساب أو حساب Google.",
+    introGoogleOnly: "تابع باستخدام حساب Google.",
+    orPhone: "أو استخدم واتساب",
+    phoneLabel: "رقم واتساب",
+    phoneHint: "أدخل رمز الدولة، مثل +91 للهند",
+    send: "أرسل الرمز عبر واتساب",
+    sending: "جارٍ إرسال الرمز…",
+    note: "سنرسل رمزًا من 6 أرقام إلى واتساب.",
+    codeTitle: "أدخل الرمز",
+    codeSent: "أُرسل عبر واتساب إلى",
+    codeLabel: "رمز من 6 أرقام",
+    verify: "تحقق وسجّل الدخول",
+    verifying: "جارٍ التحقق…",
+    changeNumber: "رقم خاطئ؟ غيّره",
+    phoneUnavailable: "تسجيل الدخول برمز واتساب قريبًا. يُرجى المتابعة باستخدام Google.",
+  },
   search: {
     placeholder: "أدخل الأعراض أو اسم الطبيب أو اسأل أي شيء...",
     send: "إرسال",
@@ -4293,6 +4474,24 @@ const si: Dict = {
     changeLanguage: "භාෂාව",
     diagnostics: "රෝග විනිශ්චය",
     medicalTourism: "වෛද්‍ය සංචාරක",
+  },
+  signIn: {
+    title: "EasyHeals වෙත පුරනය වන්න",
+    intro: "ඔබගේ WhatsApp අංකය හෝ Google ගිණුම භාවිත කරන්න.",
+    introGoogleOnly: "ඔබගේ Google ගිණුමෙන් ඉදිරියට යන්න.",
+    orPhone: "නැතහොත් WhatsApp භාවිත කරන්න",
+    phoneLabel: "WhatsApp අංකය",
+    phoneHint: "රටේ කේතය සමඟ ඇතුළත් කරන්න, උදා. ඉන්දියාවට +91",
+    send: "WhatsApp හරහා කේතය යවන්න",
+    sending: "කේතය යවමින්…",
+    note: "අපි ඔබගේ WhatsApp වෙත ඉලක්කම් 6 ක කේතයක් යවන්නෙමු.",
+    codeTitle: "කේතය ඇතුළත් කරන්න",
+    codeSent: "WhatsApp හරහා යවන ලදී:",
+    codeLabel: "ඉලක්කම් 6 ක කේතය",
+    verify: "තහවුරු කර පුරනය වන්න",
+    verifying: "තහවුරු කරමින්…",
+    changeNumber: "වැරදි අංකයක්ද? වෙනස් කරන්න",
+    phoneUnavailable: "WhatsApp කේතයෙන් පුරනය වීම ඉක්මනින් පැමිණේ. කරුණාකර Google සමඟ ඉදිරියට යන්න.",
   },
   search: {
     placeholder: "රෝග ලක්ෂණ, වෛද්‍යවරයා නම, හෝ ඕනෑ දෙයක් අසන්න...",

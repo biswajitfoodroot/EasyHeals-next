@@ -261,6 +261,10 @@ export const otpVerifications = sqliteTable("otp_verifications", {
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   usedAt: integer("used_at", { mode: "timestamp_ms" }),
   channel: text("channel"),
+  /** wrong codes entered against this record; the code is retired at 5 (drizzle/patches/0001) */
+  attempts: integer("attempts").notNull().default(0),
+  /** patient_login | phone_change | hospital_signup */
+  purpose: text("purpose"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(
     sql`(unixepoch() * 1000)`,
   ),

@@ -20,7 +20,7 @@ import { withErrorHandler } from "@/lib/errors/app-error";
 import { requirePatientSession } from "@/lib/core/patient-session";
 import { generateOTP, hashOTP, verifyOTP } from "@/lib/security/otp";
 import { hashPhone, encryptPhone, decryptPhone } from "@/lib/security/encryption";
-import { getNotificationProvider } from "@/lib/notifications";
+import { deliverCode, requireCodeChannel } from "@/lib/sign-in/channel";
 import { redisGet, redisSet, redisDel } from "@/lib/core/redis";
 
 const CHANGE_TOKEN_TTL = 600; // 10 minutes
@@ -55,12 +55,8 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     // Store OTP hash in Redis (avoids schema dependency)
     await redisSet(currentOtpKey(patientId), otpHash, CHANGE_TOKEN_TTL);
 
-    try {
-      const provider = getNotificationProvider();
-      await provider.sendOTP(currentPhone, otp, "en");
-    } catch {
-      // In dev, OTP won't send — caller can read from server logs
-    }
+    // WhatsApp only (no SMS); an unavailable channel is reported, not hidden
+    await deliverCode(await requireCodeChannel(), currentPhone, otp);
 
     return NextResponse.json({ ok: true });
   }
@@ -111,10 +107,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     await redisSet(newPhoneKey(patientId), newPhone.trim(), CHANGE_TOKEN_TTL);
     await redisSet(newPhoneOtpKey(patientId), otpHash, CHANGE_TOKEN_TTL);
 
-    try {
-      const provider = getNotificationProvider();
-      await provider.sendOTP(newPhone.trim(), otp, "en");
-    } catch { /* dev: check server logs */ }
+    await deliverCode(await requireCodeChannel(), newPhone.trim(), otp);
 
     return NextResponse.json({ ok: true });
   }

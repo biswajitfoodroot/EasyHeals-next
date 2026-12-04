@@ -15,6 +15,7 @@ export type ErrorCode =
   // AUTH_ — Authentication / authorisation (401/403)
   | "AUTH_OTP_EXPIRED"
   | "AUTH_INVALID_TOKEN"
+  | "AUTH_CODE_UNAVAILABLE" // no channel can deliver a sign-in code right now
   | "AUTH_FORBIDDEN"
   | "AUTH_SESSION_EXPIRED"
   | "SUBSCRIPTION_REQUIRED"

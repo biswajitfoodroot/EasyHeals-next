@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { referralCodes } from "@/db/schema";
+import { SITE_URL } from "@/lib/site-url";
 import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import { sql } from "drizzle-orm";
 
@@ -18,7 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const baseUrl = process.env.APP_BASE_URL ?? "https://easy-heals-next.vercel.app";
+  const baseUrl = SITE_URL;
 
   // Always redirect — feature flag check is advisory only
   const enabled = await isFeatureEnabled("referral_engine").catch(() => false);

@@ -174,8 +174,8 @@ export class MSG91Provider implements OTPSender, LeadNotifier, WhatsAppSender, S
 
       if (response.ok) return { sent: recipients.length, failed: 0 };
 
-      const body = await response.text().catch(() => "");
-      console.error(`[MSG91] WA broadcast failed (${response.status}): ${body}`);
+      // status only: the reply can echo recipients' numbers (action register G3)
+      console.error(`[MSG91] WA broadcast failed (${response.status})`);
       return { sent: 0, failed: recipients.length };
     } catch (err) {
       console.error("[MSG91] WA broadcast error:", err);
@@ -223,8 +223,7 @@ export class MSG91Provider implements OTPSender, LeadNotifier, WhatsAppSender, S
 
       if (response.ok) return { sent: phones.length, failed: 0 };
 
-      const body = await response.text().catch(() => "");
-      console.error(`[MSG91] SMS campaign failed (${response.status}): ${body}`);
+      console.error(`[MSG91] SMS campaign failed (${response.status})`);
       return { sent: 0, failed: phones.length };
     } catch (err) {
       console.error("[MSG91] SMS campaign error:", err);

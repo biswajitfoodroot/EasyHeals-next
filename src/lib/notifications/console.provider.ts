@@ -7,6 +7,8 @@ import type { OTPSender, LeadNotifier } from "./provider.interface";
 
 export class ConsoleProvider implements OTPSender, LeadNotifier {
   async sendOTP(phone: string, otp: string, lang = "en"): Promise<void> {
+    // a code in production logs lets anyone who reads them sign in as the patient
+    if (process.env.NODE_ENV !== "development") return;
     console.log(
       `\n📱 [ConsoleProvider] OTP for ${phone} (lang=${lang}): \x1b[32m${otp}\x1b[0m  (valid 10 min)\n`,
     );

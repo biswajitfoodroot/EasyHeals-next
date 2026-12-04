@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { MT_BASE_PATH, isMtPath, mtLanguageFromPath } from "@/lib/medical-tourism/languages";
+import { LEGACY_HOSTS, SITE_URL } from "@/lib/site-url";
 // Note: do NOT import from Node's 'crypto' — middleware runs in Edge runtime.
 // globalThis.crypto.randomUUID() is available in Edge/Web Crypto API.
 
@@ -28,6 +29,13 @@ const PATIENT_COOKIE = "eh_patient_session";
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const requestId = globalThis.crypto.randomUUID();
+
+  // ── One public address (H1): page visits on old domains move to easyheals.com.
+  // Only GET and HEAD pages: API calls between services keep working.
+  const host = (req.headers.get("host") ?? "").toLowerCase();
+  if (LEGACY_HOSTS.has(host) && (req.method === "GET" || req.method === "HEAD") && !pathname.startsWith("/api/")) {
+    return NextResponse.redirect(new URL(`${pathname}${req.nextUrl.search}`, SITE_URL), 308);
+  }
 
   // ── Medical tourism: capitals in the address redirect to lowercase ─────────
   const lowerPath = pathname.toLowerCase();

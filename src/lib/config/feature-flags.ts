@@ -78,7 +78,12 @@ export type P2Flag = (typeof P2_FLAGS)[number];
 export type P3Flag = (typeof P3_FLAGS)[number];
 export type P5Flag = (typeof P5_FLAGS)[number];
 export type P6Flag = (typeof P6_FLAGS)[number];
-export type FeatureFlagKey = P1Flag | P2Flag | P3Flag | P5Flag | P6Flag | (typeof MT_FLAGS)[number];
+/** Platform work from the 2026-12 action register — OFF until each part is approved */
+export const PLATFORM_FLAGS = [
+  "whatsapp_otp",             // sign-in codes sent on WhatsApp (A1–A5); off = Google sign-in only
+] as const;
+
+export type FeatureFlagKey = P1Flag | P2Flag | P3Flag | P5Flag | P6Flag | (typeof MT_FLAGS)[number] | (typeof PLATFORM_FLAGS)[number];
 
 // ─── In-process cache (60s TTL) ───────────────────────────────────────────────
 
@@ -186,7 +191,7 @@ export const getFeatureFlag = isFeatureEnabled;
  * Returns a record of key → boolean.
  */
 export async function getAllFlags(): Promise<Record<string, boolean>> {
-  const allKeys: string[] = [...P1_FLAGS, ...P2_FLAGS, ...P3_FLAGS, ...P5_FLAGS, ...P6_FLAGS, ...MT_FLAGS];
+  const allKeys: string[] = [...P1_FLAGS, ...P2_FLAGS, ...P3_FLAGS, ...P5_FLAGS, ...P6_FLAGS, ...MT_FLAGS, ...PLATFORM_FLAGS];
   const entries = await Promise.all(
     allKeys.map(async (key) => [key, await isFeatureEnabled(key)] as const),
   );

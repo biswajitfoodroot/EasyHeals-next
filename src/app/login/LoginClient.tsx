@@ -3,10 +3,13 @@
 import { useState, useEffect, useRef, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { useTranslations } from "@/i18n/LocaleContext";
+
 type Step = "phone" | "otp";
 
-
-export default function LoginClient() {
+/** `phoneSignIn`: a WhatsApp code channel is live; otherwise only Google is offered. */
+export default function LoginClient({ phoneSignIn }: { phoneSignIn: boolean }) {
+  const { t } = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
@@ -110,7 +113,6 @@ export default function LoginClient() {
         return;
       }
 
-      setInfo("OTP sent to your phone. It expires in 10 minutes.");
       setStep("otp");
       setTimeout(() => otpRef.current?.focus(), 100);
     } catch {
@@ -194,9 +196,9 @@ export default function LoginClient() {
 
           {step === "phone" ? (
             <>
-              <h1 className="text-xl font-bold text-slate-800 mb-1">Sign in to EasyHeals</h1>
+              <h1 className="text-xl font-bold text-slate-800 mb-1">{t("signIn.title")}</h1>
               <p className="text-sm text-slate-500 mb-6">
-                Use your phone number or Google account.
+                {phoneSignIn ? t("signIn.intro") : t("signIn.introGoogleOnly")}
               </p>
 
               {/* Google Sign-In — custom native button (avoids iframe touch issues on iOS) */}
@@ -218,30 +220,44 @@ export default function LoginClient() {
                     </svg>
                     {googleReady ? "Continue with Google" : "Loading…"}
                   </button>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="flex-1 h-px bg-slate-200" />
-                    <span className="text-xs text-slate-400 font-medium">or continue with phone</span>
-                    <div className="flex-1 h-px bg-slate-200" />
-                  </div>
+                  {phoneSignIn && (
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="flex-1 h-px bg-slate-200" />
+                      <span className="text-xs text-slate-400 font-medium">{t("signIn.orPhone")}</span>
+                      <div className="flex-1 h-px bg-slate-200" />
+                    </div>
+                  )}
                 </>
               )}
 
+              {!phoneSignIn && (
+                <p role="status" className="p-3 bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-sm">
+                  {t("signIn.phoneUnavailable")}
+                </p>
+              )}
+
+              {phoneSignIn && (
               <form onSubmit={handleSend} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Mobile Number
+                  <label htmlFor="signin-phone" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t("signIn.phoneLabel")}
                   </label>
                   <input
+                    id="signin-phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
                     autoFocus={!googleEnabled}
                     placeholder="+91 98765 43210"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:border-transparent outline-none text-sm transition"
+                    aria-describedby="signin-phone-hint"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:border-transparent outline-none text-base transition"
                     style={{ "--tw-ring-color": "#1B8A4A" } as React.CSSProperties}
                   />
-                  <p className="mt-1 text-xs text-slate-400">Include country code (e.g. +91 for India)</p>
+                  <p id="signin-phone-hint" className="mt-1 text-xs text-slate-500">{t("signIn.phoneHint")}</p>
                 </div>
 
                 {error && (
@@ -259,19 +275,21 @@ export default function LoginClient() {
                   {busy ? (
                     <>
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Sending OTP...
+                      {t("signIn.sending")}
                     </>
                   ) : (
-                    "Send OTP"
+                    t("signIn.send")
                   )}
                 </button>
+                <p className="text-xs text-slate-500 text-center">{t("signIn.note")}</p>
               </form>
+              )}
             </>
           ) : (
             <>
-              <h1 className="text-xl font-bold text-slate-800 mb-1">Enter OTP</h1>
+              <h1 className="text-xl font-bold text-slate-800 mb-1">{t("signIn.codeTitle")}</h1>
               <p className="text-sm text-slate-500 mb-1">
-                Code sent to <span className="font-medium text-slate-700">{phone}</span>
+                {t("signIn.codeSent")} <bdi dir="ltr" className="font-medium text-slate-700">{phone}</bdi>
               </p>
               {info && (
                 <p className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-4">
@@ -281,13 +299,16 @@ export default function LoginClient() {
 
               <form onSubmit={handleVerify} className="space-y-4 mt-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    6-digit OTP
+                  <label htmlFor="signin-code" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t("signIn.codeLabel")}
                   </label>
                   <input
+                    id="signin-code"
                     ref={otpRef}
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
+                    dir="ltr"
                     pattern="\d{6}"
                     maxLength={6}
                     value={otp}
@@ -314,10 +335,10 @@ export default function LoginClient() {
                   {busy ? (
                     <>
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Verifying...
+                      {t("signIn.verifying")}
                     </>
                   ) : (
-                    "Verify & Sign In"
+                    t("signIn.verify")
                   )}
                 </button>
 
@@ -326,7 +347,7 @@ export default function LoginClient() {
                   onClick={handleResend}
                   className="w-full py-2 text-sm text-slate-500 hover:text-slate-700 transition-colors"
                 >
-                  Wrong number? Go back
+                  {t("signIn.changeNumber")}
                 </button>
               </form>
             </>

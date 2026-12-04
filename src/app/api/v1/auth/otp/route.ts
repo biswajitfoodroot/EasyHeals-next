@@ -1,168 +1,90 @@
 /**
  * OTP Authentication Routes (Task 3.3)
  *
- * POST /api/v1/auth/otp/send   → sends OTP via notification provider
- * POST /api/v1/auth/otp/verify → verifies OTP, creates patient + Redis session
+ * POST /api/v1/auth/otp/send   → sends a sign-in code on WhatsApp (no SMS)
+ * POST /api/v1/auth/otp/verify → checks the code, creates or finds the patient, starts a session
  *
- * Rate limits (enforced per phoneHash):
- *   - Max 3 OTP sends per phone per 10 min → 1h lockout on 4th attempt
- *
- * Session: Redis key patient:session:{token} → JSON (TTL 24h)
+ * Limits (lib/sign-in/codes.ts, stored in the database): 3 codes per number
+ * per 10 minutes; 5 wrong tries retire a code. With no WhatsApp channel set up,
+ * send answers 503 and screens offer Google sign-in instead.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { eq, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { otpVerifications, patients } from "@/db/schema";
+import { patients } from "@/db/schema";
 import { AppError, withErrorHandler } from "@/lib/errors/app-error";
-import { generateOTP, hashOTP, verifyOTP } from "@/lib/security/otp";
 import { hashPhone, encryptPhone } from "@/lib/security/encryption";
-import { getNotificationProvider } from "@/lib/notifications";
-import { redisGet, redisSet, redisIncr } from "@/lib/core/redis";
 import { createPatientSession } from "@/lib/core/patient-session";
+import { normalisePhone, verifyCode } from "@/lib/sign-in/codes";
+import { sendSignInCode } from "@/lib/sign-in/channel";
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
 
 const sendSchema = z.object({
-  phone: z
-    .string()
-    .min(8)
-    .max(20)
-    .regex(/^\+?\d[\d\s\-()]+$/, "Invalid phone format"),
-  lang: z.enum(["en", "hi", "mr", "ta", "te", "kn", "bn"]).default("en"),
+  phone: z.string().min(8).max(24),
+  lang: z.string().max(8).optional(),
 });
 
 const verifySchema = z.object({
-  phone: z.string().min(8).max(20),
+  phone: z.string().min(8).max(24),
   otp: z.string().length(6).regex(/^\d{6}$/),
   city: z.string().optional(),
 });
 
-// ── OTP Rate Limit helpers ────────────────────────────────────────────────────
-
-const OTP_MAX_PER_10MIN = 3;
-const OTP_WINDOW_SECONDS = 600; // 10 minutes
-const OTP_LOCKOUT_SECONDS = 3600; // 1 hour
-
-async function checkOTPRateLimit(phoneHash: string): Promise<void> {
-  // Check lockout key first
-  const lockoutKey = `rate:otp:lockout:${phoneHash}`;
-  const lockedOut = await redisGet<string>(lockoutKey);
-  if (lockedOut) {
-    throw new AppError(
-      "RATE_OTP_FLOOD",
-      "OTP rate limit lockout active",
-      "Too many attempts. Please try again after 1 hour.",
-      429,
-    );
+function phoneOrError(input: string): string {
+  const phone = normalisePhone(input);
+  if (!phone) {
+    throw new AppError("SYS_UNHANDLED", "Invalid phone", "Enter your number with its country code, for example +91 98765 43210.", 400);
   }
-
-  // Increment sliding window counter
-  const countKey = `rate:otp:${phoneHash}:${Math.floor(Date.now() / (OTP_WINDOW_SECONDS * 1000))}`;
-  const count = await redisIncr(countKey, OTP_WINDOW_SECONDS);
-
-  if (count !== null && count > OTP_MAX_PER_10MIN) {
-    // Trigger lockout
-    await redisSet(lockoutKey, "1", OTP_LOCKOUT_SECONDS);
-    throw new AppError(
-      "RATE_OTP_FLOOD",
-      "OTP flood limit triggered",
-      "Too many attempts. Please try again after 1 hour.",
-      429,
-    );
-  }
+  return phone;
 }
 
-// ── POST /api/v1/auth/otp  (action determined by body.action) ──────────────
+// ── POST /api/v1/auth/otp/send ────────────────────────────────────────────────
+// Codes go on WhatsApp (no SMS); limits and storage live in lib/sign-in/codes.
 
 async function handleSend(req: NextRequest): Promise<Response> {
   const payload = await req.json().catch(() => null);
-  if (!payload) throw new AppError("SYS_UNHANDLED", "Invalid body", "Invalid request body", 400);
-
   const parsed = sendSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new AppError("SYS_UNHANDLED", "Validation error", parsed.error.issues[0]?.message ?? "Invalid phone", 400);
+    throw new AppError("SYS_UNHANDLED", "Validation error", "Enter your number with its country code.", 400);
   }
 
-  const { phone, lang } = parsed.data;
-  const phoneHash = hashPhone(phone);
-
-  // Rate limit check
-  await checkOTPRateLimit(phoneHash);
-
-  // Generate + hash OTP
-  const otp = generateOTP();
-  const otpHash = await hashOTP(otp);
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 min
-
-  // Invalidate any existing OTP for this phone
-  await db
-    .update(otpVerifications)
-    .set({ usedAt: new Date() })
-    .where(eq(otpVerifications.phoneHash, phoneHash));
-
-  // Insert new OTP record
-  await db.insert(otpVerifications).values({
-    phoneHash,
-    otpHash,
-    expiresAt,
-    channel: "sms",
-  });
-
-  // Send via notification provider
-  const notifier = getNotificationProvider();
-  await notifier.sendOTP(phone, otp, lang);
+  const phone = phoneOrError(parsed.data.phone);
+  const sent = await sendSignInCode(db, { phone, phoneHash: hashPhone(phone), purpose: "patient_login" });
 
   return NextResponse.json({
-    message: "OTP sent",
-    expiresAt: expiresAt.toISOString(),
+    message: "Code sent",
+    channel: sent.channel,
+    expiresAt: sent.expiresAt.toISOString(),
   });
 }
 
+// ── POST /api/v1/auth/otp/verify ──────────────────────────────────────────────
+
 async function handleVerify(req: NextRequest): Promise<Response> {
   const payload = await req.json().catch(() => null);
-  if (!payload) throw new AppError("SYS_UNHANDLED", "Invalid body", "Invalid request body", 400);
-
   const parsed = verifySchema.safeParse(payload);
   if (!parsed.success) {
-    throw new AppError("SYS_UNHANDLED", "Validation error", "Invalid OTP format", 400);
+    throw new AppError("SYS_UNHANDLED", "Validation error", "Enter the 6-digit code.", 400);
   }
 
-  const { phone, otp, city } = parsed.data;
+  const { otp, city } = parsed.data;
+  const phone = phoneOrError(parsed.data.phone);
   const phoneHash = hashPhone(phone);
 
-  // Find latest OTP record for this phone
-  const records = await db
-    .select()
-    .from(otpVerifications)
-    .where(eq(otpVerifications.phoneHash, phoneHash))
-    .orderBy(desc(otpVerifications.createdAt))
-    .limit(1);
+  await verifyCode(db, { phoneHash, purpose: "patient_login", code: otp });
 
-  if (!records.length) {
-    throw new AppError("AUTH_OTP_EXPIRED", "No OTP found", "No OTP was sent for this phone. Please request a new one.", 401);
+  // Patients who signed up before numbers were normalised were stored under the
+  // number exactly as typed; find them that way once and move them to the new form.
+  const legacyHash = hashPhone(parsed.data.phone);
+  if (legacyHash !== phoneHash) {
+    const [current] = await db.select({ id: patients.id }).from(patients).where(eq(patients.phoneHash, phoneHash)).limit(1);
+    if (!current) {
+      const [legacy] = await db.select({ id: patients.id }).from(patients).where(eq(patients.phoneHash, legacyHash)).limit(1);
+      if (legacy) await db.update(patients).set({ phoneHash }).where(eq(patients.id, legacy.id));
+    }
   }
-
-  const record = records[records.length - 1];
-
-  if (record.usedAt) {
-    throw new AppError("AUTH_OTP_EXPIRED", "OTP already used", "This OTP has already been used. Please request a new one.", 401);
-  }
-
-  if (new Date() > record.expiresAt) {
-    throw new AppError("AUTH_OTP_EXPIRED", "OTP expired", "This OTP has expired. Please request a new one.", 401);
-  }
-
-  const valid = await verifyOTP(otp, record.otpHash);
-  if (!valid) {
-    throw new AppError("AUTH_INVALID_TOKEN", "Invalid OTP", "Incorrect OTP. Please check and try again.", 401);
-  }
-
-  // Mark OTP as used
-  await db
-    .update(otpVerifications)
-    .set({ usedAt: new Date() })
-    .where(eq(otpVerifications.id, record.id));
 
   // Find or create patient by phone hash
   const existingPatients = await db

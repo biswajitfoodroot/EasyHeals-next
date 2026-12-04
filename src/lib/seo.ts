@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 // ── Task 3.7: SEO Enhancements ──────────────────────────────────────────────
 // FAQ JSON-LD, ItemList, hreflang utilities added in Day 3
 
-import { env } from "@/lib/env";
+import { SITE_URL } from "@/lib/site-url";
 
+/** Public, canonical address of a path: always easyheals.com, never a deployment URL. */
 export function absoluteUrl(path = "/") {
-  return new URL(path, env.APP_BASE_URL).toString();
+  return new URL(path, SITE_URL).toString();
 }
 
 // ── JSON-LD Builders ──────────────────────────────────────────────────────────

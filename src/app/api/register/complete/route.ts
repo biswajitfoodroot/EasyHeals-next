@@ -1,11 +1,13 @@
-import { and, eq, gt } from "drizzle-orm";
-import { createHash } from "crypto";
+import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { db } from "@/db/client";
 import { hospitalAccounts, hospitals, otpVerifications, roles, userRoleMap, users } from "@/db/schema";
+import { AppError } from "@/lib/errors/app-error";
+import { hashPhone } from "@/lib/security/encryption";
 import { createSession, setSessionCookie } from "@/lib/session";
+import { normalisePhone, verifyCode } from "@/lib/sign-in/codes";
 import { slugify } from "@/lib/strings";
 
 const requestSchema = z.object({
@@ -70,24 +72,14 @@ export async function POST(req: NextRequest) {
 
     const { otpId, otp, phone, email, contactName, designation, hospitalId, newHospitalData } = parsed.data;
 
-    const otpHash = createHash("sha256").update(otp).digest("hex");
-    const now = new Date();
-
-    const validOtp = await db
-      .select({ id: otpVerifications.id })
-      .from(otpVerifications)
-      .where(
-        and(
-          eq(otpVerifications.id, otpId),
-          eq(otpVerifications.phone, phone),
-          eq(otpVerifications.otpHash, otpHash),
-          gt(otpVerifications.expiresAt, now),
-        ),
-      )
-      .limit(1);
-
-    if (!validOtp.length) {
-      return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 401 });
+    // same code service as patient sign-in: hashed, 10 minutes, 5 wrong tries
+    const fullPhone = normalisePhone(phone);
+    if (!fullPhone) return NextResponse.json({ error: "Invalid phone" }, { status: 400 });
+    try {
+      await verifyCode(db, { phoneHash: hashPhone(fullPhone), purpose: "hospital_signup", code: otp });
+    } catch (error) {
+      if (error instanceof AppError) return NextResponse.json({ error: error.userMessage }, { status: error.statusCode });
+      throw error;
     }
 
     let finalHospitalId = hospitalId ?? null;

@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
 import { listAllSlugs } from "@/lib/profile-data";
+import { SITE_URL } from "@/lib/site-url";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = "https://easyheals-next.com";
+  const base = SITE_URL;
   const now = new Date();
 
   const { hospitals, doctors, treatments } = await listAllSlugs();

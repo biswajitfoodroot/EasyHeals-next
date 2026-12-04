@@ -478,7 +478,8 @@ async function generateAssistant(params: {
 
   // Knowledge base lookup — ALWAYS run for symptom/diagnosis states (even without Gemini)
   const needsKnowledge = state === "SYMPTOM_GUIDANCE" || state === "EMERGENCY" || state === "DISEASE_INFO" || state === "PROCEDURE_INFO";
-  console.log("[search] state:", state, "needsKnowledge:", needsKnowledge, "query:", params.query);
+  // never log the query: it can hold a patient's symptoms (action register G3)
+  console.log("[search] state:", state, "needsKnowledge:", needsKnowledge, "queryLength:", params.query.length);
   const [knowledgeMatch, fewShots] = await Promise.all([
     needsKnowledge
       ? lookupBestMatch(params.query).catch(() => null)
@@ -492,7 +493,8 @@ async function generateAssistant(params: {
       : Promise.resolve([] as Array<{ input: string; output: string }>),
   ]);
 
-  console.log("[search] knowledgeMatch:", knowledgeMatch ? `${knowledgeMatch.type}/${knowledgeMatch.key}` : "null", "hasApiKey:", !!env.GOOGLE_AI_API_KEY);
+  // the match type only: its key names the symptom
+  console.log("[search] knowledgeMatch:", knowledgeMatch ? knowledgeMatch.type : "null", "hasApiKey:", !!env.GOOGLE_AI_API_KEY);
 
   if (!env.GOOGLE_AI_API_KEY) {
     // Use knowledge-aware fallback for symptom queries, plain fallback otherwise
@@ -759,7 +761,8 @@ async function generateAssistant(params: {
     }
 
     // Gemini responded but JSON was invalid — use knowledge fallback if available
-    console.warn("[search] Gemini response not valid JSON, using knowledge fallback. Raw:", rawText.slice(0, 200));
+    // the length only: the reply restates the patient's query
+    console.warn("[search] Gemini response not valid JSON, using knowledge fallback. Length:", rawText.length);
     const kbFallback = knowledgeMatch
       ? buildKnowledgeFallback(params.query, knowledgeMatch, params.topResults)
       : fallback;
