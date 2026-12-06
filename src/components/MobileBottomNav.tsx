@@ -14,6 +14,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { FeatureGate } from "@/components/FeatureGate";
 import { useTranslations } from "@/i18n/LocaleContext";
 import { isMtPath } from "@/lib/medical-tourism/languages";
 
@@ -76,7 +77,21 @@ const NAV_ITEMS = [
   },
 ];
 
-const HIDDEN_PREFIXES = ["/admin", "/portal", "/provider-management", "/login", "/unauthorized", "/dashboard"];
+/** Medical Tourism takes the Ask AI slot while its switch is on (owner's choice, 6 December 2026). */
+const MEDICAL_TOURISM_ITEM = {
+  href: "/medicaltourism",
+  labelKey: "nav.medicalTourism",
+  exact: false,
+  icon: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+    </svg>
+  ),
+};
+
+const HIDDEN_PREFIXES =["/admin", "/portal", "/provider-management", "/login", "/unauthorized", "/dashboard"];
 
 export function MobileBottomNav() {
   const pathname = usePathname();
@@ -103,7 +118,8 @@ export function MobileBottomNav() {
       }}
       className="mobile-bottom-nav"
     >
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.map((slotItem) => {
+        const renderTab = (item: typeof slotItem) => {
         const isActive = item.exact
           ? pathname === item.href
           : pathname.startsWith(item.href);
@@ -141,8 +157,16 @@ export function MobileBottomNav() {
             >
               {item.icon}
             </span>
-            <span style={{ lineHeight: 1 }}>{t(item.labelKey)}</span>
+            <span style={{ lineHeight: 1.1, textAlign: "center" }}>{t(item.labelKey)}</span>
           </Link>
+        );
+        };
+
+        if (slotItem.href !== "/ask") return renderTab(slotItem);
+        return (
+          <FeatureGate key={slotItem.href} flag="medical_tourism" fallback={renderTab(slotItem)}>
+            {renderTab(MEDICAL_TOURISM_ITEM)}
+          </FeatureGate>
         );
       })}
     </nav>
