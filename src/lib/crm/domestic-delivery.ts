@@ -1,0 +1,272 @@
+/**
+ * Sends website appointment and callback requests to the CRM as leads (action register I1, I2).
+ *
+ * The website and the CRM have separate databases. The website records each request and queues an
+ * event (outbox_events); this module turns those events into CRM leads through the CRM's existing
+ * lead API, the same connection Medical Tourism enquiries use.
+ *
+ *  - A request is sent once. Before creating a lead the CRM is searched for this request's reference,
+ *    so a retry after an unclear failure never makes a second lead.
+ *  - A CRM that cannot be reached only delays the request (retried every 5 minutes, then hourly); it is never dropped.
+ *  - Cancelled or finished appointments need no follow-up and are marked skipped, not sent.
+ *  - Requests older than the back-fill window are left waiting, not sent, so an old backlog never lands on advisors by surprise.
+ */
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+
+import { doctors, hospitals, leads as websiteLeads, outboxEvents, patients, appointments } from "@/db/schema";
+import type { db as AppDb } from "@/db/client";
+import { splitPhone } from "@/lib/medical-tourism/dial-codes";
+import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
+import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
+import { decryptPhone } from "@/lib/security/encryption";
+
+type Db = typeof AppDb;
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+export const DOMESTIC_TOPICS = ["appointment.created", "appointment.booked", "appointment.cancelled", "lead.created"] as const;
+
+/** Appointment statuses that still need a person to follow up. */
+const OPEN_APPOINTMENT = ["requested", "confirmed"];
+
+const digits = (value: string | null | undefined) => (value ?? "").replace(/\D/g, "");
+const plainName = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+
+function samePhone(lead: CrmLead, phone: string): boolean {
+  const target = digits(phone);
+  const number = digits(lead.phone);
+  return number === target || digits(lead.countryCode) + number.replace(/^0+/, "") === target;
+}
+
+/** The word of a hospital's name that finds it in the CRM's hospital search. */
+function searchTerm(name: string): string {
+  const words = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length >= 3 && !["hospital", "hospitals", "the", "and", "pvt", "ltd", "private", "limited"].includes(w));
+  return words.sort((a, b) => b.length - a.length)[0] ?? name;
+}
+
+async function findCrmHospital(crm: CrmClient, name: string | null, city: string | null): Promise<CrmHospital | null> {
+  if (!name) return null;
+  try {
+    return matchCrmHospital(await crm.hospitals(searchTerm(name)), name, city);
+  } catch {
+    return null; // a failed look-up never holds the lead back; the hospital is named in the remark
+  }
+}
+
+/** Everything about one request that the lead needs. */
+export type RequestDetails = {
+  /** reference used to recognise this request in the CRM, e.g. APT-1a2b3c4d */
+  ref: string;
+  kind: "appointment" | "callback";
+  name: string;
+  phone: string;
+  city: string | null;
+  hospitalId: string | null;
+  /** the hospital's id in the CRM, once known (action register E5) */
+  crmHospitalId: string | null;
+  hospitalName: string | null;
+  hospitalCity: string | null;
+  doctorName: string | null;
+  appointmentType: string | null;
+  scheduledAt: Date | null;
+  note: string | null;
+};
+
+export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital | null, previousRef: string | null, match: "new" | "requery" | "shared_phone") {
+  const { countryCode, national } = splitPhone(details.phone);
+  const when = details.scheduledAt ? details.scheduledAt.toISOString().slice(0, 16).replace("T", " ") + " UTC" : null;
+  // the label comes first because the CRM list shows only the start of a remark
+  const notes = [
+    match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
+    details.kind === "appointment" ? `Website appointment request ${details.ref}` : `Website callback request ${details.ref}`,
+    details.hospitalName ? `Hospital: ${details.hospitalName}${details.hospitalCity ? `, ${details.hospitalCity}` : ""}${hospital ? "" : " (not matched in CRM: please choose it)"}` : null,
+    details.doctorName ? `Doctor: ${details.doctorName}` : null,
+    details.appointmentType ? `Type: ${details.appointmentType.replace(/_/g, " ")}` : null,
+    when ? `Requested for: ${when}` : null,
+    details.note ? `Patient note: ${details.note.slice(0, 300)}` : null,
+  ].filter(Boolean).join(" | ");
+
+  return {
+    name: details.name,
+    phone: national,
+    countryCode,
+    ...(details.city ? { city: details.city } : {}),
+    medicalIssue: details.note?.slice(0, 200) || (details.kind === "appointment" ? "Appointment request" : "Callback request"),
+    ...(hospital ? { hospitalId: hospital.id } : {}),
+    source: "website",
+    status: "new",
+    notes,
+    utmParams: {
+      web_ref: details.ref,
+      channel: details.kind === "appointment" ? "appointment" : "callback",
+      ...(details.hospitalName ? { hospital: details.hospitalName } : {}),
+      ...(match === "requery" ? { requery: true, is_duplicate: true, previous_ref: previousRef } : {}),
+      ...(match === "shared_phone" ? { shared_phone_with: previousRef } : {}),
+    },
+  };
+}
+
+/** Creates the lead unless the CRM already holds one for this request. */
+async function sendToCrm(crm: CrmClient, details: RequestDetails): Promise<{ refId: string; crmHospital: CrmHospital | null }> {
+  const matches = await crm.search(splitPhone(details.phone).national);
+
+  const own = matches.find((lead) => lead.utmParams.web_ref === details.ref);
+  if (own) return { refId: own.refId, crmHospital: null };
+
+  const sharing = matches.filter((lead) => samePhone(lead, details.phone)).sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
+  const samePerson = sharing.find((lead) => plainName(lead.name) === plainName(details.name));
+  const previousRef = (samePerson ?? sharing[0])?.refId ?? null;
+  const match = samePerson ? "requery" : sharing.length ? "shared_phone" : "new";
+  // a hospital whose CRM id is already known needs no look-up
+  const hospital = details.crmHospitalId
+    ? { id: details.crmHospitalId, name: details.hospitalName ?? "", city: details.hospitalCity }
+    : await findCrmHospital(crm, details.hospitalName, details.hospitalCity);
+
+  let force = sharing.length > 0;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = await crm.create({ ...buildDomesticLead(details, hospital, previousRef, match), ...(force ? { force: true } : {}) });
+    if (result.ok) return { refId: result.refId, crmHospital: hospital };
+    force = true; // the CRM compares numbers without the country code, so another patient can trigger this
+  }
+  throw new CrmError("CRM kept reporting a duplicate");
+}
+
+type Loaded = { outcome: "send"; details: RequestDetails } | { outcome: "skip"; reason: string } | { outcome: "unusable"; reason: string };
+
+/** Reads the request an event is about and decides whether it still needs the CRM. */
+export async function loadRequest(db: Db, topic: string, payload: Record<string, unknown>): Promise<Loaded> {
+  const isLead = topic === "lead.created";
+  const id = String(isLead ? payload.leadId ?? "" : payload.appointmentId ?? "");
+  if (!id) return { outcome: "unusable", reason: "no reference in the event" };
+
+  let patientId: string | null = null, hospitalId: string | null = null, doctorId: string | null = null;
+  let scheduledAt: Date | null = null, note: string | null = null, type: string | null = null;
+
+  if (isLead) {
+    const [row] = await db.select().from(websiteLeads).where(eq(websiteLeads.id, id)).limit(1);
+    if (!row) return { outcome: "skip", reason: "the callback request no longer exists" };
+    if (row.status !== "new") return { outcome: "skip", reason: `callback already ${row.status}` };
+    patientId = row.patientId ?? null; hospitalId = row.hospitalId ?? null;
+    scheduledAt = row.preferredSlotDate ?? null; note = row.medicalSummary ?? null;
+  } else {
+    const [row] = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
+    if (!row) return { outcome: "skip", reason: "the appointment no longer exists" };
+    if (!OPEN_APPOINTMENT.includes(row.status)) return { outcome: "skip", reason: `appointment is ${row.status}` };
+    patientId = row.patientId; hospitalId = row.hospitalId ?? null; doctorId = row.doctorId ?? null;
+    scheduledAt = row.scheduledAt ?? null; note = row.patientNotes ?? null; type = row.type ?? null;
+  }
+
+  if (!patientId) return { outcome: "unusable", reason: "no patient on the request" };
+  const [patient] = await db.select().from(patients).where(eq(patients.id, patientId)).limit(1);
+  if (!patient?.phoneEncrypted) return { outcome: "unusable", reason: "the patient has no phone number on file" };
+
+  let phone: string;
+  try {
+    phone = decryptPhone(patient.phoneEncrypted);
+  } catch {
+    return { outcome: "unusable", reason: "the patient's phone number could not be read" };
+  }
+  if (digits(phone).length < 7) return { outcome: "unusable", reason: "the patient's phone number is not valid" };
+
+  const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, crmHospitalId: hospitals.crmHospitalId }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
+  const [doctor] = doctorId ? await db.select({ name: doctors.fullName }).from(doctors).where(eq(doctors.id, doctorId)).limit(1) : [];
+
+  return {
+    outcome: "send",
+    details: {
+      ref: `${isLead ? "CB" : "APT"}-${id.slice(0, 8)}`,
+      kind: isLead ? "callback" : "appointment",
+      name: patient.googleName || patient.displayAlias || "Website patient",
+      phone,
+      city: patient.city ?? null,
+      hospitalId,
+      crmHospitalId: hospital?.crmHospitalId ?? null,
+      hospitalName: hospital?.name ?? null,
+      hospitalCity: hospital?.city ?? null,
+      doctorName: doctor?.name ?? null,
+      appointmentType: type,
+      scheduledAt,
+      note,
+    },
+  };
+}
+
+export type CycleResult = { delivered: number; skipped: number; unusable: number; delayed: number; waiting: number };
+
+/**
+ * One run: claims waiting events (oldest first), sends each distinct request once, and records the outcome.
+ * `backfillDays` is how far back a request may be and still be sent.
+ */
+export async function runDomesticCrmCycle(
+  db: Db,
+  crm: CrmClient,
+  options: { now?: Date; limit?: number; backfillDays?: number; budgetMs?: number; clock?: () => number } = {},
+): Promise<CycleResult> {
+  const now = options.now ?? new Date();
+  const limit = options.limit ?? 25;
+  const backfillDays = options.backfillDays ?? 45;
+  const budgetMs = options.budgetMs ?? 40_000;
+  const clock = options.clock ?? Date.now;
+  const startedAt = clock();
+  const cutoff = new Date(now.getTime() - backfillDays * DAY);
+  const result: CycleResult = { delivered: 0, skipped: 0, unusable: 0, delayed: 0, waiting: 0 };
+
+  const due = await db
+    .select()
+    .from(outboxEvents)
+    .where(and(eq(outboxEvents.status, "pending"), inArray(outboxEvents.topic, [...DOMESTIC_TOPICS]), lte(outboxEvents.availableAt, now)))
+    .orderBy(asc(outboxEvents.createdAt));
+
+  // older than the window: leave waiting, untouched
+  const recent = due.filter((event) => (event.createdAt ?? now) >= cutoff);
+  result.waiting = due.length - recent.length;
+
+  // one request can have several events (created, booked...): handle it once, finish them all together
+  const groups = new Map<string, typeof recent>();
+  for (const event of recent) {
+    const payload = event.payload as Record<string, unknown>;
+    const key = `${event.topic === "lead.created" ? "lead" : "appointment"}:${String(payload.leadId ?? payload.appointmentId ?? event.id)}`;
+    groups.set(key, [...(groups.get(key) ?? []), event]);
+  }
+
+  for (const events of [...groups.values()].slice(0, limit)) {
+    if (clock() - startedAt > budgetMs) break;
+    const ids = events.map((e) => e.id);
+    // claim: another run that starts now must not take the same request
+    const claimed = await db
+      .update(outboxEvents)
+      .set({ availableAt: new Date(now.getTime() + 3 * MINUTE) })
+      .where(and(inArray(outboxEvents.id, ids), eq(outboxEvents.status, "pending"), lte(outboxEvents.availableAt, now)))
+      .returning({ id: outboxEvents.id });
+    if (claimed.length !== ids.length) continue;
+
+    const finish = (status: string) => db.update(outboxEvents).set({ status }).where(inArray(outboxEvents.id, ids));
+    try {
+      const first = events[0];
+      const loaded = await loadRequest(db, first.topic, first.payload as Record<string, unknown>);
+      if (loaded.outcome === "skip") { await finish("skipped"); result.skipped++; continue; }
+      if (loaded.outcome === "unusable") {
+        console.error(`[crm-intake] cannot send a request: ${loaded.reason}`);
+        await finish("failed"); result.unusable++; continue;
+      }
+      const lead = await sendToCrm(crm, loaded.details);
+      await finish("processed");
+      // remember the match, so this hospital is found directly next time
+      if (loaded.details.hospitalId && !loaded.details.crmHospitalId && lead.crmHospital?.id) {
+        await db.update(hospitals).set({ crmHospitalId: lead.crmHospital.id }).where(eq(hospitals.id, loaded.details.hospitalId)).catch(() => undefined);
+      }
+      console.log(`[crm-intake] ${loaded.details.ref} is ${lead.refId} in the CRM`);
+      result.delivered++;
+    } catch (error) {
+      // the CRM did not answer or refused: try again later, never drop the request
+      const retry = Math.max(...events.map((e) => e.retryCount)) + 1;
+      await db.update(outboxEvents)
+        .set({ retryCount: sql`${outboxEvents.retryCount} + 1`, availableAt: new Date(now.getTime() + (retry <= 3 ? 5 * MINUTE : 60 * MINUTE)) })
+        .where(inArray(outboxEvents.id, ids));
+      console.error(`[crm-intake] will retry: ${error instanceof CrmError ? error.message : "unexpected error"}`);
+      result.delayed++;
+    }
+  }
+  return result;
+}

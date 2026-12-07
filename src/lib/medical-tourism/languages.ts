@@ -14,6 +14,9 @@ export const MT_LANGUAGES = [
   { code: "ar", name: "العربية", dir: "rtl", published: false },
   { code: "bn", name: "বাংলা", dir: "ltr", published: false },
   { code: "ha", name: "Hausa", dir: "ltr", published: false },
+  { code: "hi", name: "हिन्दी", dir: "ltr", published: false },
+  { code: "si", name: "සිංහල", dir: "ltr", published: false },
+  { code: "ta", name: "தமிழ்", dir: "ltr", published: false },
   { code: "so", name: "Soomaali", dir: "ltr", published: false },
   { code: "am", name: "አማርኛ", dir: "ltr", published: false },
 ] as const;

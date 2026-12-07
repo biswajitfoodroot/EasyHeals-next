@@ -357,3 +357,7 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root[dir="rtl"] :is(h1, h2, h3, .brand) { letter-spacing: 0; }
 .mt-root[dir="rtl"] .hero-photo figcaption { inset: auto 13px 13px auto; }
 .mt-root[dir="rtl"] .mt-arrow { display: inline-block; transform: scaleX(-1); }
+
+/* ── Link back to the India site (action register B5) ── */
+.mt-root .site-nav a.india-link { font-weight: 500; font-size: 13px; color: #6b7d73; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 899px) { .mt-root .site-nav a.india-link { border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; padding-top: 12px; } }

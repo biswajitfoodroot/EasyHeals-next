@@ -42,7 +42,9 @@ async function main() {
       await client.execute(statement);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/^ALTER TABLE .* ADD COLUMN/i.test(statement) && /duplicate column/i.test(message)) {
+      // comment lines may come first in a statement; look past them
+      const sql = statement.split("\n").filter((line) => !line.trim().startsWith("--")).join("\n").trim();
+      if (/^ALTER TABLE .* ADD COLUMN/i.test(sql) && /duplicate column/i.test(message)) {
         skipped++;
         continue;
       }

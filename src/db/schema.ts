@@ -116,6 +116,19 @@ export const hospitals = sqliteTable(
     feesRange: text("fees_range", { mode: "json" }).$type<Record<string, unknown> | null>(),
     photos: text("photos", { mode: "json" }).$type<string[]>().default(sql`'[]'`),
     accreditations: text("accreditations", { mode: "json" }).$type<string[]>().default(sql`'[]'`),
+    // International patient fields (action register E1). One hospital record holds them all;
+    // they replace the separate mt_hospital_profiles table (kept untouched for a month as a backup).
+    intlListed: integer("intl_listed", { mode: "boolean" }).notNull().default(false),
+    intlDeskPhone: text("intl_desk_phone"),
+    intlDeskEmail: text("intl_desk_email"),
+    intlLanguages: text("intl_languages", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    intlServices: text("intl_services", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    intlAccreditations: text("intl_accreditations", { mode: "json" })
+      .$type<{ type: "NABH" | "JCI"; number?: string; validUntil: string; verifiedOn: string }[]>().notNull().default(sql`'[]'`),
+    intlUpdatedBy: text("intl_updated_by"),
+    intlUpdatedAt: integer("intl_updated_at", { mode: "timestamp_ms" }),
+    /** this hospital's id in the CRM's master data (action register E5) */
+    crmHospitalId: text("crm_hospital_id"),
     description: text("description"),
     seoKeywords: text("seo_keywords", { mode: "json" }).$type<string[]>().default(sql`'[]'`),
     source: text("source").notNull().default("crowd"),

@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { MtContent } from "@/lib/medical-tourism/content";
+import { audienceCookie, readAudience } from "@/lib/audience";
+import { siteLocaleCookie } from "@/lib/languages";
 import { mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
 
 export type LanguageOption = { code: MtLanguageCode; name: string };
@@ -25,6 +27,11 @@ export function MtHeader({
   const router = useRouter();
   const pathname = usePathname();
 
+  // someone using this site is an international visitor unless they said otherwise; remember it (register B5)
+  useEffect(() => {
+    if (!readAudience(document.cookie)) document.cookie = audienceCookie("international");
+  }, []);
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -42,11 +49,17 @@ export function MtHeader({
           {text.menu} <span aria-hidden="true">☰</span>
         </button>
         <nav className={menuOpen ? "site-nav is-open" : "site-nav"} id="site-nav" aria-label={text.navLabel}>
-          <Link href={mtPath(language)} aria-current="page" onClick={() => setMenuOpen(false)}>{text.medicalTourism}</Link>
-          <Link href="/treatments">{text.treatments}</Link>
-          <Link href="/diagnostics">{text.diagnostics}</Link>
-          <Link href="/hospitals">{text.hospitals}</Link>
-          <Link href="/doctors">{text.doctors}</Link>
+          {/* international patients see only international pages: no Indian doctor, diagnostics or treatment listings */}
+          {[
+            ["journey", text.howItWorks],
+            ["treatments", text.treatments],
+            ["costs", text.costs],
+            ["hospitals", text.hospitals],
+            ["travel", text.travel],
+            ["faq", text.faq],
+          ].map(([id, label]) => (
+            <Link key={id} href={`${mtPath(language)}#${id}`} onClick={() => setMenuOpen(false)}>{label}</Link>
+          ))}
           {/* shown only once a second language is approved */}
           {languages.length > 1 && (
             <label className="language-field">
@@ -57,6 +70,9 @@ export function MtHeader({
                 onChange={(event) => {
                   setMenuOpen(false);
                   const next = event.target.value as MtLanguageCode;
+                  // one language choice across the whole site: the rest of the site follows when it has that language
+                  const siteCookie = siteLocaleCookie(next);
+                  if (siteCookie) document.cookie = siteCookie;
                   const page = pathname.slice(mtPath(language).length);
                   router.push(`${mtPath(next)}${page}`, { scroll: false });
                 }}
@@ -67,6 +83,14 @@ export function MtHeader({
               </select>
             </label>
           )}
+          {/* a patient in India can switch back; the choice is remembered so the pointer never returns */}
+          <Link
+            className="india-link"
+            href="/"
+            onClick={() => { setMenuOpen(false); document.cookie = audienceCookie("domestic"); }}
+          >
+            {text.indiaSite}
+          </Link>
         </nav>
         <a className="button button-small header-cta" href={enquiryHref}>
           {text.cta} <span aria-hidden="true">↗</span>

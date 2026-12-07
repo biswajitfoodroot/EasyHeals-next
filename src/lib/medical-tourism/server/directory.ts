@@ -2,10 +2,10 @@
  * Approved hospitals, price ranges, local partners and reply templates.
  * The existing `hospitals` table is only read.
  */
-import { and, asc, eq, inArray, like } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, like, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { mtHospitalProfiles, mtPartners, mtPriceRanges, mtReplyTemplates } from "@/db/mt-schema";
+import { mtPartners, mtPriceRanges, mtReplyTemplates } from "@/db/mt-schema";
 import { hospitals } from "@/db/schema";
 import { AppError } from "@/lib/errors/app-error";
 import { canonicalCity, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
@@ -55,29 +55,63 @@ export async function saveProfile(db: MtDb, input: z.infer<typeof profileSchema>
   if (!hospital) throw new AppError("DB_NOT_FOUND", "Hospital not found", "Hospital not found", 404);
   if (input.ready && isTestRecord(hospital.name)) throw invalid("Test records cannot be listed");
 
-  const values = { ...input, deskPhone: input.deskPhone ?? null, deskEmail: input.deskEmail ?? null, updatedByUserId: userId, updatedAt: new Date() };
-  await db.insert(mtHospitalProfiles).values(values).onConflictDoUpdate({ target: mtHospitalProfiles.hospitalId, set: values });
+  // the international fields live on the hospital record itself (action register E1)
+  await db.update(hospitals).set({
+    intlListed: input.ready,
+    intlDeskPhone: input.deskPhone ?? null,
+    intlDeskEmail: input.deskEmail ?? null,
+    intlLanguages: input.languages,
+    intlServices: input.services,
+    intlAccreditations: input.accreditations,
+    intlUpdatedBy: userId,
+    intlUpdatedAt: new Date(),
+  }).where(eq(hospitals.id, input.hospitalId));
 }
+
+type HospitalRecord = typeof hospitals.$inferSelect;
+
+/** The international profile held on a hospital record, in the shape the admin screens expect. */
+function profileOf(h: HospitalRecord) {
+  return {
+    hospitalId: h.id,
+    ready: h.intlListed,
+    consentBy: null as string | null, // no hospital consent is needed any more (owner's decision, 1–2 December 2026)
+    consentOn: null as string | null,
+    deskPhone: h.intlDeskPhone,
+    deskEmail: h.intlDeskEmail,
+    languages: h.intlLanguages ?? [],
+    services: h.intlServices ?? [],
+    accreditations: h.intlAccreditations ?? [],
+    updatedByUserId: h.intlUpdatedBy,
+    updatedAt: h.intlUpdatedAt,
+  };
+}
+
+/** A hospital has a profile once it has been listed or edited. */
+const hasProfile = (h: HospitalRecord) => h.intlListed || h.intlUpdatedAt !== null;
 
 /** Admin search: hospitals by name with their international profile, if any. */
 export async function searchHospitals(db: MtDb, query: string) {
-  return db
-    .select({ id: hospitals.id, name: hospitals.name, city: hospitals.city, isActive: hospitals.isActive, profile: mtHospitalProfiles })
+  const rows = await db
+    .select()
     .from(hospitals)
-    .leftJoin(mtHospitalProfiles, eq(mtHospitalProfiles.hospitalId, hospitals.id))
     .where(like(hospitals.name, `%${query.trim()}%`))
     .orderBy(asc(hospitals.name))
     .limit(30);
+  return rows.map((h) => ({ id: h.id, name: h.name, city: h.city, isActive: h.isActive, profile: hasProfile(h) ? profileOf(h) : null }));
 }
 
 /**
- * Every saved profile, marked with whether patients can see the hospital now.
+ * Every hospital with a profile, marked with whether patients can see it now.
  * Includes unlisted ones, so that editing a hospital never starts from a blank form.
  */
 export async function listProfiles(db: MtDb, now = new Date()) {
-  const [profiles, shown] = await Promise.all([db.select().from(mtHospitalProfiles), listPublicHospitals(db, now)]);
+  const [rows, shown] = await Promise.all([
+    db.select().from(hospitals).where(or(eq(hospitals.intlListed, true), isNotNull(hospitals.intlUpdatedAt))),
+    listPublicHospitals(db, now),
+  ]);
   const visible = new Set(shown.map((hospital) => hospital.id));
-  return profiles.map((profile) => ({ ...profile, shown: visible.has(profile.hospitalId) }));
+  return rows.map((h) => ({ ...profileOf(h), shown: visible.has(h.id) }));
 }
 
 export type PublicHospital = {
@@ -99,15 +133,14 @@ export type PublicHospital = {
  */
 export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<PublicHospital[]> {
   const rows = await db
-    .select({ id: hospitals.id, slug: hospitals.slug, name: hospitals.name, city: hospitals.city, profile: mtHospitalProfiles })
-    .from(mtHospitalProfiles)
-    .innerJoin(hospitals, eq(hospitals.id, mtHospitalProfiles.hospitalId))
-    .where(and(eq(mtHospitalProfiles.ready, true), eq(hospitals.isActive, true), eq(hospitals.isPrivate, true)))
+    .select()
+    .from(hospitals)
+    .where(and(eq(hospitals.intlListed, true), eq(hospitals.isActive, true), eq(hospitals.isPrivate, true)))
     .orderBy(asc(hospitals.name))
     .limit(100);
 
   return rows.flatMap((row) => {
-    const { profile } = row;
+    const profile = profileOf(row);
     if (isTestRecord(row.name)) return [];
     return [{
       id: row.id,

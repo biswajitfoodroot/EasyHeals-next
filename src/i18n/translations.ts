@@ -480,6 +480,11 @@ const en: Dict = {
     diagnostics: "Diagnostics",
     medicalTourism: "Medical Tourism",
   },
+  intlHint: {
+    text: "Visiting from outside India? See EasyHeals Medical Tourism for international patients.",
+    cta: "Medical Tourism",
+    dismiss: "No thanks",
+  },
   signIn: {
     title: "Sign in to EasyHeals",
     intro: "Use your WhatsApp number or Google account.",
@@ -933,6 +938,11 @@ const hi: Dict = {
     diagnostics: "जांच",
     medicalTourism: "मेडिकल टूरिज़्म",
   },
+  intlHint: {
+    text: "भारत से बाहर से आ रहे हैं? अंतरराष्ट्रीय मरीज़ों के लिए EasyHeals मेडिकल टूरिज़्म देखें।",
+    cta: "मेडिकल टूरिज़्म",
+    dismiss: "अभी नहीं",
+  },
   signIn: {
     title: "EasyHeals में साइन इन करें",
     intro: "अपने WhatsApp नंबर या Google खाते का उपयोग करें।",
@@ -1380,6 +1390,11 @@ const mr: Dict = {
     diagnostics: "निदान",
     medicalTourism: "वैद्यकीय पर्यटन",
   },
+  intlHint: {
+    text: "भारताबाहेरून आला आहात? आंतरराष्ट्रीय रुग्णांसाठी EasyHeals वैद्यकीय पर्यटन पाहा.",
+    cta: "वैद्यकीय पर्यटन",
+    dismiss: "आत्ता नको",
+  },
   signIn: {
     title: "EasyHeals मध्ये साइन इन करा",
     intro: "तुमचा WhatsApp नंबर किंवा Google खाते वापरा.",
@@ -1821,6 +1836,11 @@ const ta: Dict = {
     changeLanguage: "மொழி",
     diagnostics: "கண்டறிதல்",
     medicalTourism: "மருத்துவ சுற்றுலா",
+  },
+  intlHint: {
+    text: "இந்தியாவுக்கு வெளியிலிருந்து வருகிறீர்களா? வெளிநாட்டு நோயாளிகளுக்கான EasyHeals மருத்துவ சுற்றுலாவைப் பாருங்கள்.",
+    cta: "மருத்துவ சுற்றுலா",
+    dismiss: "இப்போது வேண்டாம்",
   },
   signIn: {
     title: "EasyHeals-இல் உள்நுழையவும்",
@@ -2265,6 +2285,11 @@ const bn: Dict = {
     diagnostics: "পরীক্ষা",
     medicalTourism: "মেডিকেল ট্যুরিজম",
   },
+  intlHint: {
+    text: "ভারতের বাইরে থেকে এসেছেন? আন্তর্জাতিক রোগীদের জন্য EasyHeals মেডিকেল ট্যুরিজম দেখুন।",
+    cta: "মেডিকেল ট্যুরিজম",
+    dismiss: "এখন নয়",
+  },
   signIn: {
     title: "EasyHeals-এ সাইন ইন করুন",
     intro: "আপনার WhatsApp নম্বর বা Google অ্যাকাউন্ট ব্যবহার করুন।",
@@ -2706,6 +2731,11 @@ const ml: Dict = {
     changeLanguage: "ഭാഷ",
     diagnostics: "ഡയഗ്നോസ്റ്റിക്സ്",
     medicalTourism: "മെഡിക്കൽ ടൂറിസം",
+  },
+  intlHint: {
+    text: "ഇന്ത്യയ്ക്ക് പുറത്തുനിന്നാണോ? അന്താരാഷ്ട്ര രോഗികൾക്കുള്ള EasyHeals മെഡിക്കൽ ടൂറിസം കാണുക.",
+    cta: "മെഡിക്കൽ ടൂറിസം",
+    dismiss: "ഇപ്പോൾ വേണ്ട",
   },
   signIn: {
     title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
@@ -3149,6 +3179,11 @@ const kn: Dict = {
     diagnostics: "ರೋಗನಿರ್ಣಯ",
     medicalTourism: "ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ",
   },
+  intlHint: {
+    text: "ಭಾರತದ ಹೊರಗಿನಿಂದ ಬಂದಿದ್ದೀರಾ? ಅಂತರರಾಷ್ಟ್ರೀಯ ರೋಗಿಗಳಿಗಾಗಿ EasyHeals ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ ನೋಡಿ.",
+    cta: "ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ",
+    dismiss: "ಈಗ ಬೇಡ",
+  },
   signIn: {
     title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
     intro: "ನಿಮ್ಮ WhatsApp ಸಂಖ್ಯೆ ಅಥವಾ Google ಖಾತೆಯನ್ನು ಬಳಸಿ.",
@@ -3590,6 +3625,11 @@ const te: Dict = {
     changeLanguage: "భాష",
     diagnostics: "నిర్ధారణ",
     medicalTourism: "మెడికల్ టూరిజం",
+  },
+  intlHint: {
+    text: "భారతదేశం వెలుపల నుండి వచ్చారా? అంతర్జాతీయ రోగుల కోసం EasyHeals మెడికల్ టూరిజం చూడండి.",
+    cta: "మెడికల్ టూరిజం",
+    dismiss: "ఇప్పుడు వద్దు",
   },
   signIn: {
     title: "EasyHeals లో సైన్ ఇన్ చేయండి",
@@ -4033,6 +4073,11 @@ const ar: Dict = {
     diagnostics: "التشخيص",
     medicalTourism: "السياحة العلاجية",
   },
+  intlHint: {
+    text: "هل تزور من خارج الهند؟ تعرّف على EasyHeals للسياحة العلاجية للمرضى الدوليين.",
+    cta: "السياحة العلاجية",
+    dismiss: "ليس الآن",
+  },
   signIn: {
     title: "تسجيل الدخول إلى EasyHeals",
     intro: "استخدم رقم واتساب أو حساب Google.",
@@ -4474,6 +4519,11 @@ const si: Dict = {
     changeLanguage: "භාෂාව",
     diagnostics: "රෝග විනිශ්චය",
     medicalTourism: "වෛද්‍ය සංචාරක",
+  },
+  intlHint: {
+    text: "ඉන්දියාවෙන් පිටතින්ද? ජාත්‍යන්තර රෝගීන් සඳහා EasyHeals වෛද්‍ය සංචාරක සේවාව බලන්න.",
+    cta: "වෛද්‍ය සංචාරක",
+    dismiss: "දැන් එපා",
   },
   signIn: {
     title: "EasyHeals වෙත පුරනය වන්න",

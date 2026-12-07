@@ -1,70 +1,41 @@
 /**
- * INT-F.2: Vercel Cron — Outbox Processor
+ * Every 5 minutes: send website appointment and callback requests to the CRM as leads.
+ * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  *
- * Fires every minute (vercel.json cron config).
- * Calls CRM's internal route to process pending outbox_events:
- *   POST <CRM_INTERNAL_URL>/v1/internal/outbox/process
+ * This replaced a call to a CRM-side processor that was never set up (the website and the CRM have
+ * separate databases), so requests queued in outbox_events were never delivered. See
+ * lib/crm/domestic-delivery.ts.
  *
- * Security:
- *   - Vercel sends Authorization: Bearer <CRON_SECRET> on all cron invocations
- *   - CRM validates x-internal-key header
- *
- * Env vars required:
- *   CRON_SECRET         — from Vercel dashboard (auto-set in production)
- *   CRM_INTERNAL_URL    — base URL of the CRM service
- *   INTERNAL_API_KEY    — shared secret between Next.js and CRM
+ * Settings: the same CRM connection as Medical Tourism (MT_CRM_URL, MT_CRM_EMAIL, MT_CRM_PASSWORD).
+ * Optional: DOMESTIC_CRM_BACKFILL_DAYS (default 45), how far back a waiting request may be and still be sent.
  */
-
 import { NextRequest, NextResponse } from "next/server";
 
-export const runtime = "edge";
+import { db } from "@/db/client";
+import { runDomesticCrmCycle } from "@/lib/crm/domestic-delivery";
+import { mtCrmQueueEnabled, mtCrmSettings } from "@/lib/medical-tourism/config";
+import { createCrmClient } from "@/lib/medical-tourism/server/crm-client";
+
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
-  // Verify this is a legitimate Vercel cron call
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  // refuse when the secret is missing, so "Bearer undefined" can never match
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // only the live site sends: previews and local runs use the live database but must never create CRM leads
+  if (!mtCrmQueueEnabled()) return NextResponse.json({ ok: true, skipped: "only the live site sends to the CRM" });
+  const settings = mtCrmSettings();
+  if (!settings) return NextResponse.json({ ok: true, skipped: "CRM connection is not set up" });
 
-  const crmUrl = process.env.CRM_INTERNAL_URL;
-  const internalKey = process.env.INTERNAL_API_KEY;
-
-  if (!crmUrl || !internalKey) {
-    return NextResponse.json(
-      { error: "CRM_INTERNAL_URL and INTERNAL_API_KEY are required" },
-      { status: 500 }
-    );
-  }
-
+  const days = Number(process.env.DOMESTIC_CRM_BACKFILL_DAYS);
   try {
-    const res = await fetch(`${crmUrl}/v1/internal/outbox/process`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-internal-key": internalKey,
-      },
-      signal: AbortSignal.timeout(25000), // Vercel cron max ~30s
-    });
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: "CRM outbox processor returned error", crmStatus: res.status, ...data },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      timestamp: new Date().toISOString(),
-      ...data,
-    });
-  } catch (err) {
-    return NextResponse.json(
-      { error: "Failed to reach CRM outbox processor", detail: String(err) },
-      { status: 503 }
-    );
+    const result = await runDomesticCrmCycle(db, createCrmClient(settings), { backfillDays: Number.isFinite(days) && days > 0 ? days : 45 });
+    return NextResponse.json({ ok: true, ...result });
+  } catch (error) {
+    console.error("[crm-intake] cycle failed:", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "The CRM delivery run failed" }, { status: 500 });
   }
 }
