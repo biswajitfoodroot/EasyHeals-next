@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { providerAgreements, agreementEvents } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { refreshNetworkPages } from "@/lib/network-refresh";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(req);
@@ -51,6 +52,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     actorType: "provider",
     note: "Provider accepted the agreement.",
   });
+
+  refreshNetworkPages(); // an accepted agreement can make the hospital a network hospital
 
   return NextResponse.json({ data: { success: true, status: "accepted" } });
 }

@@ -25,6 +25,7 @@ import { hospitals, doctors, providerAgreements, agreementEvents } from "@/db/sc
 import { requireAuth } from "@/lib/auth";
 import { ensureRole } from "@/lib/rbac";
 import { withErrorHandler } from "@/lib/errors/app-error";
+import { refreshNetworkPages } from "@/lib/network-refresh";
 
 const addSchema = z.object({
   entityId:         z.string().uuid(),
@@ -135,6 +136,8 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     await db.update(doctors).set({ verified: true, updatedAt: now }).where(eq(doctors.id, entityId));
   }
 
+  refreshNetworkPages();
+
   return NextResponse.json({
     ok: true,
     agreementId,
@@ -178,6 +181,8 @@ export const DELETE = withErrorHandler(async (req: NextRequest) => {
     actorId: auth.userId,
     note: "Removed from EasyHeals Network by admin",
   }).catch(() => null);
+
+  refreshNetworkPages();
 
   return NextResponse.json({ ok: true, message: "Provider removed from EasyHeals Network." });
 });

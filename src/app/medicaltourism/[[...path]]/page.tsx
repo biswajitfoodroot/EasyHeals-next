@@ -8,6 +8,7 @@ import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import { articleLinks, availableArticles, findArticle, mtArticlePath, type MtPageContent } from "@/lib/medical-tourism/articles";
 import { MT_PREVIEW, MT_SITE_URL } from "@/lib/medical-tourism/config";
 import { getMtContent, hasMtTranslation } from "@/lib/medical-tourism/content";
+import { applyNetworkDeskContact } from "@/lib/network-contact";
 import { findMtLanguage, MT_DEFAULT_LANGUAGE, MT_LANGUAGES, mtPath, type MtLanguage } from "@/lib/medical-tourism/languages";
 import { PREVIEW_PARTNERS } from "@/lib/medical-tourism/partners";
 import { listPublicHospitals, listPublicPartners, listPublicPrices } from "@/lib/medical-tourism/server/directory";
@@ -84,7 +85,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function loadDirectory() {
   // an unavailable database must not take the page down
   const [hospitals, partners] = await Promise.all([
-    listPublicHospitals(db).catch(() => []),
+    // network hospitals show the EasyHeals desk, never their own contact
+    listPublicHospitals(db).then((items) => applyNetworkDeskContact(db, items)).catch(() => []),
     listPublicPartners(db).catch(() => []),
   ]);
   return {

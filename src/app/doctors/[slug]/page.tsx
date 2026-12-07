@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 
 import { DoctorProfileClient } from "@/components/profiles/DoctorProfileClient";
+import { doctorContact } from "@/lib/network-contact";
 import { getDoctorProfileBySlug } from "@/lib/profile-data";
 import { absoluteUrl, buildBreadcrumbJsonLd, buildDoctorJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
@@ -60,8 +61,12 @@ export default async function DoctorDetailPage({ params }: Params) {
     networkTierCode = agreement?.tierCode ?? null;
   }
 
+  // A doctor on the network (their own agreement) shows no contact either; a doctor at a network
+  // hospital was already cleared when the profile was read (see getDoctorProfileBySlug).
+  const shownDoctor = doctorContact(doctor, Boolean(networkTierCode));
+
   const jsonLd = [
-    buildDoctorJsonLd(doctor),
+    buildDoctorJsonLd(shownDoctor),
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "Doctors", url: absoluteUrl("/doctors") },
@@ -75,7 +80,7 @@ export default async function DoctorDetailPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <DoctorProfileClient data={{ ...profile, networkTierCode }} />
+      <DoctorProfileClient data={{ ...profile, doctor: shownDoctor, networkTierCode }} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, like, ne, not, or, sql } from "
 import { db } from "@/db/client";
 import { doctorHospitalAffiliations, doctors, hospitalListingPackages, hospitals, patientReviews, providerAgreements, taxonomyNodes } from "@/db/schema";
 import { enrichDoctorProfile } from "@/lib/doctor-enrich";
+import { doctorContact, hospitalContact, isNetworkHospital } from "@/lib/network-contact";
 import { buildDirectionsUrl, buildEmbedMapUrl, formatHospitalLocation, parseJsonRecord, parseStringArray } from "@/lib/profiles";
 
 // Network hospitals are listed in full rather than paged; this is only a safety cap.
@@ -14,7 +15,8 @@ export const NETWORK_DIRECTORY_LIMIT = 1000;
 export const hospitalNetworkTierCode = sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
 // The agreement behind that tier, so an admin screen can end it (same row, same conditions).
 export const hospitalNetworkAgreementId = sql<string | null>`(SELECT id FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
-export const isNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL)`;
+// (defined with the rest of the network contact rule, re-exported for existing callers)
+export { isNetworkHospital };
 
 export async function listHospitalsDirectory(limit = 100, offset = 0, q?: string, city?: string, networkOnly = false) {
   const rows = await db
@@ -373,6 +375,7 @@ export async function getDoctorProfileBySlug(slug: string) {
         hospitalState: hospitals.state,
         hospitalAddressLine1: hospitals.addressLine1,
         hospitalPhone: hospitals.phone,
+        hospitalIsNetwork: sql<number>`${isNetworkHospital}`,
         hospitalRating: hospitals.rating,
         hospitalReviewCount: hospitals.reviewCount,
         hospitalSpecialties: hospitals.specialties,
@@ -440,9 +443,12 @@ export async function getDoctorProfileBySlug(slug: string) {
     ...parseStringArray(doctor.qualification),
   ]));
 
+  // A doctor at a network hospital shows no phone or email; patients use the enquiry button.
+  const atNetworkHospital = affiliationRows.some((row) => Boolean(row.hospitalIsNetwork));
+
   return {
     doctor: {
-      ...doctor,
+      ...doctorContact(doctor, atNetworkHospital),
       specialties: parseStringArray(doctor.specialties),
       qualifications: doctorQualifications,
       languages: parseStringArray(doctor.languages),
@@ -462,7 +468,8 @@ export async function getDoctorProfileBySlug(slug: string) {
         name: row.hospitalName,
         city: row.hospitalCity,
         state: row.hospitalState,
-        phone: row.hospitalPhone,
+        // a network hospital is reached through EasyHeals, never by its own number
+        phone: hospitalContact({ phone: row.hospitalPhone }, Boolean(row.hospitalIsNetwork)).phone,
         rating: row.hospitalRating ?? 0,
         reviewCount: row.hospitalReviewCount ?? 0,
         verified: Boolean(row.hospitalVerified),

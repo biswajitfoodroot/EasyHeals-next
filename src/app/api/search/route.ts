@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { doctors, hospitals, leads, searchLogs, providerAgreements, type SymptomKnowledgeData, type ReportKnowledgeData } from "@/db/schema";
 import { env } from "@/lib/env";
+import { applyNetworkContactToResults } from "@/lib/network-contact";
 import { extractSearchIntent, heuristicIntent } from "@/lib/gemini";
 import { lookupBestMatch, buildGuidanceBlock, lookupFewShots, type KnowledgeMatch } from "@/lib/chatbot-knowledge";
 
@@ -1145,6 +1146,10 @@ export async function POST(req: NextRequest) {
         phone: row.phone,
       }));
     }
+
+    // Network hospitals are reached through EasyHeals; their doctors show no phone.
+    // Done before the page is cut, so neither the browser nor the AI answer ever sees the own numbers.
+    ranked = await applyNetworkContactToResults(db, ranked);
 
     const paged = ranked.slice((page - 1) * limit, page * limit);
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 
 import { HospitalProfileClient } from "@/components/profiles/HospitalProfileClient";
+import { hospitalContact } from "@/lib/network-contact";
 import { getHospitalProfileBySlug } from "@/lib/profile-data";
 import { absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
@@ -63,8 +64,13 @@ export default async function HospitalDetailPage({ params }: Params) {
     networkTierCode = agreement?.tierCode ?? null;
   }
 
+  // A network hospital is reached through EasyHeals: its own phone, emails and contact people are
+  // replaced before anything goes to the browser, and no telephone or email is given to search engines.
+  const isNetwork = Boolean(networkTierCode);
+  const shownHospital = hospitalContact(hospital, isNetwork);
+
   const jsonLd = [
-    buildHospitalJsonLd(hospital),
+    buildHospitalJsonLd(isNetwork ? { ...hospital, phone: null, email: null } : hospital),
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "Hospitals", url: absoluteUrl("/hospitals") },
@@ -78,7 +84,7 @@ export default async function HospitalDetailPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HospitalProfileClient data={{ ...profile, networkTierCode }} />
+      <HospitalProfileClient data={{ ...profile, hospital: shownHospital, networkTierCode }} />
     </>
   );
 }
