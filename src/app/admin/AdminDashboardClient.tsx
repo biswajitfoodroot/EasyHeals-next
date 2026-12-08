@@ -703,9 +703,9 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
     setTimeout(() => setHospitalMgmtMsg(null), 3000);
   }
 
-  async function onToggleHospitalActive(h: Hospital) {
+  async function onToggleHospitalActive(h: Hospital, alreadyConfirmed = false) {
     const action = h.isActive ? "Deactivate" : "Reactivate";
-    if (!globalThis.confirm(`${action} "${h.name}"?`)) return;
+    if (!alreadyConfirmed && !globalThis.confirm(`${action} "${h.name}"?`)) return;
     setHospitalMgmtBusy(true);
     const res = await fetch(`/api/hospitals/${h.id}`, {
       method: "PATCH",
@@ -726,10 +726,39 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   async function onDeleteHospital(h: Hospital) {
     if (!globalThis.confirm(`Permanently delete "${h.name}"? This cannot be undone.`)) return;
     setHospitalMgmtBusy(true);
-    const res = await fetch(`/api/hospitals/${h.id}`, { method: "DELETE" });
+    let res = await fetch(`/api/hospitals/${h.id}`, { method: "DELETE" });
+    let body = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      needsConfirmation?: boolean;
+      preview?: { unlinkedDoctors: number; alsoDeleted: { label: string; count: number }[] };
+    };
+
+    // The hospital is linked to other records: say exactly what will happen and ask before going on
+    if (res.status === 409 && body.needsConfirmation && body.preview) {
+      const lines = [
+        body.preview.unlinkedDoctors > 0 ? `• ${body.preview.unlinkedDoctors} doctor${body.preview.unlinkedDoctors === 1 ? "" : "s"} will be unlinked from this hospital (the doctors themselves stay)` : null,
+        ...body.preview.alsoDeleted.map((i) => `• ${i.count} ${i.label} will be deleted with it`),
+      ].filter(Boolean).join("\n");
+      if (!globalThis.confirm(`"${h.name}" is linked to other records:\n\n${lines}\n\nDelete it anyway?`)) {
+        setHospitalMgmtBusy(false);
+        return;
+      }
+      res = await fetch(`/api/hospitals/${h.id}?confirm=1`, { method: "DELETE" });
+      body = (await res.json().catch(() => ({}))) as typeof body;
+    }
+
+    // Records that must be kept: the hospital cannot be deleted, so offer to hide it instead
+    if (res.status === 409 && !body.needsConfirmation && body.error) {
+      setHospitalMgmtBusy(false);
+      if (h.isActive && globalThis.confirm(`${body.error}\n\nMark it inactive now?`)) {
+        await onToggleHospitalActive(h, true);
+      } else {
+        setHospitalMgmtMsg({ type: "error", text: body.error });
+      }
+      return;
+    }
     setHospitalMgmtBusy(false);
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
       setHospitalMgmtMsg({ type: "error", text: body.error ?? "Failed to delete hospital" });
       return;
     }

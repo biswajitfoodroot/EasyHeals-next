@@ -8,6 +8,7 @@ import { doctorHospitalAffiliations, doctors, hospitalListingPackages, hospitals
 import { requireAuth } from "@/lib/auth";
 import { phiSafeChanges, writeAuditLog } from "@/lib/audit";
 import { buildDirectionsUrl, buildEmbedMapUrl, formatHospitalLocation, parseJsonRecord, parseStringArray } from "@/lib/profiles";
+import { deleteHospital, previewHospitalDelete } from "@/lib/hospital-delete";
 import { ensureRole } from "@/lib/rbac";
 import { slugify } from "@/lib/strings";
 
@@ -237,10 +238,28 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Hospital not found" }, { status: 404 });
   }
 
-  // Hard delete — remove affiliations, packages, then hospital
-  await db.delete(doctorHospitalAffiliations).where(eq(doctorHospitalAffiliations.hospitalId, id));
-  await db.delete(hospitalListingPackages).where(eq(hospitalListingPackages.hospitalId, id));
-  await db.delete(hospitals).where(eq(hospitals.id, id));
+  // Find everything linked to this hospital. Anything that must be kept blocks the delete with a clear
+  // reason; anything that would go with it, or be unlinked, must be confirmed first.
+  const preview = await previewHospitalDelete(db, id);
+  const describe = (items: { label: string; count: number }[]) => items.map((i) => `${i.count} ${i.label}`).join(", ");
+  if (preview.blockers.length > 0) {
+    return NextResponse.json({
+      error: `"${existing.name}" cannot be deleted: it is still linked to ${describe(preview.blockers)}. Mark it inactive instead.`,
+      blockers: preview.blockers,
+    }, { status: 409 });
+  }
+  const linked = preview.unlinkedDoctors > 0 || preview.alsoDeleted.length > 0;
+  if (linked && req.nextUrl.searchParams.get("confirm") !== "1") {
+    return NextResponse.json({
+      needsConfirmation: true,
+      error: "This hospital is linked to other records. Confirm to continue.",
+      preview,
+    }, { status: 409 });
+  }
+
+  // Hard delete: links are cleared first, and the whole delete is undone if the database refuses it
+  const result = await deleteHospital(db, id);
+  if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 409 });
 
   await writeAuditLog({
     actorUserId: auth.userId,
