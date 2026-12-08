@@ -192,6 +192,23 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
   };
 }
 
+/**
+ * Puts a patient's requests that could not be sent (no phone number then) back in the queue.
+ * Called once the patient has saved a valid number. Returns how many events were requeued.
+ */
+export async function requeueUnusableForPatient(db: Db, patientId: string, now = new Date()): Promise<number> {
+  const rows = await db
+    .update(outboxEvents)
+    .set({ status: "pending", availableAt: now })
+    .where(and(
+      eq(outboxEvents.status, "failed"),
+      inArray(outboxEvents.topic, [...DOMESTIC_TOPICS]),
+      sql`json_extract(${outboxEvents.payload}, '$.patientId') = ${patientId}`,
+    ))
+    .returning({ id: outboxEvents.id });
+  return rows.length;
+}
+
 export type CycleResult = { delivered: number; skipped: number; unusable: number; delayed: number; waiting: number };
 
 /**

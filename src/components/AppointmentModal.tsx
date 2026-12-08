@@ -15,6 +15,8 @@
  */
 
 import { FormEvent, useEffect, useState } from "react";
+import PhoneRequiredPanel from "@/components/PhoneRequiredPanel";
+import { useTranslations } from "@/i18n/LocaleContext";
 
 export type BookingHospital = { id: string; name: string; city?: string | null };
 
@@ -50,8 +52,13 @@ export default function AppointmentModal({
   source = "web_booking",
 }: Props) {
 
+  const { t } = useTranslations();
+
   // ── Session detection ──────────────────────────────────────────────────────
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  // does the signed-in patient have a phone number? A booking cannot go ahead without one.
+  const [hasPhone, setHasPhone] = useState<boolean | null>(null);
+  const [phoneSaved, setPhoneSaved] = useState(false);
 
   // ── Selected hospital (resolved from prop or step-0 pick) ─────────────────
   const [selHospitalId,   setSelHospitalId]   = useState(hospitalId ?? "");
@@ -89,8 +96,15 @@ export default function AppointmentModal({
     setLoading(false);
     setConsent(false);
 
+    setPhoneSaved(false);
     fetch("/api/v1/patients/me", { credentials: "include" })
-      .then((r) => setIsAuthenticated(r.ok))
+      .then(async (r) => {
+        setIsAuthenticated(r.ok);
+        if (r.ok) {
+          const me = (await r.json().catch(() => null)) as { patient?: { phone?: string | null } } | null;
+          setHasPhone(Boolean(me?.patient?.phone));
+        }
+      })
       .catch(() => setIsAuthenticated(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -123,8 +137,13 @@ export default function AppointmentModal({
         }),
       });
 
-      const data = await res.json() as { data?: unknown; userMessage?: string; error?: string };
-      if (!res.ok) throw new Error(data.userMessage ?? data.error ?? `Booking failed (${res.status})`);
+      const data = await res.json().catch(() => ({})) as { data?: unknown; userMessage?: string; error?: string | { code?: string; message?: string } };
+      if (!res.ok) {
+        const failure = typeof data.error === "object" && data.error ? data.error : null;
+        // the server says a phone number is missing: show the add-your-number panel
+        if (failure?.code === "BOOK_PHONE_REQUIRED") setHasPhone(false);
+        throw new Error(data.userMessage ?? failure?.message ?? (typeof data.error === "string" ? data.error : undefined) ?? `Booking failed (${res.status})`);
+      }
       setStep("success");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
@@ -266,6 +285,12 @@ export default function AppointmentModal({
               ) : isAuthenticated ? (
                 /* PATH A: Logged-in patient */
                 <div className="space-y-4">
+                  {hasPhone === false && (
+                    <PhoneRequiredPanel onSaved={() => { setHasPhone(true); setPhoneSaved(true); setErrorMsg(""); }} />
+                  )}
+                  {phoneSaved && (
+                    <p role="status" className="text-xs rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200">✓ {t("bookingPhone.saved")}</p>
+                  )}
                   <div>
                     <p className="text-xs font-semibold text-slate-500 mb-2">Appointment Type</p>
                     <div className="grid grid-cols-3 gap-2">
@@ -335,7 +360,7 @@ export default function AppointmentModal({
 
                   <button
                     onClick={() => void submitAuthenticated()}
-                    disabled={loading}
+                    disabled={loading || hasPhone === false}
                     className="w-full py-3 text-white font-bold rounded-xl transition disabled:opacity-60 flex items-center justify-center gap-2"
                     style={{ background: "#1B8A4A" }}
                   >

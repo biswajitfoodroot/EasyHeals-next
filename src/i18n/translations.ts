@@ -24,6 +24,8 @@ export type Dict = {
     diagnostics?: string;
     medicalTourism?: string;
   };
+  /** booking needs a valid phone number: the inline "add your phone number" panel */
+  bookingPhone?: { required: string; phoneLabel: string; sendCode: string; codeSent: string; codeLabel: string; verify: string; change: string; saved: string; working: string };
   /** sign-in screens: WhatsApp code or Google (2026-12 action register A5) */
   signIn?: {
     title: string;
@@ -485,6 +487,17 @@ const en: Dict = {
     cta: "Medical Tourism",
     dismiss: "No thanks",
   },
+  bookingPhone: {
+    required: "An appointment cannot be created without a valid phone number. Add yours so the hospital can reach you.",
+    phoneLabel: "Your mobile number",
+    sendCode: "Send code on WhatsApp",
+    codeSent: "We sent a 6-digit code on WhatsApp.",
+    codeLabel: "6-digit code",
+    verify: "Verify and save",
+    change: "Use a different number",
+    saved: "Phone number saved.",
+    working: "Please wait…",
+  },
   signIn: {
     title: "Sign in to EasyHeals",
     intro: "Use your WhatsApp number or Google account.",
@@ -943,6 +956,17 @@ const hi: Dict = {
     cta: "मेडिकल टूरिज़्म",
     dismiss: "अभी नहीं",
   },
+  bookingPhone: {
+    required: "वैध फ़ोन नंबर के बिना अपॉइंटमेंट नहीं बनाया जा सकता। अपना नंबर जोड़ें ताकि अस्पताल आपसे संपर्क कर सके।",
+    phoneLabel: "आपका मोबाइल नंबर",
+    sendCode: "WhatsApp पर कोड भेजें",
+    codeSent: "हमने WhatsApp पर 6 अंकों का कोड भेजा है।",
+    codeLabel: "6 अंकों का कोड",
+    verify: "सत्यापित करें और सहेजें",
+    change: "दूसरा नंबर इस्तेमाल करें",
+    saved: "फ़ोन नंबर सहेज लिया गया।",
+    working: "कृपया प्रतीक्षा करें…",
+  },
   signIn: {
     title: "EasyHeals में साइन इन करें",
     intro: "अपने WhatsApp नंबर या Google खाते का उपयोग करें।",
@@ -1395,6 +1419,17 @@ const mr: Dict = {
     cta: "वैद्यकीय पर्यटन",
     dismiss: "आत्ता नको",
   },
+  bookingPhone: {
+    required: "वैध फोन नंबरशिवाय अपॉइंटमेंट तयार करता येत नाही. तुमचा नंबर जोडा, म्हणजे रुग्णालय तुमच्याशी संपर्क साधू शकेल.",
+    phoneLabel: "तुमचा मोबाइल नंबर",
+    sendCode: "WhatsApp वर कोड पाठवा",
+    codeSent: "आम्ही WhatsApp वर ६ अंकी कोड पाठवला आहे.",
+    codeLabel: "६ अंकी कोड",
+    verify: "पडताळा आणि जतन करा",
+    change: "दुसरा नंबर वापरा",
+    saved: "फोन नंबर जतन केला.",
+    working: "कृपया थांबा…",
+  },
   signIn: {
     title: "EasyHeals मध्ये साइन इन करा",
     intro: "तुमचा WhatsApp नंबर किंवा Google खाते वापरा.",
@@ -1841,6 +1876,17 @@ const ta: Dict = {
     text: "இந்தியாவுக்கு வெளியிலிருந்து வருகிறீர்களா? வெளிநாட்டு நோயாளிகளுக்கான EasyHeals மருத்துவ சுற்றுலாவைப் பாருங்கள்.",
     cta: "மருத்துவ சுற்றுலா",
     dismiss: "இப்போது வேண்டாம்",
+  },
+  bookingPhone: {
+    required: "செல்லுபடியாகும் தொலைபேசி எண் இல்லாமல் அப்பாயின்ட்மென்ட் உருவாக்க முடியாது. மருத்துவமனை உங்களைத் தொடர்புகொள்ள உங்கள் எண்ணைச் சேர்க்கவும்.",
+    phoneLabel: "உங்கள் மொபைல் எண்",
+    sendCode: "WhatsApp-இல் குறியீட்டை அனுப்பு",
+    codeSent: "WhatsApp-இல் 6 இலக்கக் குறியீட்டை அனுப்பினோம்.",
+    codeLabel: "6 இலக்கக் குறியீடு",
+    verify: "சரிபார்த்து சேமி",
+    change: "வேறு எண்ணைப் பயன்படுத்து",
+    saved: "தொலைபேசி எண் சேமிக்கப்பட்டது.",
+    working: "காத்திருக்கவும்…",
   },
   signIn: {
     title: "EasyHeals-இல் உள்நுழையவும்",
@@ -2290,6 +2336,17 @@ const bn: Dict = {
     cta: "মেডিকেল ট্যুরিজম",
     dismiss: "এখন নয়",
   },
+  bookingPhone: {
+    required: "বৈধ ফোন নম্বর ছাড়া অ্যাপয়েন্টমেন্ট তৈরি করা যায় না। আপনার নম্বর যোগ করুন, যাতে হাসপাতাল আপনার সঙ্গে যোগাযোগ করতে পারে।",
+    phoneLabel: "আপনার মোবাইল নম্বর",
+    sendCode: "WhatsApp-এ কোড পাঠান",
+    codeSent: "আমরা WhatsApp-এ ৬ সংখ্যার কোড পাঠিয়েছি।",
+    codeLabel: "৬ সংখ্যার কোড",
+    verify: "যাচাই করে সংরক্ষণ করুন",
+    change: "অন্য নম্বর ব্যবহার করুন",
+    saved: "ফোন নম্বর সংরক্ষিত হয়েছে।",
+    working: "অনুগ্রহ করে অপেক্ষা করুন…",
+  },
   signIn: {
     title: "EasyHeals-এ সাইন ইন করুন",
     intro: "আপনার WhatsApp নম্বর বা Google অ্যাকাউন্ট ব্যবহার করুন।",
@@ -2736,6 +2793,17 @@ const ml: Dict = {
     text: "ഇന്ത്യയ്ക്ക് പുറത്തുനിന്നാണോ? അന്താരാഷ്ട്ര രോഗികൾക്കുള്ള EasyHeals മെഡിക്കൽ ടൂറിസം കാണുക.",
     cta: "മെഡിക്കൽ ടൂറിസം",
     dismiss: "ഇപ്പോൾ വേണ്ട",
+  },
+  bookingPhone: {
+    required: "സാധുവായ ഫോൺ നമ്പർ ഇല്ലാതെ അപ്പോയിന്റ്മെന്റ് സൃഷ്ടിക്കാൻ കഴിയില്ല. ആശുപത്രിക്ക് നിങ്ങളെ ബന്ധപ്പെടാൻ നിങ്ങളുടെ നമ്പർ ചേർക്കുക.",
+    phoneLabel: "നിങ്ങളുടെ മൊബൈൽ നമ്പർ",
+    sendCode: "WhatsApp-ൽ കോഡ് അയയ്ക്കുക",
+    codeSent: "WhatsApp-ൽ 6 അക്ക കോഡ് അയച്ചിട്ടുണ്ട്.",
+    codeLabel: "6 അക്ക കോഡ്",
+    verify: "സ്ഥിരീകരിച്ച് സേവ് ചെയ്യുക",
+    change: "മറ്റൊരു നമ്പർ ഉപയോഗിക്കുക",
+    saved: "ഫോൺ നമ്പർ സേവ് ചെയ്തു.",
+    working: "കാത്തിരിക്കുക…",
   },
   signIn: {
     title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
@@ -3184,6 +3252,17 @@ const kn: Dict = {
     cta: "ವೈದ್ಯಕೀಯ ಪ್ರವಾಸೋದ್ಯಮ",
     dismiss: "ಈಗ ಬೇಡ",
   },
+  bookingPhone: {
+    required: "ಮಾನ್ಯ ಫೋನ್ ಸಂಖ್ಯೆ ಇಲ್ಲದೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರಚಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಆಸ್ಪತ್ರೆ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ ಸಂಖ್ಯೆಯನ್ನು ಸೇರಿಸಿ.",
+    phoneLabel: "ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    sendCode: "WhatsApp ನಲ್ಲಿ ಕೋಡ್ ಕಳುಹಿಸಿ",
+    codeSent: "WhatsApp ನಲ್ಲಿ 6 ಅಂಕಿಯ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+    codeLabel: "6 ಅಂಕಿಯ ಕೋಡ್",
+    verify: "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಉಳಿಸಿ",
+    change: "ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ",
+    saved: "ಫೋನ್ ಸಂಖ್ಯೆ ಉಳಿಸಲಾಗಿದೆ.",
+    working: "ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ…",
+  },
   signIn: {
     title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
     intro: "ನಿಮ್ಮ WhatsApp ಸಂಖ್ಯೆ ಅಥವಾ Google ಖಾತೆಯನ್ನು ಬಳಸಿ.",
@@ -3630,6 +3709,17 @@ const te: Dict = {
     text: "భారతదేశం వెలుపల నుండి వచ్చారా? అంతర్జాతీయ రోగుల కోసం EasyHeals మెడికల్ టూరిజం చూడండి.",
     cta: "మెడికల్ టూరిజం",
     dismiss: "ఇప్పుడు వద్దు",
+  },
+  bookingPhone: {
+    required: "చెల్లుబాటు అయ్యే ఫోన్ నంబర్ లేకుండా అపాయింట్‌మెంట్ సృష్టించలేము. ఆసుపత్రి మిమ్మల్ని సంప్రదించడానికి మీ నంబర్‌ను జోడించండి.",
+    phoneLabel: "మీ మొబైల్ నంబర్",
+    sendCode: "WhatsApp లో కోడ్ పంపండి",
+    codeSent: "WhatsApp లో 6 అంకెల కోడ్ పంపాము.",
+    codeLabel: "6 అంకెల కోడ్",
+    verify: "ధృవీకరించి సేవ్ చేయండి",
+    change: "వేరే నంబర్ ఉపయోగించండి",
+    saved: "ఫోన్ నంబర్ సేవ్ అయింది.",
+    working: "దయచేసి వేచి ఉండండి…",
   },
   signIn: {
     title: "EasyHeals లో సైన్ ఇన్ చేయండి",
@@ -4078,6 +4168,17 @@ const ar: Dict = {
     cta: "السياحة العلاجية",
     dismiss: "ليس الآن",
   },
+  bookingPhone: {
+    required: "لا يمكن إنشاء موعد بدون رقم هاتف صالح. أضف رقمك ليتمكن المستشفى من التواصل معك.",
+    phoneLabel: "رقم هاتفك المحمول",
+    sendCode: "أرسل الرمز عبر واتساب",
+    codeSent: "أرسلنا رمزاً من 6 أرقام عبر واتساب.",
+    codeLabel: "رمز من 6 أرقام",
+    verify: "تحقق واحفظ",
+    change: "استخدم رقماً آخر",
+    saved: "تم حفظ رقم الهاتف.",
+    working: "يرجى الانتظار…",
+  },
   signIn: {
     title: "تسجيل الدخول إلى EasyHeals",
     intro: "استخدم رقم واتساب أو حساب Google.",
@@ -4524,6 +4625,17 @@ const si: Dict = {
     text: "ඉන්දියාවෙන් පිටතින්ද? ජාත්‍යන්තර රෝගීන් සඳහා EasyHeals වෛද්‍ය සංචාරක සේවාව බලන්න.",
     cta: "වෛද්‍ය සංචාරක",
     dismiss: "දැන් එපා",
+  },
+  bookingPhone: {
+    required: "වලංගු දුරකථන අංකයක් නොමැතිව හමුවීමක් සෑදිය නොහැක. රෝහලට ඔබව සම්බන්ධ කර ගත හැකි වන පරිදි ඔබගේ අංකය එක් කරන්න.",
+    phoneLabel: "ඔබගේ ජංගම දුරකථන අංකය",
+    sendCode: "WhatsApp හරහා කේතය යවන්න",
+    codeSent: "අපි WhatsApp හරහා ඉලක්කම් 6 ක කේතයක් යැවුවෙමු.",
+    codeLabel: "ඉලක්කම් 6 ක කේතය",
+    verify: "සත්‍යාපනය කර සුරකින්න",
+    change: "වෙනත් අංකයක් භාවිතා කරන්න",
+    saved: "දුරකථන අංකය සුරකින ලදී.",
+    working: "කරුණාකර රැඳී සිටින්න…",
   },
   signIn: {
     title: "EasyHeals වෙත පුරනය වන්න",

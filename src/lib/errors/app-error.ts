@@ -38,6 +38,7 @@ export type ErrorCode =
   | "BOOK_SLOT_TAKEN"
   | "BOOK_PATIENT_BLACKOUT"
   | "BOOK_HOSPITAL_CLOSED"
+  | "BOOK_PHONE_REQUIRED" // the patient has no valid phone number on file
   // AI_ — AI operation errors (503/429)
   | "AI_QUOTA_EXCEEDED"
   | "AI_PROVIDER_DOWN"

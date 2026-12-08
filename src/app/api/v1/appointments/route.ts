@@ -23,6 +23,7 @@ import { getFeatureFlag } from "@/lib/config/feature-flags";
 import { decryptPhone } from "@/lib/security/encryption";
 import { requirePatientSession } from "@/lib/core/patient-session";
 import { publishEvent } from "@/lib/crm/outbox";
+import { patientHasValidPhone } from "@/lib/patient-phone";
 import { getNotificationProvider } from "@/lib/notifications";
 
 // ── Auto-grant consent (upsert) — consent shown inline in booking form ────────
@@ -93,6 +94,16 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   }
 
   const { hospitalId, doctorId, slotId, type, scheduledAt, patientNotes } = parsed.data;
+
+  // 0. A way to reach the patient. Without a valid phone number the request cannot go to the hospital team.
+  if (!(await patientHasValidPhone(db, patientId))) {
+    throw new AppError(
+      "BOOK_PHONE_REQUIRED",
+      "No phone number on file",
+      "An appointment cannot be created without a valid phone number. Please add your phone number to continue.",
+      409,
+    );
+  }
 
   // 1. Consent gate
   const consentRecordId = await ensureConsent(patientId, "booking_appointment");
