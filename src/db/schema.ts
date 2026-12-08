@@ -1253,6 +1253,23 @@ export const appointments = sqliteTable(
 );
 
 // P2 TABLE: appointment_slots — available time slots per doctor/hospital
+// Earlier prescriptions and reports a patient chose to share when booking. They go to the CRM lead with the
+// request. No foreign keys on purpose: deleting a document or an appointment elsewhere must never be blocked by this.
+export const appointmentDocuments = sqliteTable(
+  "appointment_documents",
+  {
+    appointmentId: text("appointment_id").notNull(),
+    documentId: text("document_id").notNull(),
+    sharedAt: integer("shared_at", { mode: "timestamp_ms" }).default(sql`(unixepoch() * 1000)`),
+    /** set once the file is on the CRM lead, so a retry never uploads it twice */
+    crmSentAt: integer("crm_sent_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("appointment_documents_appt_idx").on(table.appointmentId),
+    uniqueIndex("appointment_documents_uq").on(table.appointmentId, table.documentId),
+  ],
+);
+
 export const appointmentSlots = sqliteTable(
   "appointment_slots",
   {

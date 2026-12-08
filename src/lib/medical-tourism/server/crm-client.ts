@@ -126,6 +126,16 @@ export function createCrmClient(settings: CrmSettings, fetchImpl: typeof fetch =
         : []);
     },
 
+    /** Attaches a file to an existing lead (the CRM's Docs tab). Never edits or deletes. */
+    async uploadDocument(leadId: string, file: { bytes: Uint8Array; filename: string; mimeType: string; docType: string; notes?: string }): Promise<void> {
+      const form = new FormData();
+      form.append("file", new Blob([file.bytes as BlobPart], { type: file.mimeType }), file.filename);
+      form.append("docType", file.docType);
+      if (file.notes) form.append("notes", file.notes);
+      const response = await authorised(`/v1/leads/${encodeURIComponent(leadId)}/documents`, { method: "POST", body: form });
+      if (!response.ok) throw new CrmError(`CRM did not accept the document (${response.status})`);
+    },
+
     async remarks(leadId: string): Promise<CrmRemark[]> {
       const response = await authorised(`/v1/leads/${encodeURIComponent(leadId)}/remarks`);
       if (!response.ok) throw new CrmError(`CRM remarks could not be read (${response.status})`);

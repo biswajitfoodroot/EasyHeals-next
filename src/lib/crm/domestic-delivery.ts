@@ -19,6 +19,7 @@ import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
 import { decryptPhone } from "@/lib/security/encryption";
+import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
 
 type Db = typeof AppDb;
 
@@ -71,6 +72,9 @@ export type RequestDetails = {
   appointmentType: string | null;
   scheduledAt: Date | null;
   note: string | null;
+  appointmentId: string | null;
+  /** earlier prescriptions or reports the patient chose to share with the request */
+  documents: SharedDocument[];
 };
 
 export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital | null, previousRef: string | null, match: "new" | "requery" | "shared_phone") {
@@ -85,6 +89,7 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
     details.appointmentType ? `Type: ${details.appointmentType.replace(/_/g, " ")}` : null,
     when ? `Requested for: ${when}` : null,
     details.note ? `Patient note: ${details.note.slice(0, 300)}` : null,
+    details.documents.length ? `Shared documents (${details.documents.length}): ${details.documents.slice(0, 5).map(describeDocument).join('; ')}` : null,
   ].filter(Boolean).join(" | ");
 
   return {
@@ -108,11 +113,11 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
 }
 
 /** Creates the lead unless the CRM already holds one for this request. */
-async function sendToCrm(crm: CrmClient, details: RequestDetails): Promise<{ refId: string; crmHospital: CrmHospital | null }> {
+async function sendToCrm(crm: CrmClient, details: RequestDetails): Promise<{ id: string; refId: string; crmHospital: CrmHospital | null }> {
   const matches = await crm.search(splitPhone(details.phone).national);
 
   const own = matches.find((lead) => lead.utmParams.web_ref === details.ref);
-  if (own) return { refId: own.refId, crmHospital: null };
+  if (own) return { id: own.id, refId: own.refId, crmHospital: null };
 
   const sharing = matches.filter((lead) => samePhone(lead, details.phone)).sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
   const samePerson = sharing.find((lead) => plainName(lead.name) === plainName(details.name));
@@ -126,7 +131,7 @@ async function sendToCrm(crm: CrmClient, details: RequestDetails): Promise<{ ref
   let force = sharing.length > 0;
   for (let attempt = 0; attempt < 3; attempt++) {
     const result = await crm.create({ ...buildDomesticLead(details, hospital, previousRef, match), ...(force ? { force: true } : {}) });
-    if (result.ok) return { refId: result.refId, crmHospital: hospital };
+    if (result.ok) return { id: result.id, refId: result.refId, crmHospital: hospital };
     force = true; // the CRM compares numbers without the country code, so another patient can trigger this
   }
   throw new CrmError("CRM kept reporting a duplicate");
@@ -172,6 +177,8 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
   const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, crmHospitalId: hospitals.crmHospitalId }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
   const [doctor] = doctorId ? await db.select({ name: doctors.fullName }).from(doctors).where(eq(doctors.id, doctorId)).limit(1) : [];
 
+  const documents = isLead ? [] : await sharedDocumentsFor(db, id);
+
   return {
     outcome: "send",
     details: {
@@ -188,6 +195,8 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
       appointmentType: type,
       scheduledAt,
       note,
+      appointmentId: isLead ? null : id,
+      documents,
     },
   };
 }
@@ -209,6 +218,61 @@ export async function requeueUnusableForPatient(db: Db, patientId: string, now =
   return rows.length;
 }
 
+// ── Documents the patient chose to share ────────────────────────────────────────
+
+const MIME_BY_TYPE: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const DOC_TYPE_LABEL = (docType: string | null) => (docType ? docType.replace(/_/g, " ") : "document");
+
+/** "prescription: Knee review (12 Nov 2026)" — no file names, nothing personal beyond what the patient titled it. */
+function describeDocument(doc: SharedDocument): string {
+  const when = doc.docDate ? ` (${doc.docDate.toISOString().slice(0, 10)})` : "";
+  return `${DOC_TYPE_LABEL(doc.docType)}${doc.title ? ": " + doc.title.slice(0, 60) : ""}${when}`;
+}
+
+class DocumentUploadError extends Error {}
+
+/** Reads a document's file from storage (private). Replaced in tests. */
+async function defaultReadDocument(url: string): Promise<Uint8Array> {
+  const { blobFetch } = await import("@/lib/storage/blob");
+  return blobFetch(url);
+}
+
+/**
+ * Puts each shared document on the CRM lead, once. A document already sent is skipped, so a retry
+ * never uploads it twice. Throws if any could not be sent, so the request is tried again later.
+ */
+async function attachDocuments(
+  db: Db,
+  crm: CrmClient,
+  leadId: string,
+  appointmentId: string,
+  documents: SharedDocument[],
+  readDocument: (url: string) => Promise<Uint8Array>,
+): Promise<void> {
+  let failed = 0;
+  for (const doc of documents.filter((d) => !d.sent)) {
+    try {
+      const mimeType = MIME_BY_TYPE[doc.fileType.toLowerCase()];
+      if (!mimeType) throw new DocumentUploadError("file type not accepted");
+      const base = (doc.title || DOC_TYPE_LABEL(doc.docType)).replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 60).trim() || "document";
+      await crm.uploadDocument(leadId, {
+        bytes: await readDocument(doc.blobUrl),
+        filename: `${base}.${doc.fileType.toLowerCase()}`,
+        mimeType,
+        docType: /prescription/i.test(doc.docType ?? "") ? "prescription" : "other",
+        notes: `Shared by the patient when booking: ${describeDocument(doc)}`,
+      });
+      await markDocumentSent(db, appointmentId, doc.id);
+    } catch {
+      failed++;
+    }
+  }
+  if (failed) throw new DocumentUploadError(`${failed} document${failed === 1 ? "" : "s"} could not be attached yet`);
+}
+
+/** After this many tries the lead stays and only the attachments are given up on. */
+const MAX_DOCUMENT_RETRIES = 5;
+
 export type CycleResult = { delivered: number; skipped: number; unusable: number; delayed: number; waiting: number };
 
 /**
@@ -218,13 +282,14 @@ export type CycleResult = { delivered: number; skipped: number; unusable: number
 export async function runDomesticCrmCycle(
   db: Db,
   crm: CrmClient,
-  options: { now?: Date; limit?: number; backfillDays?: number; budgetMs?: number; clock?: () => number } = {},
+  options: { now?: Date; limit?: number; backfillDays?: number; budgetMs?: number; clock?: () => number; readDocument?: (url: string) => Promise<Uint8Array> } = {},
 ): Promise<CycleResult> {
   const now = options.now ?? new Date();
   const limit = options.limit ?? 25;
   const backfillDays = options.backfillDays ?? 45;
   const budgetMs = options.budgetMs ?? 40_000;
   const clock = options.clock ?? Date.now;
+  const readDocument = options.readDocument ?? defaultReadDocument;
   const startedAt = clock();
   const cutoff = new Date(now.getTime() - backfillDays * DAY);
   const result: CycleResult = { delivered: 0, skipped: 0, unusable: 0, delayed: 0, waiting: 0 };
@@ -268,6 +333,16 @@ export async function runDomesticCrmCycle(
         await finish("failed"); result.unusable++; continue;
       }
       const lead = await sendToCrm(crm, loaded.details);
+      // the lead exists (and is never created twice); now its attachments
+      if (loaded.details.appointmentId && loaded.details.documents.length) {
+        try {
+          await attachDocuments(db, crm, lead.id, loaded.details.appointmentId, loaded.details.documents, readDocument);
+        } catch (docError) {
+          if (Math.max(...events.map((e) => e.retryCount)) + 1 < MAX_DOCUMENT_RETRIES) throw docError;
+          // enough tries: keep the lead, stop retrying the files
+          console.error(`[crm-intake] ${loaded.details.ref}: documents could not be attached after several tries`);
+        }
+      }
       await finish("processed");
       // remember the match, so this hospital is found directly next time
       if (loaded.details.hospitalId && !loaded.details.crmHospitalId && lead.crmHospital?.id) {

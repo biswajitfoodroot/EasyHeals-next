@@ -24,6 +24,7 @@ import { decryptPhone } from "@/lib/security/encryption";
 import { requirePatientSession } from "@/lib/core/patient-session";
 import { publishEvent } from "@/lib/crm/outbox";
 import { patientHasValidPhone } from "@/lib/patient-phone";
+import { MAX_SHARED_DOCUMENTS, shareDocumentsWithAppointment } from "@/lib/appointment-documents";
 import { getNotificationProvider } from "@/lib/notifications";
 
 // ── Auto-grant consent (upsert) — consent shown inline in booking form ────────
@@ -69,6 +70,8 @@ const bookSchema = z.object({
   type: z.enum(["in_person", "audio_consultation", "video_consultation"]).default("in_person"),
   scheduledAt: z.string().datetime().optional(), // ISO-8601; required if no slotId
   patientNotes: z.string().max(1000).optional(),
+  /** earlier prescriptions or reports from the patient's own account, shared with the request */
+  sharedDocumentIds: z.array(z.string().uuid()).max(MAX_SHARED_DOCUMENTS).optional(),
   consentGranted: z.literal(true),
 });
 
@@ -93,7 +96,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     throw new AppError("SYS_UNHANDLED", `Validation: ${issues}`, `Invalid booking data: ${issues}`, 400);
   }
 
-  const { hospitalId, doctorId, slotId, type, scheduledAt, patientNotes } = parsed.data;
+  const { hospitalId, doctorId, slotId, type, scheduledAt, patientNotes, sharedDocumentIds } = parsed.data;
 
   // 0. A way to reach the patient. Without a valid phone number the request cannot go to the hospital team.
   if (!(await patientHasValidPhone(db, patientId))) {
@@ -173,6 +176,11 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
       .update(appointmentSlots)
       .set({ isBooked: true, appointmentId: newAppt.id })
       .where(eq(appointmentSlots.id, slotId));
+  }
+
+  // 6b. Record the earlier prescriptions or reports the patient chose to share (only their own documents)
+  if (sharedDocumentIds?.length) {
+    await shareDocumentsWithAppointment(db, newAppt.id, patientId, sharedDocumentIds).catch(() => 0);
   }
 
   // 7. Publish outbox event → CRM picks up and assigns to advisor

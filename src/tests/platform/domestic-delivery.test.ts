@@ -10,7 +10,7 @@ vi.hoisted(() => {
   process.env.PHONE_SALT = "test-salt";
 });
 
-import { appointments, doctors, hospitals, leads, outboxEvents, patients } from "@/db/schema";
+import { appointmentDocuments, appointments, doctors, healthDocuments, hospitals, leads, outboxEvents, patients } from "@/db/schema";
 import { runDomesticCrmCycle } from "@/lib/crm/domestic-delivery";
 import { CrmError, type CrmClient, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
 import { encryptPhone } from "@/lib/security/encryption";
@@ -20,22 +20,34 @@ let db: any;
 const NOW = new Date("2026-12-07T10:00:00Z");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).getTime();
 
-function fakeCrm(existing: Partial<CrmLead>[] = [], failWith?: Error) {
+function fakeCrm(existing: Partial<CrmLead>[] = [], failWith?: Error, failUploads = 0) {
   const created: Record<string, unknown>[] = [];
+  const uploads: { leadId: string; filename: string; docType: string; mimeType: string }[] = [];
+  let uploadFailures = failUploads;
   const crm = {
     search: async () => { if (failWith) throw failWith; return existing as CrmLead[]; },
-    create: async (lead: Record<string, unknown>) => { created.push(lead); return { ok: true as const, id: `crm-${created.length}`, refId: `EH-10${created.length}` }; },
+    create: async (lead: Record<string, unknown>) => {
+      created.push(lead);
+      const id = `crm-${created.length}`;
+      // like the real CRM, the lead can now be found again by its website reference
+      existing.push({ id, refId: `EH-10${created.length}`, name: String(lead.name), phone: String(lead.phone), countryCode: String(lead.countryCode), createdAt: "2026-12-08", utmParams: lead.utmParams as Record<string, unknown> });
+      return { ok: true as const, id, refId: `EH-10${created.length}` };
+    },
+    uploadDocument: async (leadId: string, file: { filename: string; docType: string; mimeType: string }) => {
+      if (uploadFailures > 0) { uploadFailures--; throw new CrmError("CRM did not accept the document (500)"); }
+      uploads.push({ leadId, filename: file.filename, docType: file.docType, mimeType: file.mimeType });
+    },
     hospitals: async () => [{ id: "crm-h1", name: "City Care Hospital", city: "Pune" }],
     remarks: async () => [],
     userId: () => "u",
   } as unknown as CrmClient;
-  return { crm, created };
+  return { crm, created, uploads };
 }
 
 beforeEach(async () => {
   const client = createClient({ url: ":memory:" });
   db = drizzle(client);
-  for (const table of [outboxEvents, appointments, patients, doctors, hospitals, leads]) {
+  for (const table of [outboxEvents, appointments, patients, doctors, hospitals, leads, healthDocuments, appointmentDocuments]) {
     const columns = Object.values(getTableColumns(table)).map((c) => `"${c.name}"`);
     await client.execute(`CREATE TABLE ${getTableName(table)} (${columns.join(", ")})`);
   }
@@ -120,6 +132,87 @@ describe("sending requests to the CRM", () => {
     const { crm, created } = fakeCrm();
     await runDomesticCrmCycle(db, crm, { now: NOW });
     expect(String(created[0].notes)).toMatch(/^Website callback request CB-lead-eee/);
+  });
+});
+
+describe("earlier prescriptions and reports the patient shares", () => {
+  const share = async (appointmentId: string, documents: { id: string; type?: string; title?: string; fileType?: string }[]) => {
+    for (const doc of documents) {
+      await db.run(sql`INSERT INTO health_documents (id, patient_id, blob_url, file_type, doc_type, title, ai_status) VALUES (${doc.id}, 'p1', ${"blob://" + doc.id}, ${doc.fileType ?? "pdf"}, ${doc.type ?? "prescription"}, ${doc.title ?? "Knee review"}, 'done')`);
+      await db.run(sql`INSERT INTO appointment_documents (appointment_id, document_id) VALUES (${appointmentId}, ${doc.id})`);
+    }
+  };
+  const read = async (url: string) => new TextEncoder().encode(url);
+  const sentAt = async (id: string) => (await db.select().from(appointmentDocuments).where(sql`document_id = ${id}`))[0].crmSentAt;
+
+  it("attaches each file to the CRM lead, once, and names them in the lead's remark", async () => {
+    await appointment("apt-doc1");
+    await share("apt-doc1", [{ id: "d1" }, { id: "d2", type: "lab_report", title: "Blood tests", fileType: "jpg" }]);
+    await event("e1", "appointment.created", { appointmentId: "apt-doc1", patientId: "p1" });
+    const { crm, created, uploads } = fakeCrm();
+    const result = await runDomesticCrmCycle(db, crm, { now: NOW, readDocument: read });
+    expect(result.delivered).toBe(1);
+    expect(created).toHaveLength(1);
+    expect(String(created[0].notes)).toContain("Shared documents (2)");
+    expect(uploads).toHaveLength(2);
+    expect(uploads.every((u) => u.leadId === "crm-1")).toBe(true);
+    expect(uploads.find((u) => u.filename === "Knee review.pdf")).toMatchObject({ docType: "prescription", mimeType: "application/pdf" });
+    expect(uploads.find((u) => u.filename === "Blood tests.jpg")).toMatchObject({ docType: "other", mimeType: "image/jpeg" });
+    expect(await sentAt("d1")).not.toBeNull();
+    expect((await statusOf("e1")).status).toBe("processed");
+  });
+
+  it("a request with no shared documents is delivered exactly as before", async () => {
+    await appointment("apt-doc2");
+    await event("e1", "appointment.created", { appointmentId: "apt-doc2", patientId: "p1" });
+    const { crm, created, uploads } = fakeCrm();
+    await runDomesticCrmCycle(db, crm, { now: NOW, readDocument: read });
+    expect(created).toHaveLength(1);
+    expect(uploads).toHaveLength(0);
+    expect(String(created[0].notes)).not.toContain("Shared documents");
+  });
+
+  it("when the CRM refuses a file, the lead is kept, the request is tried again, and nothing is duplicated", async () => {
+    await appointment("apt-doc3");
+    await share("apt-doc3", [{ id: "d1" }, { id: "d2", title: "Scan" }]);
+    await event("e1", "appointment.created", { appointmentId: "apt-doc3", patientId: "p1" });
+    const shared: Partial<CrmLead>[] = [];
+    const flaky = fakeCrm(shared, undefined, 1); // the first upload fails once
+    const first = await runDomesticCrmCycle(db, flaky.crm, { now: NOW, readDocument: read });
+    expect(first.delayed).toBe(1);
+    expect((await statusOf("e1")).status).toBe("pending");
+    expect(flaky.created).toHaveLength(1);
+
+    const later = await runDomesticCrmCycle(db, flaky.crm, { now: new Date(NOW.getTime() + 6 * 60_000), readDocument: read });
+    expect(later.delivered).toBe(1);
+    expect(flaky.created).toHaveLength(1); // the lead was found, not created again
+    expect(flaky.uploads.map((u) => u.filename).sort()).toEqual(["Knee review.pdf", "Scan.pdf"]); // each file once
+    expect((await statusOf("e1")).status).toBe("processed");
+  });
+
+  it("gives up on the files, never the lead, after several tries", async () => {
+    await appointment("apt-doc4");
+    await share("apt-doc4", [{ id: "d1" }]);
+    await event("e1", "appointment.created", { appointmentId: "apt-doc4", patientId: "p1" });
+    const stubborn = fakeCrm([], undefined, 99);
+    let clock = NOW.getTime();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      clock += 61 * 60_000;
+      await runDomesticCrmCycle(db, stubborn.crm, { now: new Date(clock), readDocument: read });
+    }
+    expect(stubborn.created).toHaveLength(1);
+    expect(stubborn.uploads).toHaveLength(0);
+    expect((await statusOf("e1")).status).toBe("processed");
+  });
+
+  it("a file type the CRM does not take counts as a failure, not a crash", async () => {
+    await appointment("apt-doc5");
+    await share("apt-doc5", [{ id: "d1", fileType: "heic" }]);
+    await event("e1", "appointment.created", { appointmentId: "apt-doc5", patientId: "p1" });
+    const { crm, uploads } = fakeCrm();
+    const result = await runDomesticCrmCycle(db, crm, { now: NOW, readDocument: read });
+    expect(uploads).toHaveLength(0);
+    expect(result.delayed).toBe(1);
   });
 });
 

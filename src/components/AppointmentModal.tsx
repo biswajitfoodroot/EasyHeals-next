@@ -16,6 +16,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import PhoneRequiredPanel from "@/components/PhoneRequiredPanel";
+import SharedDocumentsPicker from "@/components/SharedDocumentsPicker";
 import { useTranslations } from "@/i18n/LocaleContext";
 
 export type BookingHospital = { id: string; name: string; city?: string | null };
@@ -59,6 +60,8 @@ export default function AppointmentModal({
   // does the signed-in patient have a phone number? A booking cannot go ahead without one.
   const [hasPhone, setHasPhone] = useState<boolean | null>(null);
   const [phoneSaved, setPhoneSaved] = useState(false);
+  // earlier prescriptions or reports the patient chose to share with the request
+  const [sharedDocumentIds, setSharedDocumentIds] = useState<string[]>([]);
 
   // ── Selected hospital (resolved from prop or step-0 pick) ─────────────────
   const [selHospitalId,   setSelHospitalId]   = useState(hospitalId ?? "");
@@ -97,6 +100,7 @@ export default function AppointmentModal({
     setConsent(false);
 
     setPhoneSaved(false);
+    setSharedDocumentIds([]);
     fetch("/api/v1/patients/me", { credentials: "include" })
       .then(async (r) => {
         setIsAuthenticated(r.ok);
@@ -133,6 +137,7 @@ export default function AppointmentModal({
           type: consultType,
           scheduledAt,
           patientNotes: notes || undefined,
+          sharedDocumentIds: sharedDocumentIds.length ? sharedDocumentIds : undefined,
           consentGranted: true,
         }),
       });
@@ -346,6 +351,8 @@ export default function AppointmentModal({
                     />
                   </div>
 
+                  <SharedDocumentsPicker selected={sharedDocumentIds} onChange={setSharedDocumentIds} />
+
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -354,7 +361,7 @@ export default function AppointmentModal({
                       className="mt-0.5 accent-emerald-600"
                     />
                     <span className="text-xs text-slate-600">
-                      I consent to EasyHeals sharing my appointment details with the selected hospital/doctor for my care.
+                      I consent to EasyHeals sharing my appointment details with the selected hospital/doctor for my care.{sharedDocumentIds.length > 0 && <> {t("bookingDocs.consentDocs")}</>}
                     </span>
                   </label>
 
