@@ -27,7 +27,7 @@
  */
 
 import { createHash } from "crypto";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 import { db } from "@/db/client";
@@ -42,6 +42,16 @@ export const runtime = "nodejs";
 const POLL_INTERVAL_MS = 5_000;   // send update every 5 seconds
 const HEARTBEAT_INTERVAL_MS = 15_000; // keep-alive ping every 15 seconds
 const MAX_STREAM_DURATION_MS = 5 * 60 * 1000; // auto-close after 5 minutes
+
+// Appointments still awaiting consultation — these make up the live queue.
+const ACTIVE_QUEUE_STATUSES = ["confirmed", "in_progress"] as const;
+
+/** Midnight local time today — queue state is always scoped to the current day. */
+function startOfToday(): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
 
 interface QueueState {
   token: number;
@@ -77,8 +87,13 @@ async function fetchQueueState(hospitalId: string): Promise<QueueState> {
         const [{ value: queueLength }] = await db
           .select({ value: count() })
           .from(appointments)
-          .where(eq(appointments.hospitalId, hospitalId));
-        // Filter to in_progress count for the current active token
+          .where(
+            and(
+              eq(appointments.hospitalId, hospitalId),
+              inArray(appointments.status, ACTIVE_QUEUE_STATUSES),
+              gte(appointments.scheduledAt, startOfToday()),
+            ),
+          );
         return {
           token: cached.token,
           queueLength: Math.max(0, queueLength),
@@ -92,17 +107,37 @@ async function fetchQueueState(hospitalId: string): Promise<QueueState> {
 
   // Fallback: derive "current token" from count of completed appointments today
   // and "queue length" from in_progress + confirmed count
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = startOfToday();
 
-  const [{ value: completedToday }] = await db
-    .select({ value: count() })
-    .from(appointments)
-    .where(eq(appointments.hospitalId, hospitalId));
+  const [completedRow, waitingRow] = await Promise.all([
+    db
+      .select({ value: count() })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.hospitalId, hospitalId),
+          eq(appointments.status, "completed"),
+          gte(appointments.scheduledAt, todayStart),
+        ),
+      ),
+    db
+      .select({ value: count() })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.hospitalId, hospitalId),
+          inArray(appointments.status, ACTIVE_QUEUE_STATUSES),
+          gte(appointments.scheduledAt, todayStart),
+        ),
+      ),
+  ]);
+
+  const completedToday = completedRow[0]?.value ?? 0;
+  const waitingToday = waitingRow[0]?.value ?? 0;
 
   return {
     token: Math.max(1, completedToday),
-    queueLength: completedToday,
+    queueLength: waitingToday,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -6,7 +6,7 @@
  * PHI: Patient phone/identity NOT returned — only aggregate counts
  */
 
-import { count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -38,23 +38,42 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
     .limit(limit)
     .offset(offset);
 
-  // For each patient, get counts
-  const enriched = await Promise.all(
-    patientRows.map(async (p) => {
-      const [docCount, eventCount, apptCount] = await Promise.all([
-        db.select({ n: count() }).from(healthDocuments).where(eq(healthDocuments.patientId, p.id)),
-        db.select({ n: count() }).from(healthMemoryEvents).where(eq(healthMemoryEvents.patientId, p.id)),
-        db.select({ n: count() }).from(appointments).where(eq(appointments.patientId, p.id)),
-      ]);
-      return {
-        id: p.id,
-        createdAt: p.createdAt,
-        documentCount: docCount[0]?.n ?? 0,
-        eventCount: eventCount[0]?.n ?? 0,
-        appointmentCount: apptCount[0]?.n ?? 0,
-      };
-    })
-  );
+  const patientIds = patientRows.map((p) => p.id);
+
+  // Counts for the whole page in one grouped query per table (avoids a 3N+1 fan-out).
+  const [docCounts, eventCounts, apptCounts] = patientIds.length
+    ? await Promise.all([
+        db
+          .select({ patientId: healthDocuments.patientId, n: count() })
+          .from(healthDocuments)
+          .where(inArray(healthDocuments.patientId, patientIds))
+          .groupBy(healthDocuments.patientId),
+        db
+          .select({ patientId: healthMemoryEvents.patientId, n: count() })
+          .from(healthMemoryEvents)
+          .where(inArray(healthMemoryEvents.patientId, patientIds))
+          .groupBy(healthMemoryEvents.patientId),
+        db
+          .select({ patientId: appointments.patientId, n: count() })
+          .from(appointments)
+          .where(inArray(appointments.patientId, patientIds))
+          .groupBy(appointments.patientId),
+      ])
+    : [[], [], []];
+
+  const countsBy = (rows: { patientId: string; n: number }[]) =>
+    new Map(rows.map((r) => [r.patientId, r.n]));
+  const docsByPatient = countsBy(docCounts);
+  const eventsByPatient = countsBy(eventCounts);
+  const apptsByPatient = countsBy(apptCounts);
+
+  const enriched = patientRows.map((p) => ({
+    id: p.id,
+    createdAt: p.createdAt,
+    documentCount: docsByPatient.get(p.id) ?? 0,
+    eventCount: eventsByPatient.get(p.id) ?? 0,
+    appointmentCount: apptsByPatient.get(p.id) ?? 0,
+  }));
 
   return NextResponse.json({ data: enriched, meta: { limit, offset, count: enriched.length } });
 });
