@@ -12,6 +12,7 @@ import { ResearchFieldSelector, defaultSelectedFields } from "@/components/admin
 import { ResearchWorkspace } from "@/app/admin/research/ResearchWorkspace";
 import { ScraperWorkspace } from "@/app/admin/ingestion/ScraperWorkspace";
 import { NetworkSwitch } from "@/components/admin/NetworkSwitch";
+import { HospitalDeleteDialog } from "@/components/admin/HospitalDeleteDialog";
 import { MtListingToggle, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
 
 // ── 40-Specialty Master List ─────────────────────────────────────────────────
@@ -359,6 +360,7 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
   const [editHospitalDraft, setEditHospitalDraft] = useState<Record<string, string | boolean>>({});
   const [hospitalMgmtBusy, setHospitalMgmtBusy] = useState(false);
   const [hospitalMgmtMsg, setHospitalMgmtMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [deleteHospitalTarget, setDeleteHospitalTarget] = useState<Hospital | null>(null);
   const [selectedHospitalIds, setSelectedHospitalIds] = useState<string[]>([]);
   // Medical tourism listing: only roles allowed to change what patients see
   const canListForMt = ["owner", "admin", "admin_manager"].includes(me.role);
@@ -723,45 +725,14 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
     setTimeout(() => setHospitalMgmtMsg(null), 3000);
   }
 
-  async function onDeleteHospital(h: Hospital) {
-    if (!globalThis.confirm(`Permanently delete "${h.name}"? This cannot be undone.`)) return;
-    setHospitalMgmtBusy(true);
-    let res = await fetch(`/api/hospitals/${h.id}`, { method: "DELETE" });
-    let body = (await res.json().catch(() => ({}))) as {
-      error?: string;
-      needsConfirmation?: boolean;
-      preview?: { unlinkedDoctors: number; alsoDeleted: { label: string; count: number }[] };
-    };
+  // Delete opens a popup that shows everything linked to the hospital and lets the admin unlink,
+  // move or delete each kind together with it (see HospitalDeleteDialog)
+  function onDeleteHospital(h: Hospital) {
+    setDeleteHospitalTarget(h);
+  }
 
-    // The hospital is linked to other records: say exactly what will happen and ask before going on
-    if (res.status === 409 && body.needsConfirmation && body.preview) {
-      const lines = [
-        body.preview.unlinkedDoctors > 0 ? `• ${body.preview.unlinkedDoctors} doctor${body.preview.unlinkedDoctors === 1 ? "" : "s"} will be unlinked from this hospital (the doctors themselves stay)` : null,
-        ...body.preview.alsoDeleted.map((i) => `• ${i.count} ${i.label} will be deleted with it`),
-      ].filter(Boolean).join("\n");
-      if (!globalThis.confirm(`"${h.name}" is linked to other records:\n\n${lines}\n\nDelete it anyway?`)) {
-        setHospitalMgmtBusy(false);
-        return;
-      }
-      res = await fetch(`/api/hospitals/${h.id}?confirm=1`, { method: "DELETE" });
-      body = (await res.json().catch(() => ({}))) as typeof body;
-    }
-
-    // Records that must be kept: the hospital cannot be deleted, so offer to hide it instead
-    if (res.status === 409 && !body.needsConfirmation && body.error) {
-      setHospitalMgmtBusy(false);
-      if (h.isActive && globalThis.confirm(`${body.error}\n\nMark it inactive now?`)) {
-        await onToggleHospitalActive(h, true);
-      } else {
-        setHospitalMgmtMsg({ type: "error", text: body.error });
-      }
-      return;
-    }
-    setHospitalMgmtBusy(false);
-    if (!res.ok) {
-      setHospitalMgmtMsg({ type: "error", text: body.error ?? "Failed to delete hospital" });
-      return;
-    }
+  function onHospitalDeleted(h: Hospital) {
+    setDeleteHospitalTarget(null);
     setHospitalList((prev) => prev.filter((item) => item.id !== h.id));
     // May step back one row too far for a merged-in network hospital; appendNewHospitals drops repeats
     setHospitalOffset((prev) => Math.max(0, prev - 1));
@@ -2019,6 +1990,14 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
               </button>
             )}
           </div>
+
+          {deleteHospitalTarget && (
+            <HospitalDeleteDialog
+              hospital={deleteHospitalTarget}
+              onClose={() => setDeleteHospitalTarget(null)}
+              onDeleted={() => onHospitalDeleted(deleteHospitalTarget)}
+            />
+          )}
 
           {hospitalMgmtMsg && (
             <div className="px-6 pt-4">

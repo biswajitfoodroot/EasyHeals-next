@@ -8,7 +8,7 @@ import { doctorHospitalAffiliations, doctors, hospitalListingPackages, hospitals
 import { requireAuth } from "@/lib/auth";
 import { phiSafeChanges, writeAuditLog } from "@/lib/audit";
 import { buildDirectionsUrl, buildEmbedMapUrl, formatHospitalLocation, parseJsonRecord, parseStringArray } from "@/lib/profiles";
-import { deleteHospital, previewHospitalDelete } from "@/lib/hospital-delete";
+import { deleteHospital } from "@/lib/hospital-delete";
 import { ensureRole } from "@/lib/rbac";
 import { slugify } from "@/lib/strings";
 
@@ -218,6 +218,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   return NextResponse.json({ data: updated });
 }
 
+const deleteSchema = z.object({
+  /** keyed by "table.column", as listed by the delete preview */
+  choices: z.record(z.string(), z.enum(["unlink", "move", "delete"])).default({}),
+  moveTo: z.string().min(1).max(64).nullish(),
+});
+
 export async function DELETE(req: NextRequest, { params }: Params) {
   const auth = await requireAuth(req);
   if (auth instanceof NextResponse) return auth;
@@ -238,27 +244,12 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Hospital not found" }, { status: 404 });
   }
 
-  // Find everything linked to this hospital. Anything that must be kept blocks the delete with a clear
-  // reason; anything that would go with it, or be unlinked, must be confirmed first.
-  const preview = await previewHospitalDelete(db, id);
-  const describe = (items: { label: string; count: number }[]) => items.map((i) => `${i.count} ${i.label}`).join(", ");
-  if (preview.blockers.length > 0) {
-    return NextResponse.json({
-      error: `"${existing.name}" cannot be deleted: it is still linked to ${describe(preview.blockers)}. Mark it inactive instead.`,
-      blockers: preview.blockers,
-    }, { status: 409 });
-  }
-  const linked = preview.unlinkedDoctors > 0 || preview.alsoDeleted.length > 0;
-  if (linked && req.nextUrl.searchParams.get("confirm") !== "1") {
-    return NextResponse.json({
-      needsConfirmation: true,
-      error: "This hospital is linked to other records. Confirm to continue.",
-      preview,
-    }, { status: 409 });
-  }
+  // What to do with everything linked to this hospital, chosen in the delete popup
+  const body = deleteSchema.safeParse(await req.json().catch(() => ({})));
+  if (!body.success) return NextResponse.json({ error: "Invalid delete request" }, { status: 400 });
 
-  // Hard delete: links are cleared first, and the whole delete is undone if the database refuses it
-  const result = await deleteHospital(db, id);
+  // The whole delete is done together: all of it, or none of it
+  const result = await deleteHospital(db, id, body.data.choices, body.data.moveTo ?? null);
   if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 409 });
 
   await writeAuditLog({
