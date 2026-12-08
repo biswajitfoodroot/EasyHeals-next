@@ -14,8 +14,8 @@
   --secondary-light: #fff2ee;
   --accent: #7B1FA2;
   --accent-light: #f5eaff;
-  --font-sans: var(--font-dmsans), var(--font-noto), var(--font-noto-bn), var(--font-noto-ta), var(--font-noto-ml), var(--font-noto-kn), var(--font-noto-te), var(--font-noto-ar), var(--font-noto-si), sans-serif;
-  --font-display: var(--font-bricolage), var(--font-noto), var(--font-noto-bn), var(--font-noto-ta), var(--font-noto-ml), var(--font-noto-kn), var(--font-noto-te), var(--font-noto-ar), var(--font-noto-si), sans-serif;
+  --font-sans: var(--font-dmsans), var(--font-noto-latin), var(--font-noto-deva), var(--font-noto-bn), var(--font-noto-ta), var(--font-noto-ml), var(--font-noto-kn), var(--font-noto-te), var(--font-noto-ar), var(--font-noto-si), sans-serif;
+  --font-display: var(--font-bricolage), var(--font-noto-latin), var(--font-noto-deva), var(--font-noto-bn), var(--font-noto-ta), var(--font-noto-ml), var(--font-noto-kn), var(--font-noto-te), var(--font-noto-ar), var(--font-noto-si), sans-serif;
 }
 
 * {

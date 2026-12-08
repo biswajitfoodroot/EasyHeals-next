@@ -23,8 +23,8 @@
   --line: #d0e4d8;
   --light: #f5f9f6;
   --surface: #fff;
-  --display: "MT Bricolage", "MT DM Sans", var(--font-noto-ar), var(--font-noto-bn), var(--font-noto), system-ui, sans-serif;
-  --body: "MT DM Sans", var(--font-noto-ar), var(--font-noto-bn), var(--font-noto), system-ui, sans-serif;
+  --display: "MT Bricolage", "MT DM Sans", var(--font-noto-ar), var(--font-noto-bn), var(--font-noto-latin), var(--font-noto-deva), system-ui, sans-serif;
+  --body: "MT DM Sans", var(--font-noto-ar), var(--font-noto-bn), var(--font-noto-latin), var(--font-noto-deva), system-ui, sans-serif;
   --shadow: 0 12px 32px #143c2620;
 }
 .mt-root, .mt-root * { box-sizing: border-box; }
