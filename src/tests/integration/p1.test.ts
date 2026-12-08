@@ -58,8 +58,18 @@ async function makeTestDb() {
       legal_basis        TEXT NOT NULL DEFAULT 'dpdp_consent',
       phone_encrypted    TEXT,
       preferred_lang     TEXT DEFAULT 'en',
+      date_of_birth      INTEGER,
+      gender             TEXT,
+      blood_group        TEXT,
       abha_id            TEXT,
       preferred_pharmacy_id TEXT,
+      google_id          TEXT,
+      google_email       TEXT,
+      google_name        TEXT,
+      google_avatar      TEXT,
+      trial_started_at   INTEGER,
+      subscription_tier  TEXT DEFAULT 'free',
+      subscription_expires_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch() * 1000),
       deleted_at INTEGER
     )

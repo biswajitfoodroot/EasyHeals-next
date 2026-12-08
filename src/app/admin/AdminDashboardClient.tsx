@@ -13,6 +13,7 @@ import { ResearchWorkspace } from "@/app/admin/research/ResearchWorkspace";
 import { ScraperWorkspace } from "@/app/admin/ingestion/ScraperWorkspace";
 import { NetworkSwitch } from "@/components/admin/NetworkSwitch";
 import { HospitalDeleteDialog } from "@/components/admin/HospitalDeleteDialog";
+import { ProfileForm } from "@/components/medical-tourism/admin/Hospitals";
 import { MtListingToggle, useMtListings } from "@/components/medical-tourism/admin/HospitalListing";
 
 // ── 40-Specialty Master List ─────────────────────────────────────────────────
@@ -2254,6 +2255,24 @@ export default function AdminDashboardClient({ me, hospitals: initialHospitals, 
                               </button>
                             </div>
                           </div>
+
+                          {/* One form for the whole hospital: its international-patient details are edited here too */}
+                          {canListForMt && mt.listings && (
+                            <details className="mt-5 rounded-xl border border-slate-200 bg-white" open={Boolean(mt.listings.get(h.id)?.ready)}>
+                              <summary className="cursor-pointer select-none px-4 py-3 min-h-[44px] flex items-center gap-2 text-sm font-semibold text-slate-800">
+                                🌏 International patients
+                                <span className="text-xs font-normal text-slate-500">
+                                  {mt.listings.get(h.id)?.ready ? "shown on Medical Tourism" : "not shown on Medical Tourism"}
+                                </span>
+                              </summary>
+                              <div className="px-4 pb-4">
+                                <ProfileForm
+                                  hospital={{ id: h.id, name: h.name, city: h.city, isActive: h.isActive, profile: mt.listings.get(h.id) ?? null }}
+                                  onSaved={mt.reload}
+                                />
+                              </div>
+                            </details>
+                          )}
                         </td>
                       </tr>
                     )}
