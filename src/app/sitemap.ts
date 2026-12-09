@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { db } from "@/db/client";
+import { loadLandingIndex } from "@/lib/landing";
 import { listAllSlugs } from "@/lib/profile-data";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -58,5 +60,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...hospitalRoutes, ...doctorRoutes, ...treatmentRoutes];
+  // speciality and city pages exist only where there are enough providers; a failure never breaks the sitemap
+  let landingRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const index = await loadLandingIndex(db);
+    const specialities = new Set<string>();
+    const cities = new Set<string>();
+    const pages: MetadataRoute.Sitemap = [];
+    for (const page of index.pages.values()) {
+      specialities.add(page.specialitySlug);
+      cities.add(page.citySlug);
+      pages.push({ url: `${base}/specialities/${page.specialitySlug}/${page.citySlug}`, changeFrequency: "weekly", priority: 0.7 });
+    }
+    landingRoutes = [
+      { url: `${base}/specialities`, changeFrequency: "weekly", priority: 0.7 },
+      { url: `${base}/cities`, changeFrequency: "weekly", priority: 0.7 },
+      ...[...specialities].map((slug) => ({ url: `${base}/specialities/${slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+      ...[...cities].map((slug) => ({ url: `${base}/cities/${slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+      ...pages,
+    ];
+  } catch {
+    landingRoutes = [];
+  }
+
+  return [...staticRoutes, ...hospitalRoutes, ...doctorRoutes, ...treatmentRoutes, ...landingRoutes];
 }

@@ -9,6 +9,7 @@ import { doctors, hospitals, leads, searchLogs, type SymptomKnowledgeData, type 
 import { env } from "@/lib/env";
 import { applyNetworkContactToResults, markNetworkResults, networkFirst } from "@/lib/network-contact";
 import { describeResultForPrompt, scrubContacts } from "@/lib/ai/provider-text";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { extractSearchIntent, heuristicIntent } from "@/lib/gemini";
 import { lookupBestMatch, buildGuidanceBlock, lookupFewShots, type KnowledgeMatch } from "@/lib/chatbot-knowledge";
 
@@ -815,6 +816,10 @@ function doctorRows_filterByIntent<T extends { city: string | null; name: string
 
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
+
+  // search runs the AI model, so one caller may not flood it (a chat uses a few requests a minute)
+  const limited = await rateLimitResponse(req, "search", 30, 60);
+  if (limited) return limited;
 
   try {
     const payload = await req.json();
