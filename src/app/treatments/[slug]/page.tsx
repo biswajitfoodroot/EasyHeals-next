@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { TreatmentProfileClient } from "@/components/profiles/TreatmentProfileClient";
 import { getTreatmentProfileBySlug } from "@/lib/profile-data";
-import { absoluteUrl, buildBreadcrumbJsonLd, buildMetadata, buildTreatmentJsonLd } from "@/lib/seo";
+import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildMetadata, buildTreatmentJsonLd } from "@/lib/seo";
 import { getTreatmentData, getSpecialtyData } from "@/lib/treatment-content";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -70,7 +70,7 @@ export default async function TreatmentDetailPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <TreatmentProfileClient data={profile} />
     </>

@@ -32,5 +32,5 @@ export function articleJsonLd(page: MtPageContent, urls: { page: string; hub: st
   ];
 }
 
-/** Safe to place inside a script tag: "<" cannot close it early. */
-export const serializeJsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+/** Safe to place inside a script tag; shared with the rest of the site. */
+export { serializeJsonLd } from "@/lib/seo";

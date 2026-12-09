@@ -1007,6 +1007,23 @@ a.contactValue:hover {
   text-decoration: underline;
 }
 
+/* "Show phone number" buttons (RevealPhone) look like the links they turn into */
+button.contactValue {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  font-family: inherit;
+  text-align: start;
+  color: #1B8A4A;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+button.heroFact {
+  cursor: pointer;
+}
+
 /* Overview Sidebar */
 .overviewSidebar {
   display: flex;

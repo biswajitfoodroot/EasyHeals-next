@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { DirectorySearchList } from "@/components/profiles/DirectorySearchList";
 import { listHospitalsDirectory, listHospitalsFilterMeta, NETWORK_DIRECTORY_LIMIT } from "@/lib/profile-data";
-import { buildMetadata, buildItemListJsonLd, absoluteUrl } from "@/lib/seo";
+import { serializeJsonLd, buildMetadata, buildItemListJsonLd, absoluteUrl } from "@/lib/seo";
 import { normalizeCityName } from "@/lib/strings";
 
 export const revalidate = 3600;
@@ -36,7 +36,7 @@ export default async function HospitalsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <DirectorySearchList
         kind="hospital"

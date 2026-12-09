@@ -166,6 +166,7 @@ export type Dict = {
   common: {
     bookAppointment: string;
     callNow: string;
+    showPhone: string;
     getDirections: string;
     viewProfile: string;
     verified: string;
@@ -546,6 +547,7 @@ const en: Dict = {
   common: {
     bookAppointment: "Book Appointment",
     callNow: "Call Now",
+    showPhone: "Show phone number",
     getDirections: "Get Directions",
     viewProfile: "View Profile",
     verified: "Verified",
@@ -1029,6 +1031,7 @@ const hi: Dict = {
   common: {
     bookAppointment: "अपॉइंटमेंट बुक करें",
     callNow: "अभी कॉल करें",
+    showPhone: "फ़ोन नंबर देखें",
     getDirections: "दिशा प्राप्त करें",
     viewProfile: "प्रोफ़ाइल देखें",
     verified: "सत्यापित",
@@ -1506,6 +1509,7 @@ const mr: Dict = {
   common: {
     bookAppointment: "अपॉइंटमेंट बुक करा",
     callNow: "आता कॉल करा",
+    showPhone: "फोन नंबर पहा",
     getDirections: "दिशा मिळवा",
     viewProfile: "प्रोफाइल पहा",
     verified: "सत्यापित",
@@ -1978,6 +1982,7 @@ const ta: Dict = {
   common: {
     bookAppointment: "சந்திப்பு பதிவு செய்க",
     callNow: "இப்போது அழை",
+    showPhone: "தொலைபேசி எண்ணைக் காட்டவும்",
     getDirections: "வழிகாட்டல் பெறு",
     viewProfile: "சுயவிவரம் பார்க்க",
     verified: "சரிபார்க்கப்பட்டது",
@@ -2451,6 +2456,7 @@ const bn: Dict = {
   common: {
     bookAppointment: "অ্যাপয়েন্টমেন্ট বুক করুন",
     callNow: "এখনই কল করুন",
+    showPhone: "ফোন নম্বর দেখুন",
     getDirections: "দিকনির্দেশনা পান",
     viewProfile: "প্রোফাইল দেখুন",
     verified: "যাচাইকৃত",
@@ -2923,6 +2929,7 @@ const ml: Dict = {
   common: {
     bookAppointment: "അപ്പോയ്ന്റ്മെന്റ് ബുക്ക് ചെയ്യുക",
     callNow: "ഇപ്പോൾ വിളിക്കൂ",
+    showPhone: "ഫോൺ നമ്പർ കാണിക്കുക",
     getDirections: "ദിശ ലഭിക്കൂ",
     viewProfile: "പ്രൊഫൈൽ കാണൂ",
     verified: "സ്ഥിരീകരിച്ചു",
@@ -3395,6 +3402,7 @@ const kn: Dict = {
   common: {
     bookAppointment: "ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ",
     callNow: "ಈಗ ಕರೆ ಮಾಡಿ",
+    showPhone: "ಫೋನ್ ಸಂಖ್ಯೆ ತೋರಿಸಿ",
     getDirections: "ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ",
     viewProfile: "ಪ್ರೊಫೈಲ್ ನೋಡಿ",
     verified: "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
@@ -3867,6 +3875,7 @@ const te: Dict = {
   common: {
     bookAppointment: "అపాయింట్‌మెంట్ బుక్ చేయండి",
     callNow: "ఇప్పుడు కాల్ చేయండి",
+    showPhone: "ఫోన్ నంబర్ చూపించండి",
     getDirections: "దిశలు పొందండి",
     viewProfile: "ప్రొఫైల్ చూడండి",
     verified: "ధృవీకరించబడింది",
@@ -4339,6 +4348,7 @@ const ar: Dict = {
   common: {
     bookAppointment: "احجز موعداً",
     callNow: "اتصل الآن",
+    showPhone: "إظهار رقم الهاتف",
     getDirections: "احصل على الاتجاهات",
     viewProfile: "عرض الملف الشخصي",
     verified: "موثّق",
@@ -4811,6 +4821,7 @@ const si: Dict = {
   common: {
     bookAppointment: "හමුවීම වෙන් කරන්න",
     callNow: "දැන් ඇමතුම් ගන්න",
+    showPhone: "දුරකථන අංකය පෙන්වන්න",
     getDirections: "දිශා ගන්න",
     viewProfile: "පැතිකඩ බලන්න",
     verified: "සත්‍යාපිත",

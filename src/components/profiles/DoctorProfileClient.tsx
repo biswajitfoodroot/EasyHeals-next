@@ -7,6 +7,7 @@ import { useTranslations } from "@/i18n/LocaleContext";
 import AuthBookingModal from "@/components/AuthBookingModal";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
+import RevealPhone from "@/components/common/RevealPhone";
 import { ReferencesEditsPanel } from "@/components/profiles/ReferencesEditsPanel";
 import styles from "@/components/profiles/profiles.module.css";
 import type { SearchResult } from "@/components/phase1/types";
@@ -229,12 +230,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
 
               {/* Quick-fact pills */}
               <div className={styles.heroFacts}>
-                {doctor.phone && (
-                  <a href={`tel:${doctor.phone}`} className={styles.heroFact}>
-                    <span className={styles.heroFactIcon}>📞</span>
-                    {doctor.phone}
-                  </a>
-                )}
+                {doctor.phone && <RevealPhone phone={doctor.phone} className={styles.heroFact} />}
                 {doctor.city && (
                   <span className={styles.heroFact}>
                     <span className={styles.heroFactIcon}>📍</span>
@@ -299,11 +295,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
                 >
                   {t("common.bookAppointment")}
                 </button>
-                {doctor.phone && (
-                  <a href={`tel:${doctor.phone}`} className={styles.secondaryAction}>
-                    {t("common.callNow")}
-                  </a>
-                )}
+                {doctor.phone && <RevealPhone phone={doctor.phone} className={styles.secondaryAction} />}
               </div>
 
               <div className={styles.actionsTertiary}>
@@ -733,11 +725,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
           {t("common.bookAppointment")}
         </button>
-        {doctor.phone && (
-          <a href={`tel:${doctor.phone}`}>
-            {t("common.callNow")}
-          </a>
-        )}
+        {doctor.phone && <RevealPhone phone={doctor.phone} icon="" />}
       </div>
 
       <AuthBookingModal

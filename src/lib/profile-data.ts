@@ -645,17 +645,15 @@ export async function getTreatmentProfileBySlug(slug: string) {
 
 export async function listAllSlugs() {
   if (!process.env.TURSO_DATABASE_URL) {
-    return { hospitals: [], doctors: [], treatments: [] };
+    const none: { slug: string; changed: Date | null }[] = [];
+    return { hospitals: none, doctors: none, treatments: none };
   }
 
+  // with the record's own last change (treatments only keep when they were added), for the sitemap
   const [hospitalSlugs, doctorSlugs, treatmentSlugs] = await Promise.all([
-    db.select({ slug: hospitals.slug }).from(hospitals).where(and(eq(hospitals.isActive, true), eq(hospitals.isPrivate, true))),
-    db.select({ slug: doctors.slug }).from(doctors).where(eq(doctors.isActive, true)),
-    db.select({ slug: taxonomyNodes.slug }).from(taxonomyNodes).where(eq(taxonomyNodes.isActive, true)),
+    db.select({ slug: hospitals.slug, changed: hospitals.updatedAt }).from(hospitals).where(and(eq(hospitals.isActive, true), eq(hospitals.isPrivate, true))),
+    db.select({ slug: doctors.slug, changed: doctors.updatedAt }).from(doctors).where(eq(doctors.isActive, true)),
+    db.select({ slug: taxonomyNodes.slug, changed: taxonomyNodes.createdAt }).from(taxonomyNodes).where(eq(taxonomyNodes.isActive, true)),
   ]);
-  return {
-    hospitals: hospitalSlugs.map((r) => r.slug),
-    doctors: doctorSlugs.map((r) => r.slug),
-    treatments: treatmentSlugs.map((r) => r.slug),
-  };
+  return { hospitals: hospitalSlugs, doctors: doctorSlugs, treatments: treatmentSlugs };
 }

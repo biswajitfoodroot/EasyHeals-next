@@ -9,6 +9,15 @@ export function absoluteUrl(path = "/") {
   return new URL(path, SITE_URL).toString();
 }
 
+/**
+ * JSON-LD text that is safe inside a <script> tag. Hospital, doctor and treatment names come from
+ * the database (and partly from hospitals themselves), so a name holding "</script>" must not be
+ * able to end the tag and run its own code. Escapes <, > and & (still valid JSON).
+ */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/[<>&]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
 // ── JSON-LD Builders ──────────────────────────────────────────────────────────
 
 export function buildHospitalJsonLd(h: {

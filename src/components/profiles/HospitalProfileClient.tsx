@@ -8,6 +8,7 @@ import { useTranslations } from "@/i18n/LocaleContext";
 import AuthBookingModal, { type BookingDoctor } from "@/components/AuthBookingModal";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
+import RevealPhone from "@/components/common/RevealPhone";
 import HospitalMiniCard from "@/components/profiles/HospitalMiniCard";
 import { ReferencesEditsPanel } from "@/components/profiles/ReferencesEditsPanel";
 import styles from "@/components/profiles/profiles.module.css";
@@ -414,12 +415,14 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
 
               {/* Quick facts strip */}
               <div className={styles.heroFacts}>
-                {data.hospital.phone && (
+                {data.hospital.phone && (data.networkTierCode ? (
                   <a href={`tel:${data.hospital.phone}`} className={styles.heroFact}>
                     <span className={styles.heroFactIcon}>📞</span>
                     <span>{data.hospital.phone}</span>
                   </a>
-                )}
+                ) : (
+                  <RevealPhone phone={data.hospital.phone} className={styles.heroFact} />
+                ))}
                 {data.hospital.website && (
                   <a href={data.hospital.website} target="_blank" rel="noreferrer" className={styles.heroFact}>
                     <span className={styles.heroFactIcon}>🌐</span>
@@ -485,11 +488,13 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
                 <button type="button" className={styles.primaryAction} onClick={() => setModalOpen(true)}>
                   📅 {t("common.bookAppointment")}
                 </button>
-                {data.hospital.phone ? (
+                {data.hospital.phone ? (data.networkTierCode ? (
                   <a href={`tel:${data.hospital.phone}`} className={styles.secondaryAction}>
                     📞 {t("common.callNow")}
                   </a>
-                ) : null}
+                ) : (
+                  <RevealPhone phone={data.hospital.phone} className={styles.secondaryAction} />
+                )) : null}
               </div>
               <div className={styles.actionsTertiary}>
                 <a href={data.hospital.map.directionsUrl} target="_blank" rel="noreferrer">
@@ -612,9 +617,11 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
                 <div>
                   <p className={styles.sidebarCardTitle}>📞 {t("common.contact")}</p>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    {data.hospital.phone && (
+                    {data.hospital.phone && (data.networkTierCode ? (
                       <a href={`tel:${data.hospital.phone}`} className={styles.contactValue}>{data.hospital.phone}</a>
-                    )}
+                    ) : (
+                      <RevealPhone phone={data.hospital.phone} className={styles.contactValue} icon="" />
+                    ))}
                     {data.hospital.email && (
                       <a href={`mailto:${data.hospital.email}`} className={styles.contactValue}>{data.hospital.email}</a>
                     )}
@@ -1042,9 +1049,11 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
           {t("common.bookAppointment")}
         </button>
-        {data.hospital.phone ? (
+        {data.hospital.phone ? (data.networkTierCode ? (
           <a href={`tel:${data.hospital.phone}`}>{t("common.callNow")}</a>
-        ) : null}
+        ) : (
+          <RevealPhone phone={data.hospital.phone} icon="" />
+        )) : null}
       </div>
 
       <AuthBookingModal

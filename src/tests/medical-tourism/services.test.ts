@@ -33,10 +33,15 @@ beforeEach(async () => {
   // only the columns these services read from the existing hospitals table
   const columns = Object.values(getTableColumns(hospitals)).map((c) => `"${c.name}"`);
   await client.execute(`CREATE TABLE hospitals (${columns.join(", ")})`);
+  // network membership: only the columns the network check reads
+  await client.execute("CREATE TABLE provider_agreements (hospital_id TEXT, status TEXT, tier_code TEXT)");
 });
 
-const addHospital = (id: string, name: string, city: string, active = 1) =>
-  db.run(sql`INSERT INTO hospitals (id, name, slug, city, is_active, is_private) VALUES (${id}, ${name}, ${id}, ${city}, ${active}, 1)`);
+/** A test hospital; in the EasyHeals network unless `network` is false. */
+const addHospital = async (id: string, name: string, city: string, active = 1, network = true) => {
+  await db.run(sql`INSERT INTO hospitals (id, name, slug, city, is_active, is_private) VALUES (${id}, ${name}, ${id}, ${city}, ${active}, 1)`);
+  if (network) await db.run(sql`INSERT INTO provider_agreements (hospital_id, status, tier_code) VALUES (${id}, 'accepted', 'basic')`);
+};
 
 const NOW = new Date("2026-12-04T20:00:00Z"); // a Friday evening
 const hours = (n: number) => new Date(NOW.getTime() + n * 3_600_000);
@@ -212,6 +217,19 @@ describe("hospitals and prices", () => {
     // the main Hospitals tab sees every saved profile, with whether patients can see it
     const profiles = await listProfiles(db, NOW);
     expect(profiles.map((p) => [p.hospitalId, p.ready, p.shown]).sort()).toEqual([["a", true, true], ["b", true, false]]);
+  });
+
+  it("lists network hospitals only, and hides one that leaves the network", async () => {
+    await addHospital("in", "Alpha Hospital", "Kolkata");
+    await addHospital("out", "Beta Hospital", "Kolkata", 1, false);
+    await saveProfile(db, profile("in"), "u");
+    await expect(saveProfile(db, profile("out"), "u")).rejects.toThrow(/network hospitals/);
+    // unticking stays possible for a hospital outside the network
+    await saveProfile(db, profile("out", { ready: false }), "u");
+    expect((await listPublicHospitals(db, NOW)).map((h) => h.name)).toEqual(["Alpha Hospital"]);
+
+    await db.run(sql`UPDATE provider_agreements SET status = 'ended' WHERE hospital_id = 'in'`);
+    expect(await listPublicHospitals(db, NOW)).toEqual([]);
   });
 
   it("never allows a range for transplant or fertility and hides expired ranges", async () => {

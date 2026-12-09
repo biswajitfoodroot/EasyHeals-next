@@ -104,6 +104,7 @@ beforeEach(async () => {
   db = drizzle(connection);
   // only the columns the website reads from its existing hospitals table
   await connection.execute(`CREATE TABLE hospitals (${Object.values(getTableColumns(hospitals)).map((c) => `"${c.name}"`).join(", ")})`);
+  await connection.execute("CREATE TABLE provider_agreements (hospital_id TEXT, status TEXT, tier_code TEXT)");
   crm = fakeCrm();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -312,8 +313,11 @@ describe("reading progress back", () => {
 });
 
 describe("hospital on the lead", () => {
-  const site = (id: string, name: string, city: string) =>
-    db.run(sql`INSERT INTO hospitals (id, name, slug, city, is_active, is_private) VALUES (${id}, ${name}, ${id}, ${city}, 1, 1)`);
+  // a network hospital: Medical Tourism lists only those
+  const site = async (id: string, name: string, city: string) => {
+    await db.run(sql`INSERT INTO hospitals (id, name, slug, city, is_active, is_private) VALUES (${id}, ${name}, ${id}, ${city}, 1, 1)`);
+    await db.run(sql`INSERT INTO provider_agreements (hospital_id, status, tier_code) VALUES (${id}, 'accepted', 'basic')`);
+  };
 
   async function enquireAbout(id: string, name: string, city: string) {
     await site(id, name, city);

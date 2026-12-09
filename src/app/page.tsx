@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import HomePage from "@/components/homepage/HomePage";
 import { listHospitalsDirectory } from "@/lib/profile-data";
 import { normalizeCityName } from "@/lib/strings";
-import { absoluteUrl, buildFAQJsonLd, buildOrganizationJsonLd, buildHreflangAlternates } from "@/lib/seo";
+import { serializeJsonLd, absoluteUrl, buildFAQJsonLd, buildOrganizationJsonLd, buildHreflangAlternates } from "@/lib/seo";
 
 /* ── SEO Metadata ─────────────────────────────────────────────────────────── */
 
@@ -223,10 +223,10 @@ export default async function Home() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(medicalWebPageJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFAQJsonLd(homeFAQs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(medicalWebPageJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildFAQJsonLd(homeFAQs)) }} />
       <HomePage topHospitals={topHospitals} />
     </>
   );

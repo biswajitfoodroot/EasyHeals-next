@@ -5,7 +5,7 @@ import { eq, and } from "drizzle-orm";
 import { HospitalProfileClient } from "@/components/profiles/HospitalProfileClient";
 import { hospitalContact } from "@/lib/network-contact";
 import { getHospitalProfileBySlug } from "@/lib/profile-data";
-import { absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
+import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
 import { providerAgreements } from "@/db/schema";
 
@@ -82,7 +82,7 @@ export default async function HospitalDetailPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <HospitalProfileClient data={{ ...profile, hospital: shownHospital, networkTierCode }} />
     </>
