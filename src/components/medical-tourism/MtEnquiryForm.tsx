@@ -2,6 +2,8 @@
 
 import type { MtContent } from "@/lib/medical-tourism/content";
 
+import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
+
 import { useMt } from "./MtProvider";
 
 /** International number: "+", country code, 7–15 digits in total. */
@@ -81,11 +83,12 @@ export function EnquiryFields({ content, idPrefix = "", className }: { content: 
 
 /** "Step 2 of 3 · About you" with a progress bar, shared by the popup steps. */
 export function StepLabel({ step, text }: { step: 1 | 2 | 3; text: Pick<MtContent["enquiry"], "step" | "stepNeed" | "stepDetails" | "stepConfirm"> }) {
+  const total = MT_PHONE_CODE_REQUIRED ? 3 : 2;
   const name = [text.stepNeed, text.stepDetails, text.stepConfirm][step - 1];
   return (
     <div className="step-label">
-      <p>{text.step.replace("{n}", String(step))} · <strong>{name}</strong></p>
-      <div className="step-bar" role="presentation"><span style={{ inlineSize: `${(step / 3) * 100}%` }} /></div>
+      <p>{text.step.replace("{n}", String(step)).replace("{total}", String(total))} · <strong>{name}</strong></p>
+      <div className="step-bar" role="presentation"><span style={{ inlineSize: `${(step / total) * 100}%` }} /></div>
     </div>
   );
 }

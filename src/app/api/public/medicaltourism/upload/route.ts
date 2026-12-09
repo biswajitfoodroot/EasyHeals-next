@@ -7,6 +7,7 @@ import { normaliseMtPhone } from "@/lib/medical-tourism/options";
 import { unclaimedFileCount } from "@/lib/medical-tourism/server/enquiry-files";
 import { errorResponse } from "@/lib/medical-tourism/server/http";
 import { checkVerifyToken } from "@/lib/medical-tourism/server/phone-verify";
+import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES, safeUploadName, sniffUpload } from "@/lib/medical-tourism/uploads";
 import { hashPhone } from "@/lib/security/encryption";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
     if (!form || !(file instanceof File) || !phone) return fail("Choose a file to attach.", 400);
 
     const phoneHash = hashPhone(phone);
-    if (!checkVerifyToken(String(form.get("token") ?? ""), phoneHash)) return fail("Please confirm your WhatsApp number first.", 401);
+    if (MT_PHONE_CODE_REQUIRED && !checkVerifyToken(String(form.get("token") ?? ""), phoneHash)) return fail("Please confirm your WhatsApp number first.", 401);
     if (file.size === 0 || file.size > MT_UPLOAD_MAX_BYTES) return fail("Each file can be up to 5 MB.", 413);
     if ((await unclaimedFileCount(db, phoneHash)) >= MT_UPLOAD_MAX_FILES) return fail(`You can attach up to ${MT_UPLOAD_MAX_FILES} files.`, 400);
 

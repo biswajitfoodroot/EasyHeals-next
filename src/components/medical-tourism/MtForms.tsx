@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { MtContent } from "@/lib/medical-tourism/content";
 import { MT_RESTRICTED_TREATMENTS, normaliseMtPhone } from "@/lib/medical-tourism/options";
+import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
 
 import { trackEnquiryConversion } from "@/components/GoogleTag";
@@ -128,10 +129,28 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     return true;
   }
 
-  // a number without WhatsApp: the lead is still captured, marked as not confirmed; no files without confirmation
+  // no code: the lead is still captured and marked as not confirmed. Files go up only while the code step is switched off.
   async function sendWithoutCode(form: HTMLFormElement | null) {
     setError("");
     setPhase("sending");
+    const fileIds: string[] = [];
+    let filesMissed = files.length > 0;
+    if (!MT_PHONE_CODE_REQUIRED && files.length > 0) {
+      filesMissed = false;
+      for (const { file } of files) {
+        const body = new FormData();
+        body.append("file", file);
+        body.append("phone", draft.phone);
+        try {
+          const response = await fetch("/api/public/medicaltourism/upload", { method: "POST", body, cache: "no-store" });
+          const json = (await response.json().catch(() => null)) as { data?: { id?: string } } | null;
+          if (response.ok && json?.data?.id) fileIds.push(json.data.id);
+          else filesMissed = true;
+        } catch {
+          filesMissed = true;
+        }
+      }
+    }
     const sent = await postJson("/api/public/medicaltourism/enquiry", {
       ...draft,
       hospitalId: draft.hospital?.id,
@@ -140,17 +159,19 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       timeZone,
       language,
       unverified: true,
-      fileIds: [],
+      fileIds,
       website: form ? honeypotValue(form) : "",
       ...attribution(),
     });
     const ref = typeof sent.data?.ref === "string" ? sent.data.ref : "";
     if (!sent.ok || !ref) {
       setError(sent.status === 429 ? text.rateLimited : sent.error || text.error);
-      setPhase("verify");
+      setPhase(MT_PHONE_CODE_REQUIRED ? "verify" : "details");
       return;
     }
-    setResult({ ref, filesMissed: files.length > 0 });
+    // while the code step is off, every captured enquiry counts as an ad conversion
+    if (!MT_PHONE_CODE_REQUIRED) trackEnquiryConversion();
+    setResult({ ref, filesMissed });
     setPhase("sent");
     resetDraft();
   }
@@ -238,7 +259,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
 
   const busy = phase === "codeSending" || phase === "checking" || phase === "sending";
 
-  if (phase === "verify" || phase === "checking" || phase === "sending") {
+  if (phase === "verify" || phase === "checking" || (phase === "sending" && MT_PHONE_CODE_REQUIRED)) {
     return (
       <form className="dialog-form" onSubmit={(event) => void confirmAndSend(event)}>
         <StepLabel step={3} text={content.enquiry} />
@@ -276,7 +297,8 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       className="dialog-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void sendCode();
+        if (MT_PHONE_CODE_REQUIRED) void sendCode();
+        else void sendWithoutCode(event.currentTarget);
       }}
     >
       <StepLabel step={2} text={content.enquiry} />
@@ -289,6 +311,17 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
         {text.name}
         <input type="text" autoComplete="name" required maxLength={120} value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })} />
       </label>
+      <label>
+        {content.enquiry.phone}
+        <input
+          type="tel" inputMode="tel" autoComplete="tel" dir="ltr" required maxLength={24} placeholder={content.enquiry.phonePlaceholder} value={draft.phone}
+          onChange={(e) => {
+            e.target.setCustomValidity(normaliseMtPhone(e.target.value) ? "" : content.enquiry.phoneError);
+            updateDraft({ phone: e.target.value });
+          }}
+        />
+      </label>
+      <Honeypot />
       <label>
         {text.preference}
         <select value={draft.channel} onChange={(e) => updateDraft({ channel: e.target.value as ContactChannel })}>
@@ -344,11 +377,11 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
         <span>{text.consent} <a className="text-link" href="/privacy" target="_blank" rel="noopener">{text.privacy}</a></span>
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {error && (
+      {error && MT_PHONE_CODE_REQUIRED && (
         <button className="button button-ghost" type="button" disabled={busy} onClick={(e) => void sendWithoutCode(e.currentTarget.form)}>{text.verify.skip}</button>
       )}
       <button className="button" type="submit" disabled={busy}>
-        {phase === "codeSending" ? text.verify.sendingCode : text.next} <span className="mt-arrow" aria-hidden="true">→</span>
+        {phase === "sending" ? text.sending : phase === "codeSending" ? text.verify.sendingCode : MT_PHONE_CODE_REQUIRED ? text.next : text.submit} <span className="mt-arrow" aria-hidden="true">→</span>
       </button>
       <p className="footnote">{text.reply}</p>
     </form>

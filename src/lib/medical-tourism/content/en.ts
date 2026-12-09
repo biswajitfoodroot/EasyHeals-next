@@ -72,7 +72,7 @@ export const en = {
     /** popup title; {hospital} is replaced by the hospital's name */
     dialogTitle: "Enquire about {hospital}",
     dialogIntro: "Tell us what you need. A coordinator will reply with options; the enquiry is free.",
-    step: "Step {n} of 3",
+    step: "Step {n} of {total}",
     stepNeed: "What you need",
     stepDetails: "About you",
     stepConfirm: "Confirm",
