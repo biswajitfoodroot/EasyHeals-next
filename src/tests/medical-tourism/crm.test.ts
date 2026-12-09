@@ -22,7 +22,7 @@ import { crmSummary, deliverEnquiry, matchCrmHospital, resendEnquiry, runCrmCycl
 import { profileSchema, saveProfile } from "@/lib/medical-tourism/server/directory";
 import { createEnquiry, enquirySchema, getEnquiry, listEnquiries } from "@/lib/medical-tourism/server/enquiries";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql", "0005_phone_verified.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql", "0005_phone_verified.sql", "0006_enquiry_message.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 
@@ -387,5 +387,16 @@ describe("a number without a WhatsApp code", () => {
     expect(unconfirmed.utmParams.phone_verified).toBe(false);
     const confirmed = buildCrmLead({ ...(base as object), phoneVerified: true } as never, patient, "new", null, true);
     expect(confirmed.notes).not.toMatch(/NOT VERIFIED/);
+  });
+});
+
+describe("the patient's own note", () => {
+  it("goes into the CRM remark after the labels, on one line", async () => {
+    const { buildCrmLead } = await import("@/lib/medical-tourism/server/crm-delivery");
+    const enquiry = { ref: "EHMT-TEST", treatment: "cardiac", country: "kenya", channel: "whatsapp", needs: [], language: "en", restricted: false, hospitalName: null, hospitalCity: null, preferredTime: null, timeZone: null, phoneVerified: false } as never;
+    const lead = buildCrmLead(enquiry, { name: "A Patient", phone: "+254712345678", email: null, message: "Knee pain\n\nMRI done in May,   budget 5 lakh" }, "new", null, true);
+    expect(lead.notes).toMatch(/Website EHMT-TEST .*\| Patient note: Knee pain MRI done in May, budget 5 lakh$/);
+    const none = buildCrmLead(enquiry, { name: "A Patient", phone: "+254712345678", email: null, message: "  " }, "new", null, true);
+    expect(none.notes).not.toMatch(/Patient note/);
   });
 });

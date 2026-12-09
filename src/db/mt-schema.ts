@@ -21,6 +21,8 @@ export const mtEnquiries = sqliteTable(
     phoneEnc: text("phone_enc").notNull(),
     phoneHash: text("phone_hash").notNull(),
     emailEnc: text("email_enc"),
+    /** the patient's own note about their need, encrypted; shown to the coordinator in the CRM remark */
+    messageEnc: text("message_enc"),
     country: text("country").notNull(),
     treatment: text("treatment").notNull(),
     channel: text("channel").notNull(),

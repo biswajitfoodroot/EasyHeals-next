@@ -77,7 +77,7 @@ async function findCrmHospital(crm: CrmClient, enquiry: Enquiry): Promise<CrmHos
 
 export function buildCrmLead(
   enquiry: Enquiry,
-  patient: { name: string; phone: string; email: string | null },
+  patient: { name: string; phone: string; email: string | null; message?: string | null },
   match: CrmMatch,
   previousRef: string | null,
   includeEmail: boolean,
@@ -106,6 +106,8 @@ export function buildCrmLead(
     `Contact: ${channel ?? enquiry.channel}${callTime ? ` at ${callTime}` : ""}`,
     needs.length ? `Support: ${needs.join(", ")}` : null,
     patient.email && !includeEmail ? `Email (already on another lead): ${patient.email}` : null,
+    // the patient's own words go last, so the labels above stay readable in the CRM list
+    patient.message?.trim() ? `Patient note: ${patient.message.replace(/\s+/g, " ").trim().slice(0, 1000)}` : null,
   ].filter(Boolean).join(" | ");
 
   return {
@@ -143,6 +145,7 @@ async function send(crm: CrmClient, enquiry: Enquiry) {
     name: decrypt(enquiry.nameEnc),
     phone: decrypt(enquiry.phoneEnc),
     email: enquiry.emailEnc ? decrypt(enquiry.emailEnc) : null,
+    message: enquiry.messageEnc ? decrypt(enquiry.messageEnc) : null,
   };
   const matches = await crm.search(splitPhone(patient.phone).national);
 

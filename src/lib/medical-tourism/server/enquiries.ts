@@ -36,6 +36,8 @@ export const enquirySchema = z
       return phone;
     }),
     name: z.string().trim().min(1).max(120),
+    /** free-text detail from the patient (optional) */
+    message: z.string().trim().max(1000).optional().transform((value) => value || undefined),
     channel: z.enum(MT_CHANNELS),
     email: z.union([z.literal(""), z.email().max(200)]).optional().transform((value) => value || undefined),
     preferredTime: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]).optional().transform((value) => value || undefined),
@@ -130,6 +132,7 @@ export async function createEnquiry(
     phoneEnc: encrypt(input.phone),
     phoneHash,
     emailEnc: input.email ? encrypt(input.email) : null,
+    messageEnc: input.message ? encrypt(input.message) : null,
     country: input.country,
     treatment: input.treatment,
     channel: input.channel,

@@ -17,6 +17,8 @@ export type EnquiryDraft = {
   channel: ContactChannel;
   time: string;
   email: string;
+  /** optional free-text detail */
+  message: string;
   needs: string[];
   consent: boolean;
   /** set when the visitor chose "Enquire" on a hospital card */
@@ -77,7 +79,7 @@ function readAttribution(): Attribution {
 }
 
 const EMPTY_DRAFT: EnquiryDraft = {
-  country: "", treatment: "", phone: "", name: "", channel: "whatsapp", time: "", email: "", needs: [], consent: false, hospital: null,
+  country: "", treatment: "", phone: "", name: "", channel: "whatsapp", time: "", email: "", message: "", needs: [], consent: false, hospital: null,
 };
 
 const MtContext = createContext<MtContextValue | null>(null);

@@ -343,6 +343,11 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           <input type="email" autoComplete="email" dir="ltr" required maxLength={200} value={draft.email} onChange={(e) => updateDraft({ email: e.target.value })} />
         </label>
       )}
+      <label>
+        {text.message}
+        <textarea rows={3} maxLength={1000} placeholder={text.messagePlaceholder} value={draft.message} onChange={(e) => updateDraft({ message: e.target.value })} />
+        <small>{text.messageHint}</small>
+      </label>
       <fieldset className="upload-box">
         <legend>{text.upload.title}</legend>
         <small>{text.upload.hint}</small>
