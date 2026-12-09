@@ -6,6 +6,16 @@ import { usePathname } from "next/navigation";
 /** The Google tag for EasyHeals' Google Ads account (conversion and audience measurement). */
 export const GOOGLE_TAG_ID = "G-DX58YKSNJZ";
 
+/** The Google Ads account and its "Leads Submission" conversion action. */
+export const GOOGLE_ADS_ID = "AW-10806150083";
+export const ENQUIRY_CONVERSION = `${GOOGLE_ADS_ID}/2COJCLqb98AZEMOH46Ao`;
+
+/** Counts one lead in Google Ads. Sends nothing but the conversion id: no name, phone or health detail. */
+export function trackEnquiryConversion(): void {
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  gtag?.("event", "conversion", { send_to: ENQUIRY_CONVERSION });
+}
+
 /** Areas with patient or staff data never load the tag. */
 const PRIVATE_AREAS = ["/admin", "/dashboard", "/portal", "/book", "/consent", "/consultation", "/doctor", "/hospital", "/provider-management", "/health", "/emr"];
 
@@ -22,7 +32,8 @@ export function GoogleTag() {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', '${GOOGLE_TAG_ID}');`}
+gtag('config', '${GOOGLE_TAG_ID}');
+gtag('config', '${GOOGLE_ADS_ID}');`}
       </Script>
     </>
   );

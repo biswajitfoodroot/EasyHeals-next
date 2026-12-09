@@ -10,3 +10,22 @@ describe("Google tag", () => {
     for (const path of ["/admin", "/admin/demand", "/dashboard/documents", "/portal/login", "/book/abc"]) expect(tagAllowedOn(path)).toBe(false);
   });
 });
+
+import { ENQUIRY_CONVERSION, trackEnquiryConversion } from "@/components/GoogleTag";
+import { vi } from "vitest";
+
+describe("enquiry conversion", () => {
+  it("sends only the conversion id", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { gtag });
+    trackEnquiryConversion();
+    expect(gtag).toHaveBeenCalledWith("event", "conversion", { send_to: ENQUIRY_CONVERSION });
+    expect(ENQUIRY_CONVERSION).toBe("AW-10806150083/2COJCLqb98AZEMOH46Ao");
+    vi.unstubAllGlobals();
+  });
+  it("does nothing when the tag has not loaded", () => {
+    vi.stubGlobal("window", {});
+    expect(() => trackEnquiryConversion()).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+});
