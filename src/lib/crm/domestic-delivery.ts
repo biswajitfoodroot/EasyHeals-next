@@ -19,6 +19,8 @@ import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
 import { decryptPhone } from "@/lib/security/encryption";
+import { networkHospitalIds } from "@/lib/network-contact";
+import { networkHospitalMatches } from "@/lib/network-match";
 import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
 
 type Db = typeof AppDb;
@@ -75,6 +77,10 @@ export type RequestDetails = {
   appointmentId: string | null;
   /** earlier prescriptions or reports the patient chose to share with the request */
   documents: SharedDocument[];
+  /** the requested hospital is not in the EasyHeals network (decided on the server, never by the client) */
+  notInNetwork?: boolean;
+  /** two or three network hospitals that fit, for the advisor to offer */
+  suggestions?: string[];
 };
 
 export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital | null, previousRef: string | null, match: "new" | "requery" | "shared_phone") {
@@ -84,6 +90,7 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
   const notes = [
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
     details.kind === "appointment" ? `Website appointment request ${details.ref}` : `Website callback request ${details.ref}`,
+    details.notInNetwork && details.hospitalName ? `Asked for ${details.hospitalName} (not in network)${details.suggestions?.length ? `: offer ${details.suggestions.join("; ")}` : ""}` : null,
     details.hospitalName ? `Hospital: ${details.hospitalName}${details.hospitalCity ? `, ${details.hospitalCity}` : ""}${hospital ? "" : " (not matched in CRM: please choose it)"}` : null,
     details.doctorName ? `Doctor: ${details.doctorName}` : null,
     details.appointmentType ? `Type: ${details.appointmentType.replace(/_/g, " ")}` : null,
@@ -174,10 +181,25 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
   }
   if (digits(phone).length < 7) return { outcome: "unusable", reason: "the patient's phone number is not valid" };
 
-  const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, crmHospitalId: hospitals.crmHospitalId }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
+  const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, crmHospitalId: hospitals.crmHospitalId, specialties: hospitals.specialties, latitude: hospitals.latitude, longitude: hospitals.longitude }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
   const [doctor] = doctorId ? await db.select({ name: doctors.fullName }).from(doctors).where(eq(doctors.id, doctorId)).limit(1) : [];
 
   const documents = isLead ? [] : await sharedDocumentsFor(db, id);
+
+  // a request for a hospital outside the network is tagged for the advisor, with network hospitals to offer
+  let notInNetwork = false;
+  let suggestions: string[] = [];
+  if (hospitalId && hospital) {
+    try {
+      notInNetwork = !(await networkHospitalIds(db, [hospitalId])).has(hospitalId);
+      if (notInNetwork) {
+        const matches = await networkHospitalMatches(db, { hospitalId, city: hospital.city ?? null, latitude: hospital.latitude, longitude: hospital.longitude, departments: hospital.specialties ?? [], limit: 3 });
+        suggestions = matches.map((m) => (m.city ? `${m.name} (${m.city})` : m.name));
+      }
+    } catch {
+      notInNetwork = false; // a failed look-up never holds the lead back
+    }
+  }
 
   return {
     outcome: "send",
@@ -197,6 +219,8 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
       note,
       appointmentId: isLead ? null : id,
       documents,
+      notInNetwork,
+      suggestions,
     },
   };
 }

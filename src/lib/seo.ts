@@ -82,6 +82,8 @@ export function buildDoctorJsonLd(d: {
   consultationFee: number | null;
   feeMin: number | null;
   feeMax: number | null;
+  /** hospitals the doctor works at; network hospitals are marked as EasyHeals Network members */
+  hospitals?: { name: string; slug: string; city?: string | null; isNetwork?: boolean }[];
 }) {
   return {
     "@context": "https://schema.org",
@@ -92,6 +94,15 @@ export function buildDoctorJsonLd(d: {
     email: d.email ?? undefined,
     medicalSpecialty: d.specialization ?? undefined,
     knowsAbout: d.qualifications.length ? d.qualifications : undefined,
+    hospitalAffiliation: d.hospitals?.length
+      ? d.hospitals.slice(0, 5).map((h) => ({
+          "@type": "Hospital",
+          name: h.name,
+          url: absoluteUrl(`/hospitals/${h.slug}`),
+          address: h.city ? { "@type": "PostalAddress", addressLocality: h.city, addressCountry: "IN" } : undefined,
+          memberOf: h.isNetwork ? { "@type": "Organization", name: "EasyHeals Network", url: absoluteUrl("/") } : undefined,
+        }))
+      : undefined,
     address: d.city
       ? {
           "@type": "PostalAddress",

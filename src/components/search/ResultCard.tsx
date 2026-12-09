@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 
 import { MonogramAvatar } from "@/components/MonogramAvatar";
 import styles from "@/components/phase1/phase1.module.css";
+import { useTranslations } from "@/i18n/LocaleContext";
 import type { SearchResult } from "@/components/phase1/types";
 
 type ResultCardProps = {
@@ -10,7 +13,9 @@ type ResultCardProps = {
 };
 
 export function ResultCard({ result }: ResultCardProps) {
+  const { t } = useTranslations();
   const isDoctor = result.type === "doctor";
+  const inNetwork = Boolean(result.inNetwork || result.networkTierCode);
   const typeIcon = isDoctor ? "\uD83D\uDC68\u200D\u2695\uFE0F" : "\uD83C\uDFE5";
 
   return (
@@ -36,22 +41,18 @@ export function ResultCard({ result }: ResultCardProps) {
             </p>
           )}
         </div>
-        {result.verified && (
+        {inNetwork && result.verified && (
           <span className={styles.badgeVerified}>{"\u2705"} Verified</span>
         )}
       </div>
 
       {/* Network & community badges */}
-      {(result.communityVerified || result.networkTierCode) && (
+      {(inNetwork || !isDoctor) && (
         <div className={styles.badgeRow}>
-          {result.networkTierCode === "premium" && (
-            <span className={styles.badgePremium}>{"✦"} EasyHeals Premium</span>
-          )}
-          {result.networkTierCode === "partner" && (
-            <span className={styles.badgePartner}>{"✦"} EasyHeals Partner</span>
-          )}
-          {(!result.networkTierCode || result.networkTierCode === "basic") && result.communityVerified && (
-            <span className={styles.badgeCommunity}>{"✓"} Community Verified</span>
+          {inNetwork ? (
+            <span className={result.networkTierCode === "premium" ? styles.badgePremium : styles.badgePartner}>{"✦"} {t("networkMatch.badgeNetwork")}</span>
+          ) : (
+            <span className={styles.badgeCommunity}>{t("networkMatch.badgeListed")}</span>
           )}
         </div>
       )}

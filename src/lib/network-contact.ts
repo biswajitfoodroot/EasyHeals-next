@@ -91,6 +91,42 @@ export async function networkDoctorIds(db: Db, ids: string[]): Promise<Set<strin
   return new Set(rows.map((row) => row.id).filter((id): id is string => !!id));
 }
 
+type MarkLike = { id: string; type: "hospital" | "doctor" | string; networkTierCode?: string | null; inNetwork?: boolean };
+const TIER_ORDER = ["premium", "partner", "basic"];
+
+/**
+ * Marks search results that are in the network: a hospital with an accepted agreement and a tier
+ * (its tier is kept), a doctor who works at such a hospital. Drafts and expired agreements do not count.
+ */
+export async function markNetworkResults<T extends MarkLike>(db: Db, items: T[]): Promise<T[]> {
+  const hospitalIds = [...new Set(items.filter((i) => i.type === "hospital").map((i) => i.id))];
+  const [tiers, doctorSet] = await Promise.all([
+    hospitalIds.length
+      ? db
+          .select({ hospitalId: providerAgreements.hospitalId, tierCode: providerAgreements.tierCode })
+          .from(providerAgreements)
+          .where(and(inArray(providerAgreements.hospitalId, hospitalIds), eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode)))
+      : Promise.resolve([] as { hospitalId: string | null; tierCode: string | null }[]),
+    networkDoctorIds(db, items.filter((i) => i.type === "doctor").map((i) => i.id)),
+  ]);
+  const best = new Map<string, string>();
+  for (const row of tiers) {
+    if (!row.hospitalId || !row.tierCode) continue;
+    const held = best.get(row.hospitalId);
+    if (!held || TIER_ORDER.indexOf(row.tierCode) < TIER_ORDER.indexOf(held)) best.set(row.hospitalId, row.tierCode);
+  }
+  return items.map((item) => {
+    if (item.type === "hospital") return { ...item, networkTierCode: best.get(item.id) ?? null, inNetwork: best.has(item.id) };
+    if (item.type === "doctor") return { ...item, inNetwork: doctorSet.has(item.id) };
+    return item;
+  });
+}
+
+/** Network results first; the order inside each group is unchanged. */
+export function networkFirst<T extends { inNetwork?: boolean }>(items: T[]): T[] {
+  return [...items.filter((item) => item.inNetwork), ...items.filter((item) => !item.inNetwork)];
+}
+
 type ResultLike = { id: string; type: "hospital" | "doctor" | string; phone?: string | null };
 
 /** Search results: swap network hospitals' phones for EasyHeals', and drop network doctors' phones. */

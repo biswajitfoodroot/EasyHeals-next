@@ -74,7 +74,10 @@ export default async function DoctorDetailPage({ params }: Params) {
   }).catch(() => []);
 
   const jsonLd = [
-    buildDoctorJsonLd(shownDoctor),
+    buildDoctorJsonLd({
+      ...shownDoctor,
+      hospitals: (profile.affiliations ?? []).map((a) => ({ name: a.hospital.name, slug: a.hospital.slug, city: a.hospital.city, isNetwork: a.hospital.isNetwork })),
+    }),
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "Doctors", url: absoluteUrl("/doctors") },

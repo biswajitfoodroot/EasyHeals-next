@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 
+import { useTranslations } from "@/i18n/LocaleContext";
 import { IntentBadge } from "@/components/search/IntentBadge";
 import { ResultCard } from "@/components/search/ResultCard";
 import styles from "@/components/phase1/phase1.module.css";
@@ -92,22 +93,26 @@ function defaultTabFromIntent(intent: SearchIntent | null): Tab {
 
 export function SearchResults({ intent, results, loading, onPrompt, onContribute, city, isLoggedIn, lightTheme = false }: SearchResultsProps) {
   const [intentConfirmed, setIntentConfirmed] = useState(false);
+  const { t } = useTranslations();
   const [activeTab, setActiveTab] = useState<Tab>(() => defaultTabFromIntent(intent));
+  const [networkOnly, setNetworkOnly] = useState(false);
 
   // Auto-switch tab when a new search result arrives with a strong doctor/hospital intent
   useEffect(() => {
     setActiveTab(defaultTabFromIntent(intent));
     setIntentConfirmed(false);
+    setNetworkOnly(false);
   }, [intent?.searchType, intent?.specialty]);
 
   const hospitals = useMemo(() => results.filter((r) => r.type === "hospital"), [results]);
   const doctors = useMemo(() => results.filter((r) => r.type === "doctor"), [results]);
 
+  const networkCount = useMemo(() => results.filter((r) => r.inNetwork || r.networkTierCode).length, [results]);
+
   const visibleResults = useMemo(() => {
-    if (activeTab === "hospital") return hospitals;
-    if (activeTab === "doctor") return doctors;
-    return results;
-  }, [activeTab, results, hospitals, doctors]);
+    const base = activeTab === "hospital" ? hospitals : activeTab === "doctor" ? doctors : results;
+    return networkOnly ? base.filter((r) => r.inNetwork || r.networkTierCode) : base;
+  }, [activeTab, results, hospitals, doctors, networkOnly]);
 
   const showDidYouMean =
     !intentConfirmed &&
@@ -176,6 +181,16 @@ export function SearchResults({ intent, results, loading, onPrompt, onContribute
               onClick={() => setActiveTab("doctor")}
             >
               👨‍⚕️ Doctors <em>{doctors.length}</em>
+            </button>
+          )}
+          {networkCount > 0 && networkCount < results.length && (
+            <button
+              type="button"
+              aria-pressed={networkOnly}
+              className={networkOnly ? styles.resultTabActive : styles.resultTab}
+              onClick={() => setNetworkOnly((v) => !v)}
+            >
+              {"✦"} {t("networkMatch.badgeNetwork")} <em>{networkCount}</em>
             </button>
           )}
         </div>

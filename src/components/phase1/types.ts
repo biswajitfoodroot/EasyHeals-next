@@ -22,6 +22,8 @@ export type SearchResult = {
   verified: boolean;
   communityVerified: boolean;
   networkTierCode?: string | null;
+  /** in the EasyHeals network (a hospital with an accepted agreement, or a doctor at one) */
+  inNetwork?: boolean;
   yearsOfExperience?: number | null;
   qualifications?: string[] | null;
   specialties: string[];

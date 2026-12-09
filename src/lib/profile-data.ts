@@ -470,6 +470,7 @@ export async function getDoctorProfileBySlug(slug: string) {
         name: row.hospitalName,
         city: row.hospitalCity,
         state: row.hospitalState,
+        isNetwork: Boolean(row.hospitalIsNetwork),
         // a network hospital is reached through EasyHeals, never by its own number
         phone: hospitalContact({ phone: row.hospitalPhone }, Boolean(row.hospitalIsNetwork)).phone,
         rating: row.hospitalRating ?? 0,
