@@ -15,7 +15,7 @@ import { type ReactNode } from "react";
 import { useSessionHealth } from "@/hooks/useSessionHealth";
 import { ReauthModal } from "./ReauthModal";
 
-export function SessionHealthProvider({ children }: { children: ReactNode }) {
+export function SessionHealthProvider({ children, phoneSignIn = true }: { children: ReactNode; phoneSignIn?: boolean }) {
   const { minutesRemaining, showReauth, isExpired, onReauthSuccess, dismissWarning } = useSessionHealth();
 
   return (
@@ -26,6 +26,7 @@ export function SessionHealthProvider({ children }: { children: ReactNode }) {
           isExpired={isExpired}
           minutesRemaining={minutesRemaining}
           onSuccess={onReauthSuccess}
+          phoneSignIn={phoneSignIn}
           onDismiss={isExpired ? undefined : dismissWarning}
         />
       )}

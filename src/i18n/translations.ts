@@ -24,6 +24,8 @@ export type Dict = {
     diagnostics?: string;
     medicalTourism?: string;
   };
+  /** session-expired window: sign in again without leaving the page */
+  reauth?: { expiredTitle: string; expiredIntro: string; warnTitle: string; warnIntro: string; later: string; resend: string; resendIn: string; google: string };
   /** network match block, benefits, badges and "Get appointment help" (plan items 6, 7, 8, 11) */
   networkMatch?: { badgeNetwork: string; badgeListed: string; benefitBooking: string; benefitHospital: string; benefitPrices: string; benefitOptions: string; hospitalsTitle: string; doctorsTitle: string; treatmentTitle: string; subtitle: string; whySpecialityCity: string; whyNear: string; whySpeciality: string; whyTreatment: string; years: string; reviews: string; atHospital: string; speaks: string; book: string; helpButton: string; helpIntro: string; helpContinue: string; helpCall: string };
   /** booking: share earlier prescriptions or reports with the request */
@@ -542,6 +544,16 @@ const en: Dict = {
     helpContinue: "Continue",
     helpCall: "Prefer to call the hospital yourself?",
   },
+  reauth: {
+    expiredTitle: "Session expired",
+    expiredIntro: "Sign in again to continue where you left off.",
+    warnTitle: "Stay signed in",
+    warnIntro: "Your session ends in {n} min. Sign in again to stay signed in.",
+    later: "Remind me later",
+    resend: "Resend code",
+    resendIn: "Resend code in {n}s",
+    google: "Continue with Google",
+  },
   signIn: {
     title: "Sign in to EasyHeals",
     intro: "Use your WhatsApp number or Google account.",
@@ -1051,6 +1063,16 @@ const hi: Dict = {
     helpContinue: "आगे बढ़ें",
     helpCall: "क्या आप अस्पताल को खुद फ़ोन करना चाहते हैं?",
   },
+  reauth: {
+    expiredTitle: "सत्र समाप्त हो गया",
+    expiredIntro: "जहाँ छोड़ा था वहीं से जारी रखने के लिए फिर से साइन इन करें।",
+    warnTitle: "साइन इन बने रहें",
+    warnIntro: "आपका सत्र {n} मिनट में समाप्त हो जाएगा। साइन इन बने रहने के लिए फिर से साइन इन करें।",
+    later: "बाद में याद दिलाएँ",
+    resend: "कोड दोबारा भेजें",
+    resendIn: "{n} सेकंड में कोड दोबारा भेजें",
+    google: "Google से जारी रखें",
+  },
   signIn: {
     title: "EasyHeals में साइन इन करें",
     intro: "अपने WhatsApp नंबर या Google खाते का उपयोग करें।",
@@ -1554,6 +1576,16 @@ const mr: Dict = {
     helpContinue: "पुढे जा",
     helpCall: "तुम्हाला रुग्णालयाला स्वतः फोन करायचा आहे का?",
   },
+  reauth: {
+    expiredTitle: "सत्र संपले",
+    expiredIntro: "जिथे थांबला होतात तिथून पुढे जाण्यासाठी पुन्हा साइन इन करा.",
+    warnTitle: "साइन इन राहा",
+    warnIntro: "तुमचे सत्र {n} मिनिटांत संपेल. साइन इन राहण्यासाठी पुन्हा साइन इन करा.",
+    later: "नंतर आठवण करा",
+    resend: "कोड पुन्हा पाठवा",
+    resendIn: "{n} सेकंदांत कोड पुन्हा पाठवा",
+    google: "Google ने पुढे जा",
+  },
   signIn: {
     title: "EasyHeals मध्ये साइन इन करा",
     intro: "तुमचा WhatsApp नंबर किंवा Google खाते वापरा.",
@@ -2051,6 +2083,16 @@ const ta: Dict = {
     helpIntro: "EasyHeals உங்கள் சந்திப்பை ஏற்பாடு செய்யவும், கட்டணம் குறித்து உதவவும், அதே துறைகளைக் கொண்ட நெட்வொர்க் மருத்துவமனைகளில் தங்குதலுக்கு ஆதரவளிக்கவும் முடியும்.",
     helpContinue: "தொடரவும்",
     helpCall: "மருத்துவமனையை நீங்களே அழைக்க விரும்புகிறீர்களா?",
+  },
+  reauth: {
+    expiredTitle: "அமர்வு முடிந்தது",
+    expiredIntro: "நிறுத்திய இடத்திலிருந்து தொடர மீண்டும் உள்நுழையவும்.",
+    warnTitle: "உள்நுழைந்தே இருங்கள்",
+    warnIntro: "உங்கள் அமர்வு {n} நிமிடத்தில் முடிவடையும். தொடர்ந்து உள்நுழைந்திருக்க மீண்டும் உள்நுழையவும்.",
+    later: "பிறகு நினைவூட்டவும்",
+    resend: "குறியீட்டை மீண்டும் அனுப்பவும்",
+    resendIn: "{n} வினாடியில் குறியீட்டை மீண்டும் அனுப்பலாம்",
+    google: "Google மூலம் தொடரவும்",
   },
   signIn: {
     title: "EasyHeals-இல் உள்நுழையவும்",
@@ -2551,6 +2593,16 @@ const bn: Dict = {
     helpContinue: "এগিয়ে যান",
     helpCall: "আপনি কি নিজে হাসপাতালে ফোন করতে চান?",
   },
+  reauth: {
+    expiredTitle: "সেশন শেষ হয়েছে",
+    expiredIntro: "যেখানে ছিলেন সেখান থেকে চালিয়ে যেতে আবার সাইন ইন করুন।",
+    warnTitle: "সাইন ইন থাকুন",
+    warnIntro: "আপনার সেশন {n} মিনিটে শেষ হবে। সাইন ইন থাকতে আবার সাইন ইন করুন।",
+    later: "পরে মনে করান",
+    resend: "কোড আবার পাঠান",
+    resendIn: "{n} সেকেন্ডে কোড আবার পাঠান",
+    google: "Google দিয়ে চালিয়ে যান",
+  },
   signIn: {
     title: "EasyHeals-এ সাইন ইন করুন",
     intro: "আপনার WhatsApp নম্বর বা Google অ্যাকাউন্ট ব্যবহার করুন।",
@@ -3048,6 +3100,16 @@ const ml: Dict = {
     helpIntro: "EasyHeals-ന് നിങ്ങളുടെ അപ്പോയിന്റ്മെന്റ് ഏർപ്പാടാക്കാനും ചെലവ് മനസ്സിലാക്കാൻ സഹായിക്കാനും ഇതേ വിഭാഗങ്ങളുള്ള നെറ്റ്‌വർക്ക് ആശുപത്രികളിലെ വാസത്തിൽ പിന്തുണ നൽകാനും കഴിയും.",
     helpContinue: "തുടരുക",
     helpCall: "ആശുപത്രിയെ നേരിട്ട് വിളിക്കണോ?",
+  },
+  reauth: {
+    expiredTitle: "സെഷൻ അവസാനിച്ചു",
+    expiredIntro: "നിർത്തിയിടത്തുനിന്ന് തുടരാൻ വീണ്ടും സൈൻ ഇൻ ചെയ്യുക.",
+    warnTitle: "സൈൻ ഇൻ ചെയ്തിരിക്കുക",
+    warnIntro: "നിങ്ങളുടെ സെഷൻ {n} മിനിറ്റിനുള്ളിൽ അവസാനിക്കും. സൈൻ ഇൻ ആയി തുടരാൻ വീണ്ടും സൈൻ ഇൻ ചെയ്യുക.",
+    later: "പിന്നീട് ഓർമ്മിപ്പിക്കുക",
+    resend: "കോഡ് വീണ്ടും അയയ്ക്കുക",
+    resendIn: "{n} സെക്കൻഡിൽ കോഡ് വീണ്ടും അയയ്ക്കാം",
+    google: "Google ഉപയോഗിച്ച് തുടരുക",
   },
   signIn: {
     title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
@@ -3547,6 +3609,16 @@ const kn: Dict = {
     helpContinue: "ಮುಂದುವರಿಸಿ",
     helpCall: "ನೀವೇ ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಲು ಬಯಸುವಿರಾ?",
   },
+  reauth: {
+    expiredTitle: "ಸೆಷನ್ ಮುಗಿದಿದೆ",
+    expiredIntro: "ನಿಲ್ಲಿಸಿದ ಜಾಗದಿಂದ ಮುಂದುವರಿಯಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+    warnTitle: "ಸೈನ್ ಇನ್ ಆಗಿರಿ",
+    warnIntro: "ನಿಮ್ಮ ಸೆಷನ್ {n} ನಿಮಿಷಗಳಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ. ಸೈನ್ ಇನ್ ಆಗಿರಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+    later: "ನಂತರ ನೆನಪಿಸಿ",
+    resend: "ಕೋಡ್ ಮತ್ತೆ ಕಳುಹಿಸಿ",
+    resendIn: "{n} ಸೆಕೆಂಡ್‌ಗಳಲ್ಲಿ ಕೋಡ್ ಮತ್ತೆ ಕಳುಹಿಸಬಹುದು",
+    google: "Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ",
+  },
   signIn: {
     title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
     intro: "ನಿಮ್ಮ WhatsApp ಸಂಖ್ಯೆ ಅಥವಾ Google ಖಾತೆಯನ್ನು ಬಳಸಿ.",
@@ -4044,6 +4116,16 @@ const te: Dict = {
     helpIntro: "EasyHeals మీ అపాయింట్‌మెంట్ ఏర్పాటు చేయగలదు, ఖర్చులు అర్థం చేసుకోవడంలో సహాయం చేయగలదు, అవే విభాగాలున్న నెట్‌వర్క్ ఆసుపత్రుల్లో బసకు తోడ్పడగలదు.",
     helpContinue: "కొనసాగించండి",
     helpCall: "మీరే ఆసుపత్రికి ఫోన్ చేయాలనుకుంటున్నారా?",
+  },
+  reauth: {
+    expiredTitle: "సెషన్ ముగిసింది",
+    expiredIntro: "ఆపిన చోటు నుండి కొనసాగడానికి మళ్లీ సైన్ ఇన్ చేయండి.",
+    warnTitle: "సైన్ ఇన్‌లో ఉండండి",
+    warnIntro: "మీ సెషన్ {n} నిమిషాల్లో ముగుస్తుంది. సైన్ ఇన్‌లో ఉండటానికి మళ్లీ సైన్ ఇన్ చేయండి.",
+    later: "తర్వాత గుర్తు చేయండి",
+    resend: "కోడ్‌ను మళ్లీ పంపండి",
+    resendIn: "{n} సెకన్లలో కోడ్‌ను మళ్లీ పంపవచ్చు",
+    google: "Google తో కొనసాగండి",
   },
   signIn: {
     title: "EasyHeals లో సైన్ ఇన్ చేయండి",
@@ -4543,6 +4625,16 @@ const ar: Dict = {
     helpContinue: "متابعة",
     helpCall: "هل تفضّل الاتصال بالمستشفى بنفسك؟",
   },
+  reauth: {
+    expiredTitle: "انتهت الجلسة",
+    expiredIntro: "سجّل الدخول مرة أخرى لمتابعة ما كنت تفعله.",
+    warnTitle: "ابقَ مسجّلاً",
+    warnIntro: "ستنتهي جلستك خلال {n} دقيقة. سجّل الدخول مرة أخرى لتبقى مسجّلاً.",
+    later: "ذكّرني لاحقاً",
+    resend: "إعادة إرسال الرمز",
+    resendIn: "إعادة إرسال الرمز بعد {n} ثانية",
+    google: "المتابعة باستخدام Google",
+  },
   signIn: {
     title: "تسجيل الدخول إلى EasyHeals",
     intro: "استخدم رقم واتساب الخاص بك أو حساب Google.",
@@ -5040,6 +5132,16 @@ const si: Dict = {
     helpIntro: "EasyHeals හට ඔබේ පත්වීම සකස් කිරීමටත්, මිල ගණන් අවබෝධ කරගැනීමට උදව් කිරීමටත්, එකම අංශ ඇති ජාල රෝහල්වල නේවාසික කාලයේ සහාය ලබාදීමටත් හැකිය.",
     helpContinue: "ඉදිරියට යන්න",
     helpCall: "ඔබටම රෝහලට ඇමතීමට අවශ්‍යද?",
+  },
+  reauth: {
+    expiredTitle: "සැසිය අවසන් විය",
+    expiredIntro: "ඔබ නතර කළ තැන සිට ඉදිරියට යාමට නැවත පිවිසෙන්න.",
+    warnTitle: "පිවිසී සිටින්න",
+    warnIntro: "ඔබේ සැසිය විනාඩි {n} කින් අවසන් වේ. පිවිසී සිටීමට නැවත පිවිසෙන්න.",
+    later: "පසුව මතක් කරන්න",
+    resend: "කේතය නැවත යවන්න",
+    resendIn: "තත්පර {n} කින් කේතය නැවත යවන්න",
+    google: "Google සමඟ ඉදිරියට යන්න",
   },
   signIn: {
     title: "EasyHeals වෙත පුරනය වන්න",
