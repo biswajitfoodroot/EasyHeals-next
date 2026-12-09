@@ -26,6 +26,21 @@ const ADMIN_COOKIE = "easyheals_next_session";
 const ADMIN_COOKIE_V2 = "eh_admin_session"; // new name (Task 1.2b migration)
 const PATIENT_COOKIE = "eh_patient_session";
 
+const SEARCH_PAGES = new Set(["/ask", "/hospitals", "/doctors", "/treatments", "/diagnostics"]);
+
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://www.googletagmanager.com https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https:",
+  "frame-src https://accounts.google.com https://api.razorpay.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const requestId = globalThis.crypto.randomUUID();
@@ -109,6 +124,12 @@ export function proxy(req: NextRequest) {
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // Content security policy in report-only mode: breaks nothing, and the browser console lists what a strict policy would block
+  response.headers.set("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY);
+  // search results typed by a person stay out of Google, while their links are still followed
+  if (SEARCH_PAGES.has(pathname) && (req.nextUrl.searchParams.has("q") || req.nextUrl.searchParams.has("query"))) {
+    response.headers.set("X-Robots-Tag", "noindex, follow");
+  }
   response.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=(self)");
 
   return response;

@@ -13,6 +13,7 @@ import { like, or, eq, and } from "drizzle-orm";
 import { db } from "@/db/client";
 import { hospitals, doctors } from "@/db/schema";
 import { redisGet, redisSet, redisIncr } from "@/lib/core/redis";
+import { specialitiesFromText } from "@/lib/search-synonyms";
 import { AppError, withErrorHandler } from "@/lib/errors/app-error";
 
 interface Suggestion {
@@ -20,6 +21,7 @@ interface Suggestion {
   type: "hospital" | "doctor" | "specialty";
   slug?: string;
   city?: string;
+  url?: string;
 }
 
 // Common specialties for prefix matching
@@ -76,7 +78,14 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
     s.toLowerCase().startsWith(queryLower),
   ).slice(0, 2);
   for (const spec of matchedSpecialties) {
-    suggestions.push({ label: spec, type: "specialty" });
+    suggestions.push({ label: spec, type: "specialty", url: `/doctors?q=${encodeURIComponent(spec)}` });
+  }
+  // everyday words in any of the 10 languages (e.g. "heart", "बुखार") map to a speciality
+  for (const spec of specialitiesFromText(q).slice(0, 2)) {
+    const label = spec.charAt(0).toUpperCase() + spec.slice(1);
+    if (!suggestions.some((s) => s.label.toLowerCase() === spec.toLowerCase())) {
+      suggestions.push({ label, type: "specialty", url: `/doctors?q=${encodeURIComponent(label)}` });
+    }
   }
 
   // 2. Hospital name prefix matches

@@ -18,6 +18,7 @@ import { hashPhone, encryptPhone } from "@/lib/security/encryption";
 import { createPatientSession } from "@/lib/core/patient-session";
 import { normalisePhone, verifyCode } from "@/lib/sign-in/codes";
 import { sendSignInCode } from "@/lib/sign-in/channel";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -44,6 +45,9 @@ function phoneOrError(input: string): string {
 // Codes go on WhatsApp (no SMS); limits and storage live in lib/sign-in/codes.
 
 async function handleSend(req: NextRequest): Promise<Response> {
+  // one address may not try many numbers (the per-number limit lives in lib/sign-in/codes)
+  const limited = await rateLimitResponse(req, "otp_send", 10, 600);
+  if (limited) return limited;
   const payload = await req.json().catch(() => null);
   const parsed = sendSchema.safeParse(payload);
   if (!parsed.success) {
@@ -63,6 +67,8 @@ async function handleSend(req: NextRequest): Promise<Response> {
 // ── POST /api/v1/auth/otp/verify ──────────────────────────────────────────────
 
 async function handleVerify(req: NextRequest): Promise<Response> {
+  const limited = await rateLimitResponse(req, "otp_verify", 30, 600);
+  if (limited) return limited;
   const payload = await req.json().catch(() => null);
   const parsed = verifySchema.safeParse(payload);
   if (!parsed.success) {

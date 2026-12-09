@@ -78,7 +78,7 @@ export async function listHospitalsFilterMeta() {
   }));
 }
 
-export async function listDoctorsDirectory(limit = 100, offset = 0, q?: string, city?: string) {
+export async function listDoctorsDirectory(limit = 100, offset = 0, q?: string, city?: string, speaks?: string) {
   const rows = await db
     .select({
       id: doctors.id,
@@ -97,6 +97,7 @@ export async function listDoctorsDirectory(limit = 100, offset = 0, q?: string, 
     .where(and(
       eq(doctors.isActive, true),
       city ? eq(doctors.city, city) : undefined,
+      speaks ? like(doctors.languages, `%"${speaks}"%`) : undefined,
       q?.trim() ? or(
         like(doctors.fullName, `%${q.trim()}%`),
         like(doctors.specialization, `%${q.trim()}%`),

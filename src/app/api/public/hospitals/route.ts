@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { rateLimitResponse } from "@/lib/security/rate-limit";
+
 import { listHospitalsDirectory, NETWORK_DIRECTORY_LIMIT } from "@/lib/profile-data";
 import { normalizeCityName } from "@/lib/strings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  // a person pages through a list a few times a minute; a scraper does not
+  const limited = await rateLimitResponse(req, "public_list", 60, 60);
+  if (limited) return limited;
   const offset = Math.max(0, Number(req.nextUrl.searchParams.get("offset") ?? 0));
   const q = req.nextUrl.searchParams.get("q") ?? undefined;
   const city = req.nextUrl.searchParams.get("city") ?? undefined;

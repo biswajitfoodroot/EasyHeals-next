@@ -52,6 +52,7 @@ const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
       { href: "/admin/medicaltourism", label: "Medical Tourism", icon: "🌏", roles: ["owner", "admin", "admin_manager", "advisor"] },
       { href: "/admin/specialities", label: "Specialities", icon: "🗂️", roles: OWNERS_ADMINS },
       { href: "/admin/seo-keywords", label: "SEO keywords", icon: "🔎", roles: OWNERS_ADMINS },
+      { href: "/admin/demand", label: "Demand report", icon: "📈", roles: OWNERS_ADMINS },
       { href: "/admin?tab=patients",     label: "Patients",     icon: "🧑‍⚕️", roles: OWNERS_ADMINS },
       { href: "/admin?tab=providers",    label: "Providers",    icon: "🏥",    roles: ALL_STAFF },
       { href: "/admin?tab=doctors",      label: "Doctors",      icon: "👨‍⚕️",  roles: CONTENT_EDITORS },
