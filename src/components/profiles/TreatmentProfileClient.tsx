@@ -4,7 +4,9 @@ import type React from "react";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 
+import NetworkMatchBlock from "@/components/profiles/NetworkMatchBlock";
 import { useTranslations } from "@/i18n/LocaleContext";
+import type { NetworkMatchCard } from "@/lib/network-match";
 import { stripMarkdown } from "@/lib/strings";
 import styles from "@/components/profiles/profiles.module.css";
 import { slugify } from "@/lib/strings";
@@ -75,6 +77,9 @@ type Props = {
     treatment: TreatmentData;
     relatedHospitals: TreatmentHospital[];
     relatedDoctors: TreatmentDoctor[];
+    /** EasyHeals network hospitals and specialists for this treatment */
+    networkMatches?: NetworkMatchCard[];
+    networkDoctors?: NetworkMatchCard[];
   };
 };
 
@@ -303,6 +308,10 @@ export function TreatmentProfileClient({ data }: Props) {
             </div>
           </div>
         </header>
+
+        {/* Where to get this treatment: EasyHeals network hospitals and specialists first */}
+        <NetworkMatchBlock kind="treatment" items={data.networkMatches ?? []} />
+        <NetworkMatchBlock kind="doctors" items={data.networkDoctors ?? []} />
 
         {/* ── Tabs ── */}
         <div className={styles.tabs} role="tablist" aria-label="Treatment profile tabs">

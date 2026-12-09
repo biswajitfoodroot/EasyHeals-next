@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { TreatmentProfileClient } from "@/components/profiles/TreatmentProfileClient";
+import { db } from "@/db/client";
+import { networkDoctorMatches, networkHospitalsForTreatment, specialityOfTreatment } from "@/lib/network-match";
 import { getTreatmentProfileBySlug } from "@/lib/profile-data";
 import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildMetadata, buildTreatmentJsonLd } from "@/lib/seo";
 import { getTreatmentData, getSpecialtyData } from "@/lib/treatment-content";
@@ -57,6 +59,11 @@ export default async function TreatmentDetailPage({ params }: Params) {
 
   const { treatment } = profile;
 
+  // where to get this treatment: network hospitals of its speciality; never breaks the page
+  const networkMatches = await networkHospitalsForTreatment(db, { treatmentId: treatment.id, treatmentTitle: treatment.title }).catch(() => []);
+  const speciality = await specialityOfTreatment(db, treatment.title).catch(() => null);
+  const networkDoctors = speciality ? await networkDoctorMatches(db, { city: null, specialization: speciality }).catch(() => []) : [];
+
   const jsonLd = [
     buildTreatmentJsonLd(treatment),
     buildBreadcrumbJsonLd([
@@ -72,7 +79,7 @@ export default async function TreatmentDetailPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <TreatmentProfileClient data={profile} />
+      <TreatmentProfileClient data={{ ...profile, networkMatches, networkDoctors }} />
     </>
   );
 }

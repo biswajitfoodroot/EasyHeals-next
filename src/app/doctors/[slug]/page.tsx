@@ -4,6 +4,7 @@ import { eq, and } from "drizzle-orm";
 
 import { DoctorProfileClient } from "@/components/profiles/DoctorProfileClient";
 import { doctorContact } from "@/lib/network-contact";
+import { networkDoctorMatches } from "@/lib/network-match";
 import { getDoctorProfileBySlug } from "@/lib/profile-data";
 import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildDoctorJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
@@ -65,6 +66,13 @@ export default async function DoctorDetailPage({ params }: Params) {
   // hospital was already cleared when the profile was read (see getDoctorProfileBySlug).
   const shownDoctor = doctorContact(doctor, Boolean(networkTierCode));
 
+  // network specialists of the same speciality, nearest first (replaces the old "nearby" list); never breaks the page
+  const networkMatches = await networkDoctorMatches(db, {
+    doctorId: doctor.id,
+    city: doctor.city ?? profile.affiliations?.[0]?.hospital?.city ?? null,
+    specialization: doctor.specialization,
+  }).catch(() => []);
+
   const jsonLd = [
     buildDoctorJsonLd(shownDoctor),
     buildBreadcrumbJsonLd([
@@ -80,7 +88,7 @@ export default async function DoctorDetailPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <DoctorProfileClient data={{ ...profile, doctor: shownDoctor, networkTierCode }} />
+      <DoctorProfileClient data={{ ...profile, doctor: shownDoctor, networkTierCode, networkMatches }} />
     </>
   );
 }

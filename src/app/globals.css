@@ -568,3 +568,25 @@ body {
 [data-theme="light"] > section[aria-label] article small { color: #8FA39A !important; }
 [data-theme="light"] > section[aria-label] article a { border: 1px solid #D0E4D8 !important; background: #F8FAF9 !important; color: #5A7367 !important; text-decoration: none !important; }
 [data-theme="light"] > section[aria-label] article a:first-of-type { background: #E6F5EC !important; color: #1B8A4A !important; border-color: rgba(27,138,74,0.2) !important; }
+
+/* EasyHeals network benefits: small chips, the same wherever they appear (NetworkBenefits) */
+.ehBenefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ehBenefit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}

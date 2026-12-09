@@ -8,6 +8,8 @@ import AuthBookingModal from "@/components/AuthBookingModal";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
 import RevealPhone from "@/components/common/RevealPhone";
+import NetworkMatchBlock from "@/components/profiles/NetworkMatchBlock";
+import type { NetworkMatchCard } from "@/lib/network-match";
 import { ReferencesEditsPanel } from "@/components/profiles/ReferencesEditsPanel";
 import styles from "@/components/profiles/profiles.module.css";
 import type { SearchResult } from "@/components/phase1/types";
@@ -94,6 +96,10 @@ type DoctorProfileClientProps = {
     pastAffiliations: PastAffiliation[];
     nearbyDoctors: NearbyDoctor[];
     networkTierCode?: string | null;
+    /** works at an EasyHeals network hospital */
+    atNetworkHospital?: boolean;
+    /** EasyHeals network specialists of the same speciality (replaces the old nearby list) */
+    networkMatches?: NetworkMatchCard[];
   };
 };
 
@@ -293,7 +299,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
                   className={styles.primaryAction}
                   onClick={() => setModalOpen(true)}
                 >
-                  {t("common.bookAppointment")}
+                  {data.networkTierCode || data.atNetworkHospital ? t("common.bookAppointment") : t("networkMatch.helpButton")}
                 </button>
                 {doctor.phone && <RevealPhone phone={doctor.phone} className={styles.secondaryAction} />}
               </div>
@@ -346,6 +352,13 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
         </header>
 
       </div>{/* end hero container */}
+
+      {/* Outside the network: EasyHeals network specialists of the same speciality, high on the page */}
+      {!(data.networkTierCode || data.atNetworkHospital) && (
+        <div className={styles.container}>
+          <NetworkMatchBlock kind="doctors" items={data.networkMatches ?? []} />
+        </div>
+      )}
 
       {/* ── Tab Nav (own container so negative margins bleed correctly) ── */}
       <div className={styles.container}>
@@ -698,32 +711,17 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
         <ReferencesEditsPanel entityType="doctor" entityId={doctor.id} />
       </div>
 
-      {/* ── Nearby Doctors (always visible, below all tabs) ── */}
-      {data.nearbyDoctors.length > 0 && (
+      {/* ── More EasyHeals network specialists (network pages) ── */}
+      {(data.networkTierCode || data.atNetworkHospital) && (
         <div className={styles.container} style={{ minWidth: 0, marginTop: "40px" }}>
-          <div className={styles.relatedSection} style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
-            <h3 className={styles.relatedTitle}>👨‍⚕️ {t("doctor.nearbyDoctors")}</h3>
-            <div className={styles.relatedScroll}>
-              {data.nearbyDoctors.map((item) => (
-                <Link key={item.id} href={item.profileUrl} className={styles.relatedCard}>
-                  <span className={styles.relatedCardName}>{item.fullName}</span>
-                  <span className={styles.relatedCardSub}>
-                    {item.specialization ?? t("common.specialist")}{item.city ? ` · ${item.city}` : ""}
-                  </span>
-                  <span className={styles.relatedCardBadge}>
-                    ★ {item.reviewCount === 0 ? "4.0" : item.rating.toFixed(1)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
+          <NetworkMatchBlock kind="doctors" items={data.networkMatches ?? []} />
         </div>
       )}
 
       {/* ── Mobile sticky bar ── */}
       <div className={styles.mobileBar}>
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
-          {t("common.bookAppointment")}
+          {data.networkTierCode || data.atNetworkHospital ? t("common.bookAppointment") : t("networkMatch.helpButton")}
         </button>
         {doctor.phone && <RevealPhone phone={doctor.phone} icon="" />}
       </div>
@@ -736,6 +734,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
         doctorHospitals={data.affiliations.map((a) => ({ id: a.hospital.id, name: a.hospital.name, city: a.hospital.city }))}
         hospitalId={data.affiliations.length === 1 ? data.affiliations[0].hospital.id : undefined}
         hospitalName={data.affiliations.length === 1 ? data.affiliations[0].hospital.name : undefined}
+        isNetworkPartner={Boolean(data.networkTierCode || data.atNetworkHospital)}
       />
 
       <ContributeModal

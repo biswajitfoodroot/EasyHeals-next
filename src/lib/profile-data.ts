@@ -455,6 +455,8 @@ export async function getDoctorProfileBySlug(slug: string) {
       consultationHours: parseJsonRecord(doctor.consultationHours),
       locationLabel: [doctor.city, doctor.state].filter(Boolean).join(", "),
     },
+    /** works at an EasyHeals network hospital: booking goes through EasyHeals */
+    atNetworkHospital,
     affiliations: affiliationRows.map((row) => ({
       affiliationId: row.affiliationId,
       role: row.role,

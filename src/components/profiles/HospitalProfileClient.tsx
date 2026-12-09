@@ -9,7 +9,8 @@ import AuthBookingModal, { type BookingDoctor } from "@/components/AuthBookingMo
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
 import RevealPhone from "@/components/common/RevealPhone";
-import HospitalMiniCard from "@/components/profiles/HospitalMiniCard";
+import NetworkMatchBlock from "@/components/profiles/NetworkMatchBlock";
+import type { NetworkMatchCard } from "@/lib/network-match";
 import { ReferencesEditsPanel } from "@/components/profiles/ReferencesEditsPanel";
 import styles from "@/components/profiles/profiles.module.css";
 import type { SearchResult } from "@/components/phase1/types";
@@ -105,6 +106,8 @@ type HospitalProfileClientProps = {
     nearbyHospitals: NearbyHospital[];
     reviews: PatientReview[];
     networkTierCode?: string | null;
+    /** EasyHeals network hospitals with the same departments (replaces the old nearby list) */
+    networkMatches?: NetworkMatchCard[];
   };
 };
 
@@ -400,7 +403,7 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
                       <EasyHealsNetworkBadge tierCode={data.networkTierCode} compact />
                     )}
                     {!data.networkTierCode && (
-                      <span className={styles.heroVerifiedBadge}>✓ {t("common.verified")}</span>
+                      <span className={styles.heroVerifiedBadge}>{t("networkMatch.badgeListed")}</span>
                     )}
                     <span className={styles.heroRatingBadge}>
                       ★ {ratingText(data.hospital.rating, data.hospital.reviewCount)}
@@ -486,7 +489,7 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
               </div>
               <div className={styles.actionsMain}>
                 <button type="button" className={styles.primaryAction} onClick={() => setModalOpen(true)}>
-                  📅 {t("common.bookAppointment")}
+                  📅 {data.networkTierCode ? t("common.bookAppointment") : t("networkMatch.helpButton")}
                 </button>
                 {data.hospital.phone ? (data.networkTierCode ? (
                   <a href={`tel:${data.hospital.phone}`} className={styles.secondaryAction}>
@@ -546,6 +549,13 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
           </div>
         </header>
       </div>
+
+      {/* Outside the network: EasyHeals network hospitals with the same departments, high on the page */}
+      {!data.networkTierCode && (
+        <div className={styles.container}>
+          <NetworkMatchBlock kind="hospitals" items={data.networkMatches ?? []} />
+        </div>
+      )}
 
       {/* ── Tab Nav ── */}
       <div className={styles.container}>
@@ -1022,32 +1032,16 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
         <ReferencesEditsPanel entityType="hospital" entityId={data.hospital.id} />
       </div>
 
-      {/* ── Related: Similar Hospitals ── */}
-      {data.nearbyHospitals.length > 0 && (
+      {/* ── Related: more EasyHeals network hospitals (network pages) ── */}
+      {data.networkTierCode && (
         <div className={styles.container} style={{ minWidth: 0, marginTop: "40px" }}>
-          <div className={styles.relatedSection} style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
-            <h3 className={styles.relatedTitle}>🏥 {t("hospital.nearby")}</h3>
-            <div className={styles.relatedScroll}>
-              {data.nearbyHospitals.slice(0, 8).map((item) => (
-                <HospitalMiniCard
-                  key={item.id}
-                  id={item.id}
-                  name={item.name}
-                  profileUrl={item.profileUrl}
-                  city={item.city}
-                  state={item.state}
-                  rating={item.rating}
-                  specialties={item.specialties}
-                />
-              ))}
-            </div>
-          </div>
+          <NetworkMatchBlock kind="hospitals" items={data.networkMatches ?? []} />
         </div>
       )}
 
       <div className={styles.mobileBar}>
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
-          {t("common.bookAppointment")}
+          {data.networkTierCode ? t("common.bookAppointment") : t("networkMatch.helpButton")}
         </button>
         {data.hospital.phone ? (data.networkTierCode ? (
           <a href={`tel:${data.hospital.phone}`}>{t("common.callNow")}</a>

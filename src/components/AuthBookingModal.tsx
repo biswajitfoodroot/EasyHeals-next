@@ -3,6 +3,9 @@
 import { FormEvent, useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast/ToastContext";
+import NetworkBenefits from "@/components/common/NetworkBenefits";
+import RevealPhone from "@/components/common/RevealPhone";
+import { useTranslations } from "@/i18n/LocaleContext";
 
 export type BookingHospital = { id: string; name: string; city?: string | null };
 export type BookingDoctor   = { id: string; name: string; specialty?: string | null; avatarUrl?: string | null };
@@ -44,6 +47,9 @@ export default function AuthBookingModal({
 }: Props) {
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useTranslations();
+  // outside the network the patient first sees what EasyHeals can arrange, then continues to the normal form
+  const [helpAccepted, setHelpAccepted] = useState(false);
 
   // ── Doctor booking path: choose which hospital ──────────────────────────────
   const needsHospitalPick = !hospitalIdProp && doctorHospitals && doctorHospitals.length > 1;
@@ -110,6 +116,7 @@ export default function AuthBookingModal({
     setNotes("");
     setApptType("in_person");
     setAppointmentId(null);
+    setHelpAccepted(false);
     setSelectedDept(null);
     setSelectedDoctor(null);
     if (!hospitalIdProp) setSelectedHospital(doctorHospitals?.length === 1 ? doctorHospitals[0] : null);
@@ -169,8 +176,8 @@ export default function AuthBookingModal({
     }
   }
 
-  /* ── Non-network hospital: call-to-book screen ── */
-  if (!isNetworkPartner) {
+  /* ── Outside the network: what EasyHeals can arrange, then the normal request form ── */
+  if (!isNetworkPartner && !helpAccepted) {
     return (
       <div
         className="fixed inset-0 z-[9999] flex items-end sm:items-center sm:justify-center sm:p-4 bg-black/60 backdrop-blur-sm"
@@ -179,6 +186,7 @@ export default function AuthBookingModal({
         <div
           className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-sm overflow-hidden"
           onClick={(e) => e.stopPropagation()}
+          style={{ maxHeight: "92dvh", overflowY: "auto" }}
         >
           <div className="flex justify-center pt-3 pb-1 sm:hidden">
             <div style={{ width: 36, height: 4, borderRadius: 999, background: "#D0E4D8" }} />
@@ -186,33 +194,31 @@ export default function AuthBookingModal({
           <div className="px-6 py-4 flex justify-between items-start" style={{ background: "#1B8A4A" }}>
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-green-200">EasyHeals</p>
-              <h2 className="text-white text-lg font-bold mt-0.5">Book Appointment</h2>
-              {hospitalNameProp && <p className="text-sm mt-0.5 text-green-100">{hospitalNameProp}</p>}
+              <h2 className="text-white text-lg font-bold mt-0.5">{t("networkMatch.helpButton")}</h2>
+              {(doctorNameProp || hospitalNameProp) && (
+                <p className="text-sm mt-0.5 text-green-100">{doctorNameProp ? `Dr. ${doctorNameProp.replace(/^Dr\.?\s*/i, "")}` : hospitalNameProp}</p>
+              )}
             </div>
-            <button onClick={handleClose} className="text-white/70 hover:text-white text-2xl leading-none mt-1">×</button>
+            <button onClick={handleClose} aria-label="Close" className="text-white/70 hover:text-white text-2xl leading-none mt-1 min-h-[44px] min-w-[44px]">×</button>
           </div>
-          <div className="p-6 text-center space-y-4">
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-4xl">📞</div>
-            <div>
-              <h3 className="text-base font-bold text-gray-900">Call to Book</h3>
-              <p className="text-sm text-gray-500 mt-1">
-                Online booking is available for EasyHeals Network partners.<br />
-                Please contact this hospital directly to schedule your appointment.
-              </p>
-            </div>
-            {hospitalPhone ? (
-              <a
-                href={`tel:${hospitalPhone}`}
-                className="flex items-center justify-center gap-2 w-full py-3 text-white font-bold rounded-xl text-sm"
-                style={{ background: "#1B8A4A" }}
-              >
-                <span>📞</span>
-                {hospitalPhone}
-              </a>
-            ) : (
-              <p className="text-sm text-gray-400 italic">Phone number not listed. Please visit the hospital website.</p>
+          <div className="p-6 space-y-4">
+            <p className="text-sm text-gray-600">{t("networkMatch.helpIntro")}</p>
+            <NetworkBenefits />
+            <button
+              type="button"
+              onClick={() => setHelpAccepted(true)}
+              className="w-full min-h-[48px] py-3 text-white font-bold rounded-xl text-sm"
+              style={{ background: "#E8401C" }}
+            >
+              {t("networkMatch.helpContinue")}
+            </button>
+            {hospitalPhone && (
+              <div className="pt-3 border-t border-slate-100 text-center space-y-1">
+                <p className="text-xs text-gray-500">{t("networkMatch.helpCall")}</p>
+                <RevealPhone phone={hospitalPhone} className="text-sm font-semibold text-green-700 underline min-h-[44px]" icon="" />
+              </div>
             )}
-            <button onClick={handleClose} className="w-full py-2 text-sm text-gray-500 hover:text-gray-700">Close</button>
+            <button onClick={handleClose} className="w-full py-2 text-sm text-gray-500 hover:text-gray-700 min-h-[44px]">{t("common.cancel")}</button>
           </div>
         </div>
       </div>

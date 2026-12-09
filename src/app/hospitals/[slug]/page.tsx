@@ -4,6 +4,7 @@ import { eq, and } from "drizzle-orm";
 
 import { HospitalProfileClient } from "@/components/profiles/HospitalProfileClient";
 import { hospitalContact } from "@/lib/network-contact";
+import { networkHospitalMatches } from "@/lib/network-match";
 import { getHospitalProfileBySlug } from "@/lib/profile-data";
 import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
@@ -69,6 +70,18 @@ export default async function HospitalDetailPage({ params }: Params) {
   const isNetwork = Boolean(networkTierCode);
   const shownHospital = hospitalContact(hospital, isNetwork);
 
+  // network hospitals with the same departments (replaces the old "nearby" list); never breaks the page
+  const networkMatches = await networkHospitalMatches(db, {
+    hospitalId: hospital.id,
+    city: hospital.city,
+    latitude: hospital.latitude,
+    longitude: hospital.longitude,
+    // many hospitals list no departments: then use what their affiliated doctors practise
+    departments: hospital.specialties.length > 0
+      ? hospital.specialties
+      : profile.doctors.flatMap((doctor) => [doctor.specialization, ...doctor.specialties]).filter((name): name is string => Boolean(name)),
+  }).catch(() => []);
+
   const jsonLd = [
     buildHospitalJsonLd(isNetwork ? { ...hospital, phone: null, email: null } : hospital),
     buildBreadcrumbJsonLd([
@@ -84,7 +97,7 @@ export default async function HospitalDetailPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <HospitalProfileClient data={{ ...profile, hospital: shownHospital, networkTierCode }} />
+      <HospitalProfileClient data={{ ...profile, hospital: shownHospital, networkTierCode, networkMatches }} />
     </>
   );
 }
