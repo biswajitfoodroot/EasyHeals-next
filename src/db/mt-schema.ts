@@ -198,3 +198,28 @@ export const mtReplyTemplates = sqliteTable("mt_reply_templates", {
   updatedByUserId: text("updated_by_user_id"),
   updatedAt: updatedAt(),
 });
+
+/**
+ * Prescriptions and reports a patient attached to an enquiry (private blob storage). A file is stored when
+ * the WhatsApp number is verified, belongs to that number until an enquiry claims it, and is sent to the
+ * CRM's Docs tab with the lead. SQL: drizzle/mt/0004_enquiry_files.sql.
+ */
+export const mtEnquiryFiles = sqliteTable(
+  "mt_enquiry_files",
+  {
+    id: id(),
+    phoneHash: text("phone_hash").notNull(),
+    enquiryId: text("enquiry_id"),
+    pathname: text("pathname").notNull(),
+    url: text("url").notNull(),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    crmDeliveredAt: timestamp("crm_delivered_at"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("mt_enquiry_files_phone_idx").on(table.phoneHash, table.createdAt),
+    index("mt_enquiry_files_enquiry_idx").on(table.enquiryId),
+  ],
+);

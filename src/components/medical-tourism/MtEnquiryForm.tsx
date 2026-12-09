@@ -79,6 +79,17 @@ export function EnquiryFields({ content, idPrefix = "", className }: { content: 
   );
 }
 
+/** "Step 2 of 3 · About you" with a progress bar, shared by the popup steps. */
+export function StepLabel({ step, text }: { step: 1 | 2 | 3; text: Pick<MtContent["enquiry"], "step" | "stepNeed" | "stepDetails" | "stepConfirm"> }) {
+  const name = [text.stepNeed, text.stepDetails, text.stepConfirm][step - 1];
+  return (
+    <div className="step-label">
+      <p>{text.step.replace("{n}", String(step))} · <strong>{name}</strong></p>
+      <div className="step-bar" role="presentation"><span style={{ inlineSize: `${(step / 3) * 100}%` }} /></div>
+    </div>
+  );
+}
+
 export function MtEnquiryForm({ content }: { content: FormContent }) {
   const { draft, updateDraft } = useMt();
   const text = content.enquiry;
@@ -104,8 +115,14 @@ export function MtEnquiryForm({ content }: { content: FormContent }) {
 export function HospitalEnquiry({ content }: { content: FormContent }) {
   return (
     <div className="dialog-content">
+      <StepLabel step={1} text={content.enquiry} />
       <p>{content.enquiry.dialogIntro}</p>
       <EnquiryFields content={content} idPrefix="dialog-" className="dialog-form dialog-form-flush" />
+      <ul className="trust-points">
+        {content.enquiry.trust.map((point) => (
+          <li key={point.title}><span aria-hidden="true">✓</span><span><strong>{point.title}</strong> {point.text}</span></li>
+        ))}
+      </ul>
     </div>
   );
 }

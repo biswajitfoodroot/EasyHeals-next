@@ -276,7 +276,7 @@ export function MobileActions({ text, enquiryHref }: { text: MtContent["mobile"]
 
   return (
     <div className="mobile-actions" hidden={!visible}>
-      <a className="button" href={enquiryHref}>{text.enquire} <span className="mt-arrow" aria-hidden="true">→</span></a>
+      <a className="button" href={enquiryHref} onClick={(event) => { event.preventDefault(); openDialog({ type: "enquiry" }); }}>{text.enquire} <span className="mt-arrow" aria-hidden="true">→</span></a>
       <button className="button button-ghost" type="button" onClick={() => openDialog({ type: "contact", channel: "whatsapp" })}>
         <span className="chat-icon" aria-hidden="true" /> {text.whatsapp}
       </button>

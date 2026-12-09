@@ -42,7 +42,7 @@ async function main() {
       await client.execute(statement);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/^ALTER TABLE .* ADD COLUMN/i.test(statement) && /duplicate column/i.test(message)) {
+      if (/ALTER TABLE\s+\w+\s+ADD COLUMN/i.test(statement) && /duplicate column/i.test(message)) {
         skipped++;
         continue;
       }

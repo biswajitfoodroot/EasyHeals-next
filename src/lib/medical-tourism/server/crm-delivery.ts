@@ -7,7 +7,7 @@
  */
 import { and, asc, count, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
 
-import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents } from "@/db/mt-schema";
+import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents, mtEnquiryFiles } from "@/db/mt-schema";
 import { getMtContent } from "@/lib/medical-tourism/content";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
@@ -16,6 +16,7 @@ import { decryptPhone as decrypt } from "@/lib/security/encryption";
 
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "./crm-client";
 import type { MtDb } from "./db";
+import { deliverFiles } from "./enquiry-files";
 
 const MINUTE = 60 * 1000;
 const LOCK_MS = 2 * MINUTE;
@@ -189,6 +190,8 @@ export async function deliverEnquiry(db: MtDb, crm: CrmClient, enquiryId: string
 
   try {
     const lead = await send(crm, enquiry);
+    // best effort: a file that cannot go now is retried by the scheduled cycle
+    await deliverFiles(db, crm, enquiryId, lead.id, enquiry.ref, now).catch(() => 0);
     await db.update(mtCrmDeliveries).set({
       state: "delivered", crmLeadId: lead.id, crmRef: lead.refId, match: lead.match, previousRef: lead.previousRef,
       attempts: claim.attempts + 1, lockedUntil: null, lastError: null, deliveredAt: now, crmMissing: false, updatedAt: now,
@@ -271,6 +274,21 @@ export async function runCrmCycle(db: MtDb, crm: CrmClient, now = new Date(), cl
     if (!timeLeft()) return result;
     const outcome = await deliverEnquiry(db, crm, id, now);
     if (outcome !== "skipped") result[outcome]++;
+  }
+
+  // files that could not be sent with their lead (CRM or storage was briefly unavailable)
+  // the table may not exist yet on a database that has not been updated: never let that stop the cycle
+  const unsent = await db
+    .select({ enquiryId: mtEnquiryFiles.enquiryId, leadId: mtCrmDeliveries.crmLeadId, ref: mtEnquiries.ref })
+    .from(mtEnquiryFiles)
+    .innerJoin(mtCrmDeliveries, eq(mtCrmDeliveries.enquiryId, mtEnquiryFiles.enquiryId))
+    .innerJoin(mtEnquiries, eq(mtEnquiries.id, mtEnquiryFiles.enquiryId))
+    .where(and(isNull(mtEnquiryFiles.crmDeliveredAt), eq(mtCrmDeliveries.state, "delivered")))
+    .limit(10)
+    .catch(() => []);
+  for (const row of unsent) {
+    if (!timeLeft()) return result;
+    if (row.enquiryId && row.leadId) await deliverFiles(db, crm, row.enquiryId, row.leadId, row.ref, now).catch(() => 0);
   }
 
   const stale = await db

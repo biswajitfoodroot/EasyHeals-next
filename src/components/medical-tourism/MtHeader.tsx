@@ -10,6 +10,8 @@ import { audienceCookie, readAudience } from "@/lib/audience";
 import { siteLocaleCookie } from "@/lib/languages";
 import { mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
 
+import { useMt } from "./MtProvider";
+
 export type LanguageOption = { code: MtLanguageCode; name: string };
 
 export function MtHeader({
@@ -24,6 +26,7 @@ export function MtHeader({
   enquiryHref: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { openDialog } = useMt();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -92,7 +95,8 @@ export function MtHeader({
             {text.indiaSite}
           </Link>
         </nav>
-        <a className="button button-small header-cta" href={enquiryHref}>
+        {/* opens the enquiry popup on every page; the address stays a working fallback without scripts */}
+        <a className="button button-small header-cta" href={enquiryHref} onClick={(event) => { event.preventDefault(); setMenuOpen(false); openDialog({ type: "enquiry" }); }}>
           {text.cta} <span aria-hidden="true">↗</span>
         </a>
       </div>

@@ -22,7 +22,7 @@ import { crmSummary, deliverEnquiry, matchCrmHospital, resendEnquiry, runCrmCycl
 import { profileSchema, saveProfile } from "@/lib/medical-tourism/server/directory";
 import { createEnquiry, enquirySchema, getEnquiry, listEnquiries } from "@/lib/medical-tourism/server/enquiries";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 

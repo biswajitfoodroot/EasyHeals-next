@@ -90,7 +90,7 @@ export function MtDialogs({
 
   return (
     // "sheet" slides from the bottom on phones and keeps its title bar while scrolling
-    <dialog ref={ref} className={dialog?.type === "partners" || dialog?.type === "partnerRequest" ? "sheet" : undefined} aria-labelledby="mt-dialog-title" onClose={closeDialog}>
+    <dialog ref={ref} className={dialog?.type === "partners" || dialog?.type === "partnerRequest" || dialog?.type === "enquiry" || dialog?.type === "contactStep" ? "sheet" : undefined} aria-labelledby="mt-dialog-title" onClose={closeDialog}>
       {dialog && (
         <>
           <div className="dialog-head">

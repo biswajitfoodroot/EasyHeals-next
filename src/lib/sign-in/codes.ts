@@ -17,7 +17,7 @@ import { generateOTP, hashOTP, verifyOTP } from "@/lib/security/otp";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
-export type CodePurpose = "patient_login" | "phone_change" | "hospital_signup";
+export type CodePurpose = "patient_login" | "phone_change" | "hospital_signup" | "mt_enquiry";
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
 export const MAX_WRONG_CODES = 5;

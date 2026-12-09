@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { MtContent } from "@/lib/medical-tourism/content";
 import { MT_RESTRICTED_TREATMENTS, normaliseMtPhone } from "@/lib/medical-tourism/options";
+import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
 
+import { StepLabel } from "./MtEnquiryForm";
 import { useMt, type ContactChannel } from "./MtProvider";
 
 type SendState = { step: "form" } | { step: "sending" } | { step: "sent"; ref: string };
@@ -52,25 +54,112 @@ function Honeypot() {
 
 const honeypotValue = (form: HTMLFormElement) => (form.elements.namedItem("eh_hp") as HTMLInputElement | null)?.value ?? "";
 
-type ContactContent = Pick<MtContent, "dialogs" | "treatments" | "countries" | "otherCountry" | "services">;
+type ContactContent = Pick<MtContent, "dialogs" | "treatments" | "countries" | "otherCountry" | "services" | "enquiry">;
 
-/** Second step of the enquiry: how to be contacted, support needed and consent. */
+type Phase = "details" | "codeSending" | "verify" | "checking" | "sending" | "sent";
+type Attached = { key: string; file: File };
+
+async function postJson(url: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null; error: string }> {
+  try {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    const json = (await response.json().catch(() => null)) as { data?: Record<string, unknown>; error?: string } | null;
+    return { ok: response.ok, status: response.status, data: json?.data ?? null, error: json?.error ?? "" };
+  } catch {
+    return { ok: false, status: 0, data: null, error: "" };
+  }
+}
+
+/**
+ * Steps 2 and 3 of the enquiry: details with optional prescription files, then a WhatsApp code that
+ * proves the number is the patient's. The enquiry is sent (and so reaches the CRM) only after that code is confirmed.
+ */
 export function ContactStep({ content, whatsappNumber }: { content: ContactContent; whatsappNumber: string }) {
   const { draft, updateDraft, resetDraft, closeDialog, attribution, language } = useMt();
   const text = content.dialogs.contactStep;
-  const { state, error, send } = useSend("/api/public/medicaltourism/enquiry", text);
+  const [phase, setPhase] = useState<Phase>("details");
+  const [error, setError] = useState("");
+  const [files, setFiles] = useState<Attached[]>([]);
+  const [code, setCode] = useState("");
+  const [waitSeconds, setWaitSeconds] = useState(0);
+  const [result, setResult] = useState<{ ref: string; filesMissed: boolean } | null>(null);
   const country = content.countries.find((entry) => entry.id === draft.country)?.name ?? content.otherCountry;
   const treatment = content.treatments.items.find((entry) => entry.id === draft.treatment)?.title
     ?? (draft.treatment === "other" ? content.treatments.other : content.treatments.notSure);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+  // the "send a new code" button waits 30 seconds after each code
+  useEffect(() => {
+    if (waitSeconds <= 0) return;
+    const timer = window.setTimeout(() => setWaitSeconds((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [waitSeconds]);
+
   function toggleNeed(id: string, checked: boolean) {
     updateDraft({ needs: checked ? [...draft.needs, id] : draft.needs.filter((need) => need !== id) });
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  function addFiles(list: FileList | null) {
+    if (!list) return;
+    setError("");
+    const next = [...files];
+    for (const file of Array.from(list)) {
+      if (next.length >= MT_UPLOAD_MAX_FILES) { setError(text.upload.tooMany); break; }
+      if (file.size > MT_UPLOAD_MAX_BYTES) { setError(text.upload.tooBig); continue; }
+      if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) { setError(text.upload.wrongType); continue; }
+      next.push({ key: `${file.name}-${file.size}-${file.lastModified}`, file });
+    }
+    setFiles(next);
+  }
+
+  async function sendCode(): Promise<boolean> {
+    setError("");
+    setPhase("codeSending");
+    const reply = await postJson("/api/public/medicaltourism/verify/send", { phone: draft.phone });
+    if (!reply.ok) {
+      setError(reply.error || text.verify.unavailable);
+      setPhase(phase === "verify" || phase === "checking" ? "verify" : "details");
+      return false;
+    }
+    setCode("");
+    setWaitSeconds(30);
+    setPhase("verify");
+    return true;
+  }
+
+  async function confirmAndSend(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const sent = await send({
+    // read now: the event target is gone after the first await
+    const form = event.currentTarget;
+    setError("");
+    setPhase("checking");
+    const checked = await postJson("/api/public/medicaltourism/verify/check", { phone: draft.phone, code: code.trim() });
+    const token = typeof checked.data?.token === "string" ? checked.data.token : "";
+    if (!checked.ok || !token) {
+      setError(checked.error || text.verify.wrongCode);
+      setPhase("verify");
+      return;
+    }
+
+    setPhase("sending");
+    // files go up now that the number is confirmed; a file that fails never blocks the enquiry
+    const fileIds: string[] = [];
+    let filesMissed = false;
+    for (const { file } of files) {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("phone", draft.phone);
+      body.append("token", token);
+      try {
+        const response = await fetch("/api/public/medicaltourism/upload", { method: "POST", body, cache: "no-store" });
+        const json = (await response.json().catch(() => null)) as { data?: { id?: string } } | null;
+        if (response.ok && json?.data?.id) fileIds.push(json.data.id);
+        else filesMissed = true;
+      } catch {
+        filesMissed = true;
+      }
+    }
+
+    const sent = await postJson("/api/public/medicaltourism/enquiry", {
       ...draft,
       // only the id travels; the server looks the name up itself
       hospitalId: draft.hospital?.id,
@@ -78,24 +167,35 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       email: draft.channel === "email" ? draft.email : "",
       timeZone,
       language,
-      website: honeypotValue(event.currentTarget),
+      verifyToken: token,
+      fileIds,
+      website: honeypotValue(form),
       ...attribution(),
     });
-    if (sent) resetDraft();
+    const ref = typeof sent.data?.ref === "string" ? sent.data.ref : "";
+    if (!sent.ok || !ref) {
+      setError(sent.status === 429 ? text.rateLimited : sent.error || text.error);
+      setPhase("verify");
+      return;
+    }
+    setResult({ ref, filesMissed });
+    setPhase("sent");
+    resetDraft();
   }
 
-  if (state.step === "sent") {
+  if (phase === "sent" && result) {
     return (
       <div className="dialog-content" role="status">
         <h3>{text.successTitle}</h3>
-        <p>{text.reference} <bdi className="reference" dir="ltr">{state.ref}</bdi></p>
+        <p>{text.reference} <bdi className="reference" dir="ltr">{result.ref}</bdi></p>
         <p>{text.successText}</p>
+        {result.filesMissed && <p className="form-error">{text.upload.notSent}</p>}
         {whatsappNumber && <p>{text.whatsappPrompt}</p>}
         <p className="safety-note">{text.safety}</p>
         <div className="dialog-actions">
           {whatsappNumber && (
             // the message holds the reference only, never health or contact details
-            <a className="button" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${text.whatsappMessage} ${state.ref}`)}`} target="_blank" rel="noopener noreferrer">
+            <a className="button" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${text.whatsappMessage} ${result.ref}`)}`} target="_blank" rel="noopener noreferrer">
               {text.whatsappButton} <span aria-hidden="true">↗</span>
             </a>
           )}
@@ -105,8 +205,46 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     );
   }
 
+  const busy = phase === "codeSending" || phase === "checking" || phase === "sending";
+
+  if (phase === "verify" || phase === "checking" || phase === "sending") {
+    return (
+      <form className="dialog-form" onSubmit={(event) => void confirmAndSend(event)}>
+        <StepLabel step={3} text={content.enquiry} />
+        <h3>{text.verify.title}</h3>
+        <p>{text.verify.intro.replace("{phone}", draft.phone)}</p>
+        <label className="code-field">
+          <span className="visually-hidden">{text.verify.code}</span>
+          <input
+            type="text" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" dir="ltr" required autoFocus
+            placeholder="······" aria-label={text.verify.code} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          />
+        </label>
+        <Honeypot />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button" type="submit" disabled={busy || code.length !== 6}>
+          {phase === "checking" ? text.verify.checking : phase === "sending" ? text.sending : text.verify.confirm}
+        </button>
+        <div className="dialog-actions split">
+          <button className="text-link" type="button" disabled={busy || waitSeconds > 0} onClick={() => void sendCode()}>
+            {waitSeconds > 0 ? text.verify.resendWait.replace("{s}", String(waitSeconds)) : text.verify.resend}
+          </button>
+          <button className="text-link" type="button" disabled={busy} onClick={() => { setError(""); setPhase("details"); }}>{text.verify.change}</button>
+        </div>
+        <p className="footnote">{text.verify.noCode}</p>
+      </form>
+    );
+  }
+
   return (
-    <form className="dialog-form" onSubmit={(event) => void submit(event)}>
+    <form
+      className="dialog-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void sendCode();
+      }}
+    >
+      <StepLabel step={2} text={content.enquiry} />
       <p className="dialog-summary">
         {country} · {treatment}
         {draft.hospital ? ` · ${draft.hospital.name}` : ""}
@@ -137,6 +275,26 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           <input type="email" autoComplete="email" dir="ltr" required maxLength={200} value={draft.email} onChange={(e) => updateDraft({ email: e.target.value })} />
         </label>
       )}
+      <fieldset className="upload-box">
+        <legend>{text.upload.title}</legend>
+        <small>{text.upload.hint}</small>
+        {files.length > 0 && (
+          <ul className="file-list">
+            {files.map((item) => (
+              <li key={item.key}>
+                <span>{item.file.name}</span>
+                <button type="button" onClick={() => setFiles(files.filter((other) => other.key !== item.key))}>{text.upload.remove}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {files.length < MT_UPLOAD_MAX_FILES && (
+          <label className="button button-ghost">
+            {text.upload.choose}
+            <input type="file" multiple accept={MT_UPLOAD_ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+          </label>
+        )}
+      </fieldset>
       <fieldset className="needs">
         <legend>{text.needs}</legend>
         {content.services.items.map((service) => (
@@ -146,14 +304,13 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           </label>
         ))}
       </fieldset>
-      <Honeypot />
       <label className="check-field">
         <input type="checkbox" required checked={draft.consent} onChange={(e) => updateDraft({ consent: e.target.checked })} />
         <span>{text.consent} <a className="text-link" href="/privacy" target="_blank" rel="noopener">{text.privacy}</a></span>
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="button" type="submit" disabled={state.step === "sending"}>
-        {state.step === "sending" ? text.sending : text.submit}
+      <button className="button" type="submit" disabled={busy}>
+        {phase === "codeSending" ? text.verify.sendingCode : text.next} <span className="mt-arrow" aria-hidden="true">→</span>
       </button>
       <p className="footnote">{text.reply}</p>
     </form>

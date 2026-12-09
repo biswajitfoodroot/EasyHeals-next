@@ -42,6 +42,10 @@ export const enquirySchema = z
     timeZone: optionalText(64),
     needs: z.array(z.enum(MT_NEED_IDS)).max(MT_NEED_IDS.length).default([]),
     consent: z.literal(true),
+    /** proof that the number's WhatsApp code was confirmed (checked by the enquiry route) */
+    verifyToken: z.string().max(200).optional(),
+    /** files uploaded for this number, claimed by the enquiry */
+    fileIds: z.array(z.string().max(64)).max(3).default([]),
     /** a hospital card the enquiry was made from; checked against the listed hospitals */
     hospitalId: z.string().trim().max(64).optional().transform((value) => value || undefined),
     language: z.enum(MT_LANGUAGES.map((language) => language.code) as [string, ...string[]]).default("en"),

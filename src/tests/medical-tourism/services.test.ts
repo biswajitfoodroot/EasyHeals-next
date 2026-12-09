@@ -19,7 +19,7 @@ import { listProfiles, listPublicHospitals, listPublicPartners,listPublicPrices,
 import { createEnquiry, enquirySchema, enquirySummary, getEnquiry, listEnquiries, updateEnquiry } from "@/lib/medical-tourism/server/enquiries";
 import { createPartnerRequest, listPartnerRequests, partnerRequestSchema } from "@/lib/medical-tourism/server/partner-requests";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 
@@ -52,7 +52,7 @@ const enquiry = (over: Record<string, unknown> = {}) =>
 describe("migration", () => {
   it("creates every table in the schema with the same columns", async () => {
     const tables = Object.values(mt).filter((value) => typeof value === "object");
-    expect(tables.length).toBe(8);
+    expect(tables.length).toBe(9);
     for (const table of tables) {
       const info = await client.execute(`PRAGMA table_info(${getTableName(table)})`);
       const inDatabase = info.rows.map((row) => String(row.name)).sort();

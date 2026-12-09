@@ -361,3 +361,32 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 /* ── Link back to the India site (action register B5) ── */
 .mt-root .site-nav a.india-link { font-weight: 500; font-size: 13px; color: #6b7d73; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 899px) { .mt-root .site-nav a.india-link { border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; padding-top: 12px; } }
+
+/* ── Enquiry popup: steps, trust points, files, WhatsApp code ── */
+.mt-root .step-label p { margin: 0; color: var(--muted); font-size: 13px; }
+.mt-root .step-label strong { color: var(--primary-dark); }
+.mt-root .step-bar { margin-top: 7px; block-size: 5px; border-radius: 99px; background: var(--mint); overflow: hidden; }
+.mt-root .step-bar span { display: block; block-size: 100%; border-radius: inherit; background: var(--primary); transition: inline-size .3s ease; }
+.mt-root .trust-points { display: grid; gap: 8px; margin: 0; padding: 12px 13px; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--light); font-size: 13px; color: var(--muted); }
+.mt-root .trust-points li { display: flex; gap: 9px; align-items: flex-start; }
+.mt-root .trust-points li > span:first-child { color: var(--primary-dark); font-weight: 900; }
+.mt-root .trust-points strong { color: var(--ink); }
+.mt-root .upload-box { display: grid; gap: 8px; border: 1px dashed #9fc7ad; border-radius: 14px; padding: 12px; background: #fbfdfb; }
+.mt-root .upload-box legend { font-weight: 750; font-size: 14px; padding-inline: 4px; }
+.mt-root .upload-box small { color: var(--muted); }
+.mt-root .upload-box input[type="file"] { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
+.mt-root .file-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mt-root .file-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 11px; background: #fff; font-size: 14px; overflow-wrap: anywhere; }
+.mt-root .file-list button { min-block-size: 44px; padding: 0 12px; border: 0; background: none; color: #8f2c14; font-weight: 700; }
+.mt-root .code-field input { text-align: center; letter-spacing: .5em; font-size: 24px; font-weight: 700; min-height: 56px; }
+.mt-root .dialog-actions.split { justify-content: space-between; }
+.mt-root .dialog-form .button { inline-size: 100%; }
+.mt-root .dialog-form .button-ghost { inline-size: auto; }
+@media (max-width: 600px) {
+  .mt-root dialog.sheet .dialog-form, .mt-root dialog.sheet .dialog-content { padding: 16px 16px 22px; }
+  .mt-root dialog.sheet .dialog-head { padding: 14px 16px; }
+  .mt-root dialog.sheet .dialog-head h2 { font-size: 21px; }
+  .mt-root dialog.sheet input:not([type="checkbox"]), .mt-root dialog.sheet select { font-size: 16px; }
+}
+
+.mt-root .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
