@@ -5,9 +5,14 @@ import { LandingPageView } from "@/components/landing/LandingViews";
 import { db } from "@/db/client";
 import { inBrief, loadLandingIndex, pagesForCity, pagesForSpeciality } from "@/lib/landing";
 import { approvedFor } from "@/lib/seo-keyword-review";
-import { absoluteUrl, buildBreadcrumbJsonLd, buildItemListJsonLd, buildMetadata, serializeJsonLd } from "@/lib/seo";
+import { dictionaries } from "@/i18n/translations";
+import { absoluteUrl, buildBreadcrumbJsonLd, buildFAQJsonLd, buildItemListJsonLd, buildMetadata, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
+
+const fillFaq = (text: string, page: { speciality: string; city: string; hospitalCount: number; doctorCount: number; networkCount: number }) =>
+  text.replaceAll("{speciality}", page.speciality).replaceAll("{city}", page.city).replace("{hospitals}", String(page.hospitalCount))
+    .replace("{doctors}", String(page.doctorCount)).replace("{network}", String(page.networkCount));
 
 type Params = { params: Promise<{ slug: string; city: string }> };
 
@@ -43,6 +48,11 @@ export default async function LandingRoute({ params }: Params) {
       { name: page.speciality, url: absoluteUrl(`/specialities/${slug}`) },
       { name: page.city, url: absoluteUrl(`/specialities/${slug}/${city}`) },
     ]),
+    // the same three answers the page shows (English copy for search engines)
+    buildFAQJsonLd(([1, 2, 3] as const).map((n) => ({
+      question: fillFaq(dictionaries.en.landing![`faqQ${n}`], page),
+      answer: fillFaq(dictionaries.en.landing![`faqA${n}`], page),
+    }))),
     buildItemListJsonLd([...page.hospitals, ...page.doctors].map((p) => ({ name: p.name, url: p.url }))),
   ];
   return (

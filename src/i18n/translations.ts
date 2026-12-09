@@ -25,7 +25,7 @@ export type Dict = {
     medicalTourism?: string;
   };
   /** speciality-by-city landing pages, browse pages and the "In brief" block (plan items 16-18) */
-  landing?: { home: string; specialities: string; cities: string; inBrief: string; brief: string; hospitals: string; doctors: string; otherCities: string; otherSpecialities: string; specialitiesIntro: string; citiesIntro: string; providers: string; view: string; related: string };
+  landing?: { home: string; specialities: string; cities: string; inBrief: string; brief: string; hospitals: string; doctors: string; otherCities: string; otherSpecialities: string; specialitiesIntro: string; citiesIntro: string; providers: string; view: string; related: string; faqTitle: string; faqQ1: string; faqA1: string; faqQ2: string; faqA2: string; faqQ3: string; faqA3: string };
   /** session-expired window: sign in again without leaving the page */
   reauth?: { expiredTitle: string; expiredIntro: string; warnTitle: string; warnIntro: string; later: string; resend: string; resendIn: string; google: string };
   /** network match block, benefits, badges and "Get appointment help" (plan items 6, 7, 8, 11) */
@@ -571,6 +571,13 @@ const en: Dict = {
     providers: "{n} providers",
     view: "View profile",
     related: "Also searched as",
+    faqTitle: "Common questions",
+    faqQ1: "How many {speciality} hospitals and doctors are listed in {city}?",
+    faqA1: "EasyHeals lists {hospitals} hospitals and {doctors} doctors for {speciality} in {city}. {network} of them are in the EasyHeals Network.",
+    faqQ2: "Can EasyHeals help me book a {speciality} appointment in {city}?",
+    faqA2: "Yes, for providers in the EasyHeals Network we can book the appointment, help with prices, support your hospital stay and suggest other options if a slot or price does not suit you.",
+    faqQ3: "Is this information confirmed?",
+    faqA3: "This is indicative information gathered from public sources. It is not medical advice, and details such as timings, fees and availability can change. Please confirm them with the doctor or hospital, or ask EasyHeals to check for you.",
   },
   signIn: {
     title: "Sign in to EasyHeals",
@@ -1106,6 +1113,13 @@ const hi: Dict = {
     providers: "{n} प्रदाता",
     view: "प्रोफ़ाइल देखें",
     related: "इन नामों से भी खोजा जाता है",
+    faqTitle: "अक्सर पूछे जाने वाले प्रश्न",
+    faqQ1: "{city} में {speciality} के कितने अस्पताल और डॉक्टर सूचीबद्ध हैं?",
+    faqA1: "EasyHeals पर {city} में {speciality} के लिए {hospitals} अस्पताल और {doctors} डॉक्टर सूचीबद्ध हैं। इनमें से {network} EasyHeals नेटवर्क में हैं।",
+    faqQ2: "क्या EasyHeals {city} में {speciality} की अपॉइंटमेंट बुक करने में मदद कर सकता है?",
+    faqA2: "हाँ, EasyHeals नेटवर्क के प्रदाताओं के लिए हम अपॉइंटमेंट बुक कर सकते हैं, खर्च में मदद कर सकते हैं, अस्पताल में भर्ती के दौरान सहयोग दे सकते हैं और समय या खर्च ठीक न बैठे तो दूसरे विकल्प सुझा सकते हैं।",
+    faqQ3: "क्या यह जानकारी पक्की है?",
+    faqA3: "यह सार्वजनिक स्रोतों से जुटाई गई सांकेतिक जानकारी है। यह चिकित्सकीय सलाह नहीं है, और समय, शुल्क व उपलब्धता जैसी बातें बदल सकती हैं। कृपया इन्हें डॉक्टर या अस्पताल से पक्का कर लें, या EasyHeals से जाँच करने को कहें।",
   },
   signIn: {
     title: "EasyHeals में साइन इन करें",
@@ -1635,6 +1649,13 @@ const mr: Dict = {
     providers: "{n} सेवा देणारे",
     view: "प्रोफाइल पहा",
     related: "या नावांनीही शोधले जाते",
+    faqTitle: "नेहमी विचारले जाणारे प्रश्न",
+    faqQ1: "{city} मध्ये {speciality} साठी किती रुग्णालये आणि डॉक्टर सूचीबद्ध आहेत?",
+    faqA1: "EasyHeals वर {city} मध्ये {speciality} साठी {hospitals} रुग्णालये आणि {doctors} डॉक्टर सूचीबद्ध आहेत. त्यापैकी {network} EasyHeals नेटवर्कमध्ये आहेत.",
+    faqQ2: "EasyHeals {city} मध्ये {speciality} ची अपॉइंटमेंट बुक करण्यात मदत करू शकते का?",
+    faqA2: "होय, EasyHeals नेटवर्कमधील प्रदात्यांसाठी आम्ही अपॉइंटमेंट बुक करू शकतो, खर्चात मदत करू शकतो, रुग्णालयातील मुक्कामात साथ देऊ शकतो आणि वेळ किंवा खर्च जमत नसेल तर इतर पर्याय सुचवू शकतो.",
+    faqQ3: "ही माहिती निश्चित आहे का?",
+    faqA3: "ही सार्वजनिक स्रोतांतून मिळवलेली सूचक माहिती आहे. ती वैद्यकीय सल्ला नाही, आणि वेळ, शुल्क व उपलब्धता बदलू शकतात. कृपया डॉक्टर किंवा रुग्णालयाकडून खात्री करा, किंवा EasyHeals ला तपासायला सांगा.",
   },
   signIn: {
     title: "EasyHeals मध्ये साइन इन करा",
@@ -2159,6 +2180,13 @@ const ta: Dict = {
     providers: "{n} சேவை வழங்குநர்கள்",
     view: "சுயவிவரத்தைப் பார்க்கவும்",
     related: "இவ்வாறும் தேடப்படுகிறது",
+    faqTitle: "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+    faqQ1: "{city} நகரில் {speciality} க்கு எத்தனை மருத்துவமனைகளும் மருத்துவர்களும் பட்டியலிடப்பட்டுள்ளனர்?",
+    faqA1: "{city} நகரில் {speciality} க்காக EasyHeals-இல் {hospitals} மருத்துவமனைகளும் {doctors} மருத்துவர்களும் உள்ளனர். அவர்களில் {network} பேர் EasyHeals நெட்வொர்க்கில் உள்ளனர்.",
+    faqQ2: "{city} நகரில் {speciality} சந்திப்பை முன்பதிவு செய்ய EasyHeals உதவுமா?",
+    faqA2: "ஆம், EasyHeals நெட்வொர்க்கில் உள்ளவர்களுக்கு நாங்கள் சந்திப்பை முன்பதிவு செய்யலாம், கட்டணத்தில் உதவலாம், மருத்துவமனைத் தங்குதலில் துணை நிற்கலாம்; நேரம் அல்லது கட்டணம் பொருந்தாவிட்டால் வேறு வாய்ப்புகளையும் பரிந்துரைப்போம்.",
+    faqQ3: "இந்தத் தகவல் உறுதிசெய்யப்பட்டதா?",
+    faqA3: "இது பொது ஆதாரங்களிலிருந்து திரட்டப்பட்ட குறிப்பிடத்தக்க தகவல் மட்டுமே. இது மருத்துவ ஆலோசனை அல்ல; நேரம், கட்டணம், கிடைக்கும் தன்மை மாறலாம். தயவுசெய்து மருத்துவர் அல்லது மருத்துவமனையிடம் உறுதிசெய்யுங்கள், அல்லது EasyHeals-ஐ சரிபார்க்கச் சொல்லுங்கள்.",
   },
   signIn: {
     title: "EasyHeals-இல் உள்நுழையவும்",
@@ -2684,6 +2712,13 @@ const bn: Dict = {
     providers: "{n} জন সেবাদানকারী",
     view: "প্রোফাইল দেখুন",
     related: "এভাবেও খোঁজা হয়",
+    faqTitle: "সাধারণ প্রশ্ন",
+    faqQ1: "{city}-এ {speciality}-এর জন্য কতগুলি হাসপাতাল ও ডাক্তার তালিকাভুক্ত আছেন?",
+    faqA1: "EasyHeals-এ {city}-এ {speciality}-এর জন্য {hospitals}টি হাসপাতাল ও {doctors} জন ডাক্তার তালিকাভুক্ত। এঁদের মধ্যে {network} EasyHeals নেটওয়ার্কে আছেন।",
+    faqQ2: "EasyHeals কি {city}-এ {speciality}-এর অ্যাপয়েন্টমেন্ট বুক করতে সাহায্য করতে পারে?",
+    faqA2: "হ্যাঁ, EasyHeals নেটওয়ার্কের প্রদানকারীদের ক্ষেত্রে আমরা অ্যাপয়েন্টমেন্ট বুক করতে, খরচ নিয়ে সাহায্য করতে, হাসপাতালে ভর্তির সময় পাশে থাকতে পারি, আর সময় বা খরচ না মিললে অন্য বিকল্পও সুপারিশ করি।",
+    faqQ3: "এই তথ্য কি নিশ্চিত?",
+    faqA3: "এটি প্রকাশ্য উৎস থেকে সংগৃহীত আনুমানিক তথ্য। এটি চিকিৎসা পরামর্শ নয়, আর সময়, ফি ও প্রাপ্যতা বদলাতে পারে। অনুগ্রহ করে ডাক্তার বা হাসপাতালের কাছ থেকে নিশ্চিত হয়ে নিন, অথবা EasyHeals-কে যাচাই করতে বলুন।",
   },
   signIn: {
     title: "EasyHeals-এ সাইন ইন করুন",
@@ -3208,6 +3243,13 @@ const ml: Dict = {
     providers: "{n} സേവനദാതാക്കൾ",
     view: "പ്രൊഫൈൽ കാണുക",
     related: "ഇങ്ങനെയും തിരയാറുണ്ട്",
+    faqTitle: "സാധാരണ ചോദ്യങ്ങൾ",
+    faqQ1: "{city}-ൽ {speciality}-ന് എത്ര ആശുപത്രികളും ഡോക്ടർമാരും പട്ടികയിലുണ്ട്?",
+    faqA1: "{city}-ൽ {speciality}-ന് EasyHeals-ൽ {hospitals} ആശുപത്രികളും {doctors} ഡോക്ടർമാരും പട്ടികയിലുണ്ട്. അവരിൽ {network} പേർ EasyHeals നെറ്റ്‌വർക്കിലാണ്.",
+    faqQ2: "{city}-ൽ {speciality} അപ്പോയിന്റ്മെന്റ് ബുക്ക് ചെയ്യാൻ EasyHeals സഹായിക്കുമോ?",
+    faqA2: "അതെ, EasyHeals നെറ്റ്‌വർക്കിലുള്ളവർക്ക് ഞങ്ങൾക്ക് അപ്പോയിന്റ്മെന്റ് ബുക്ക് ചെയ്യാനും ചെലവിൽ സഹായിക്കാനും ആശുപത്രി വാസത്തിൽ കൂടെ നിൽക്കാനും കഴിയും; സമയമോ ചെലവോ യോജിച്ചില്ലെങ്കിൽ മറ്റ് വഴികളും നിർദേശിക്കും.",
+    faqQ3: "ഈ വിവരം സ്ഥിരീകരിച്ചതാണോ?",
+    faqA3: "പൊതു സ്രോതസ്സുകളിൽ നിന്നു ശേഖരിച്ച സൂചനാത്മക വിവരമാണിത്. ഇത് വൈദ്യോപദേശമല്ല; സമയം, ഫീസ്, ലഭ്യത എന്നിവ മാറാം. ഡോക്ടറോടോ ആശുപത്രിയോടോ ഉറപ്പാക്കുക, അല്ലെങ്കിൽ EasyHeals-നോട് പരിശോധിക്കാൻ ആവശ്യപ്പെടുക.",
   },
   signIn: {
     title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
@@ -3732,6 +3774,13 @@ const kn: Dict = {
     providers: "{n} ಸೇವಾದಾತರು",
     view: "ಪ್ರೊಫೈಲ್ ನೋಡಿ",
     related: "ಹೀಗೂ ಹುಡುಕಲಾಗುತ್ತದೆ",
+    faqTitle: "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು",
+    faqQ1: "{city}ನಲ್ಲಿ {speciality}ಗೆ ಎಷ್ಟು ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ವೈದ್ಯರು ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ?",
+    faqA1: "{city}ನಲ್ಲಿ {speciality}ಗೆ EasyHeals ನಲ್ಲಿ {hospitals} ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು {doctors} ವೈದ್ಯರು ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ. ಅವರಲ್ಲಿ {network} ಮಂದಿ EasyHeals ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿದ್ದಾರೆ.",
+    faqQ2: "{city}ನಲ್ಲಿ {speciality} ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲು EasyHeals ಸಹಾಯ ಮಾಡಬಹುದೇ?",
+    faqA2: "ಹೌದು, EasyHeals ನೆಟ್‌ವರ್ಕ್‌ನ ಪೂರೈಕೆದಾರರಿಗೆ ನಾವು ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಬಹುದು, ಖರ್ಚಿನಲ್ಲಿ ಸಹಾಯ ಮಾಡಬಹುದು, ಆಸ್ಪತ್ರೆ ವಾಸದಲ್ಲಿ ಜೊತೆಗಿರಬಹುದು, ಸಮಯ ಅಥವಾ ಖರ್ಚು ಹೊಂದದಿದ್ದರೆ ಬೇರೆ ಆಯ್ಕೆಗಳನ್ನೂ ಸೂಚಿಸುತ್ತೇವೆ.",
+    faqQ3: "ಈ ಮಾಹಿತಿ ದೃಢೀಕೃತವೇ?",
+    faqA3: "ಇದು ಸಾರ್ವಜನಿಕ ಮೂಲಗಳಿಂದ ಸಂಗ್ರಹಿಸಿದ ಸೂಚಕ ಮಾಹಿತಿ. ಇದು ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ; ಸಮಯ, ಶುಲ್ಕ, ಲಭ್ಯತೆ ಬದಲಾಗಬಹುದು. ದಯವಿಟ್ಟು ವೈದ್ಯರು ಅಥವಾ ಆಸ್ಪತ್ರೆಯಿಂದ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ, ಅಥವಾ EasyHeals ಅನ್ನು ಪರಿಶೀಲಿಸಲು ಕೇಳಿ.",
   },
   signIn: {
     title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
@@ -4256,6 +4305,13 @@ const te: Dict = {
     providers: "{n} సేవా ప్రదాతలు",
     view: "ప్రొఫైల్ చూడండి",
     related: "ఇలా కూడా వెతుకుతారు",
+    faqTitle: "సాధారణ ప్రశ్నలు",
+    faqQ1: "{city}లో {speciality} కోసం ఎన్ని ఆసుపత్రులు, వైద్యులు జాబితాలో ఉన్నారు?",
+    faqA1: "{city}లో {speciality} కోసం EasyHeals లో {hospitals} ఆసుపత్రులు, {doctors} వైద్యులు జాబితాలో ఉన్నారు. వారిలో {network} మంది EasyHeals నెట్‌వర్క్‌లో ఉన్నారు.",
+    faqQ2: "{city}లో {speciality} అపాయింట్‌మెంట్ బుక్ చేయడానికి EasyHeals సహాయం చేయగలదా?",
+    faqA2: "అవును, EasyHeals నెట్‌వర్క్‌లోని ప్రొవైడర్లకు మేము అపాయింట్‌మెంట్ బుక్ చేయగలం, ఖర్చులో సహాయం చేయగలం, ఆసుపత్రి బసలో తోడుగా ఉండగలం; సమయం లేదా ఖర్చు సరిపోకపోతే ఇతర ఎంపికలనూ సూచిస్తాం.",
+    faqQ3: "ఈ సమాచారం నిర్ధారించబడిందా?",
+    faqA3: "ఇది ప్రజా వనరుల నుండి సేకరించిన సూచనాత్మక సమాచారం. ఇది వైద్య సలహా కాదు; సమయాలు, ఫీజులు, లభ్యత మారవచ్చు. దయచేసి వైద్యుడు లేదా ఆసుపత్రి వద్ద నిర్ధారించుకోండి, లేదా EasyHeals ను తనిఖీ చేయమని అడగండి.",
   },
   signIn: {
     title: "EasyHeals లో సైన్ ఇన్ చేయండి",
@@ -4780,6 +4836,13 @@ const ar: Dict = {
     providers: "{n} من مقدمي الرعاية",
     view: "عرض الملف",
     related: "يُبحث عنه أيضاً باسم",
+    faqTitle: "أسئلة شائعة",
+    faqQ1: "كم عدد المستشفيات والأطباء المدرجين في {city} لتخصص {speciality}؟",
+    faqA1: "يعرض EasyHeals {hospitals} مستشفى و{doctors} طبيباً لتخصص {speciality} في {city}. منهم {network} ضمن شبكة EasyHeals.",
+    faqQ2: "هل يستطيع EasyHeals مساعدتي في حجز موعد {speciality} في {city}؟",
+    faqA2: "نعم، لمقدمي الخدمة ضمن شبكة EasyHeals يمكننا حجز الموعد، والمساعدة في الأسعار، ومرافقتك أثناء الإقامة في المستشفى، واقتراح خيارات أخرى إذا لم يناسبك الموعد أو السعر.",
+    faqQ3: "هل هذه المعلومات مؤكدة؟",
+    faqA3: "هذه معلومات استرشادية جُمعت من مصادر عامة، وليست نصيحة طبية، وقد تتغير تفاصيل مثل المواعيد والرسوم والتوافر. يرجى التأكد من الطبيب أو المستشفى، أو اطلب من EasyHeals التحقق لك.",
   },
   signIn: {
     title: "تسجيل الدخول إلى EasyHeals",
@@ -5304,6 +5367,13 @@ const si: Dict = {
     providers: "සේවා සපයන්නන් {n}",
     view: "පැතිකඩ බලන්න",
     related: "මෙලෙසද සොයනු ලැබේ",
+    faqTitle: "නිතර අසන ප්‍රශ්න",
+    faqQ1: "{city} හි {speciality} සඳහා රෝහල් සහ වෛද්‍යවරුන් කී දෙනෙක් ලැයිස්තුගත කර ඇත්ද?",
+    faqA1: "EasyHeals හි {city} හි {speciality} සඳහා රෝහල් {hospitals} ක් සහ වෛද්‍යවරුන් {doctors} දෙනෙක් ලැයිස්තුගතය. ඔවුන්ගෙන් {network} දෙනෙක් EasyHeals ජාලයේ සිටී.",
+    faqQ2: "{city} හි {speciality} වෙලාවක් වෙන්කර ගැනීමට EasyHeals උදව් කළ හැකිද?",
+    faqA2: "ඔව්, EasyHeals ජාලයේ සපයන්නන් සඳහා අපට වෙලාව වෙන්කළ හැක, මිල ගැන උදව් කළ හැක, රෝහල් නවාතැනේදී සහාය විය හැක, වෙලාව හෝ මිල නොගැළපේ නම් වෙනත් විකල්ප යෝජනා කළ හැක.",
+    faqQ3: "මෙම තොරතුරු තහවුරු කළ ඒවාද?",
+    faqA3: "මෙය පොදු මූලාශ්‍රවලින් එකතු කළ දළ තොරතුරු පමණි. එය වෛද්‍ය උපදෙස් නොවේ; වේලාවන්, ගාස්තු, ලබාගත හැකි බව වෙනස් විය හැක. කරුණාකර වෛද්‍යවරයාගෙන් හෝ රෝහලෙන් තහවුරු කරගන්න, නැතහොත් EasyHeals ට පරීක්ෂා කරන්නැයි කියන්න.",
   },
   signIn: {
     title: "EasyHeals වෙත පුරනය වන්න",

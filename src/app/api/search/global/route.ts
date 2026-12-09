@@ -1,5 +1,6 @@
 import { and, asc, eq, like, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 import { db } from "@/db/client";
 import { doctors, hospitals } from "@/db/schema";
@@ -20,6 +21,8 @@ function parseTypes(value: string | null): SearchType[] {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = await rateLimitResponse(req, "search_global", 40, 60);
+  if (limited) return limited;
   const query = (req.nextUrl.searchParams.get("q") ?? "").trim();
   const types = parseTypes(req.nextUrl.searchParams.get("types"));
   const limit = Math.min(30, Math.max(5, Number(req.nextUrl.searchParams.get("limit") ?? 12)));

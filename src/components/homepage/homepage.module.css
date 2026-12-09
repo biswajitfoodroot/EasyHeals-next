@@ -2931,3 +2931,30 @@
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
+
+.heroSuggestions {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #d7e3da;
+  border-radius: 14px;
+  text-align: start;
+}
+.heroSuggestions button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: #1f2937;
+  cursor: pointer;
+  text-align: start;
+}
+.heroSuggestions button:hover { background: #f0f7f2; }
+.heroSuggestions small { color: #6b7280; }

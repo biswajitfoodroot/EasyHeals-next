@@ -1,5 +1,6 @@
 import { and, asc, like, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { getGeminiClient } from "@/lib/ai/client";
 import { z } from "zod";
 
@@ -122,6 +123,8 @@ Respond ONLY as valid JSON with this schema:
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimitResponse(req, "search_ai", 20, 60);
+  if (limited) return limited;
   try {
     const payload = await req.json();
     const parsed = requestSchema.safeParse(payload);

@@ -172,6 +172,8 @@ export const hospitals = sqliteTable(
     uniqueIndex("hospitals_city_name_idx").on(table.city, table.name),
     uniqueIndex("hospitals_slug_unique_idx").on(table.slug),
     index("hospitals_directory_idx").on(table.isActive, table.isPrivate, table.verified, table.rating),
+    // city pages and network matches: WHERE is_active = 1 AND city = ?
+    index("hospitals_active_city_idx").on(table.isActive, table.city),
   ],
 );
 
@@ -497,6 +499,8 @@ export const doctorHospitalAffiliations = sqliteTable(
     uniqueIndex("doctor_hospital_affiliation_unique_idx").on(table.doctorId, table.hospitalId),
     // Active affiliation lookup: WHERE doctor_id = ? AND is_active = ? AND affiliation_status = ?
     index("doctor_aff_lookup_idx").on(table.doctorId, table.isActive, table.affiliationStatus),
+    // the hospital side: the doctors of one hospital
+    index("doctor_aff_hospital_idx").on(table.hospitalId, table.isActive),
   ],
 );
 
@@ -1732,6 +1736,8 @@ export const providerAgreements = sqliteTable(
     index("agreement_doctor_idx").on(table.doctorId),
     index("agreement_status_idx").on(table.status),
     index("agreements_status_hospital_idx").on(table.status, table.hospitalId),
+    // network status: accepted agreements that carry a tier
+    index("agreements_status_tier_idx").on(table.status, table.tierCode, table.hospitalId),
   ],
 );
 

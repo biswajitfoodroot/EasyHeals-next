@@ -62,6 +62,7 @@ export default function HomePage({ topHospitals }: HomePageProps) {
   const [city, setCity] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<{ label: string; type: string; url?: string; slug?: string; city?: string }[]>([]);
   const [stats, setStats] = useState({ hospitalLabel: "12k+", cityLabel: "50+", languageLabel: "9+", doctorLabel: "5k+" });
   const [cityHospitals, setCityHospitals] = useState<HospitalCard[]>([]);
 
@@ -162,6 +163,20 @@ export default function HomePage({ topHospitals }: HomePageProps) {
   }
 
   /* ── Search submit ── */
+  // search-box suggestions: wait for a pause in typing, ignore answers that arrive late
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) { setSuggestions([]); return; }
+    let stale = false;
+    const timer = setTimeout(() => {
+      fetch(`/api/v1/search/suggest?q=${encodeURIComponent(q)}`, { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : { suggestions: [] }))
+        .then((body) => { if (!stale) setSuggestions(Array.isArray(body.suggestions) ? body.suggestions.slice(0, 6) : []); })
+        .catch(() => { if (!stale) setSuggestions([]); });
+    }, 250);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [searchQuery]);
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
     const q = searchQuery.trim();
@@ -376,6 +391,20 @@ export default function HomePage({ topHospitals }: HomePageProps) {
                 {t("home.searchButton")} →
               </button>
             </div>
+            {suggestions.length > 0 && (
+              <ul className={styles.heroSuggestions} role="listbox" aria-label={t("home.searchLabel")}>
+                {suggestions.map((s) => {
+                  const href = s.url ?? s.slug ?? `/ask?q=${encodeURIComponent(s.label)}`;
+                  return (
+                    <li key={`${s.type}-${s.label}`} role="option" aria-selected="false">
+                      <button type="button" onClick={() => router.push(href)}>
+                        <span>{s.label}</span>{s.city ? <small>{s.city}</small> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             <p className={styles.heroSearchHint}>
               {t("home.searchHintLabel")}: <button type="button" onClick={() => router.push("/ask?q=chest+pain+cardiologist")}>{t("home.searchHint1")}</button> ·{" "}
               <button type="button" onClick={() => router.push("/ask?q=knee+replacement+hospital")}>{t("home.searchHint2")}</button> ·{" "}

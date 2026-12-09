@@ -69,6 +69,8 @@ function LinkList({ items }: { items: { href: string; label: string; note?: stri
   );
 }
 
+const faqValues = (page: LandingPage) => ({ speciality: page.speciality, city: page.city, hospitals: page.hospitalCount, doctors: page.doctorCount, network: page.networkCount });
+
 export function LandingPageView({ page, otherCities, otherSpecialities, keywords }: { page: LandingPage; otherCities: LandingPage[]; otherSpecialities: LandingPage[]; keywords?: { heading: string[]; related: string[] } }) {
   const { t } = useTranslations();
   return (
@@ -107,6 +109,18 @@ export function LandingPageView({ page, otherCities, otherSpecialities, keywords
           <ul className="flex flex-wrap gap-2">{keywords.related.map((phrase) => <li key={phrase} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700">{phrase}</li>)}</ul>
         </section>
       )}
+
+      <section aria-labelledby="faq" className="mb-8">
+        <h2 id="faq" className="text-xl font-semibold text-slate-900 mb-3">{t("landing.faqTitle")}</h2>
+        <div className="space-y-2">
+          {([1, 2, 3] as const).map((n) => (
+            <details key={n} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <summary className="cursor-pointer min-h-11 flex items-center font-medium text-slate-900">{fill(t(`landing.faqQ${n}`), faqValues(page))}</summary>
+              <p className="mt-2 text-slate-700">{fill(t(`landing.faqA${n}`), faqValues(page))}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
       {otherCities.length > 0 && (
         <section className="mb-8">

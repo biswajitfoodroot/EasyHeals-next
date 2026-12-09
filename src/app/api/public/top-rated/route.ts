@@ -1,5 +1,6 @@
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 import { db } from "@/db/client";
 import { hospitals } from "@/db/schema";
@@ -14,6 +15,8 @@ const CATEGORY_SPECIALTY_MAP: Record<string, string[]> = {
 };
 
 export async function GET(req: NextRequest) {
+  const limited = await rateLimitResponse(req, "public_list", 60, 60);
+  if (limited) return limited;
   const category = req.nextUrl.searchParams.get("category") ?? "hospital";
   const city = req.nextUrl.searchParams.get("city") ?? "";
   const limit = Math.min(6, Math.max(3, Number(req.nextUrl.searchParams.get("limit") ?? 6)));
