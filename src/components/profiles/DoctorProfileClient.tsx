@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { useTranslations } from "@/i18n/LocaleContext";
@@ -144,6 +144,10 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
 
   const [tab, setTab]             = useState<TabKey>("overview");
   const [modalOpen, setModalOpen] = useState(false);
+  // open the booking window when the link says ?book=1 (also after signing in)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("book")) setModalOpen(true);
+  }, []);
   const [contributeOpen, setContributeOpen] = useState(false);
 
   const primaryHospital = data.affiliations.find((a) => a.isPrimary) ?? data.affiliations[0] ?? null;

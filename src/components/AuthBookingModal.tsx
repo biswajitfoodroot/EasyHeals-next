@@ -378,7 +378,7 @@ export default function AuthBookingModal({
               <h3 className="text-lg font-bold text-gray-900">Login to Book</h3>
               <p className="text-sm text-gray-600 mt-2 mb-6">Sign in with WhatsApp or Google to book an appointment.</p>
               <button
-                onClick={() => router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`)}
+                onClick={() => router.push(`/login?next=${encodeURIComponent(`${window.location.pathname}?book=1`)}`)}
                 className="w-full py-3 text-white font-semibold rounded-xl text-sm"
                 style={{ background: "#1B8A4A" }}
               >
