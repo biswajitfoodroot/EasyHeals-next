@@ -2436,3 +2436,27 @@ export const previsitBriefs = sqliteTable(
     index("previsit_doctor_idx").on(table.doctorId),
   ],
 );
+
+// SEO keyword review (plan item 15): phrases suggested for speciality-by-city pages. Nothing is used on a page until approved.
+export const seoKeywords = sqliteTable(
+  "seo_keywords",
+  {
+    id: id(),
+    phrase: text("phrase").notNull(),
+    specialitySlug: text("speciality_slug").notNull(),
+    citySlug: text("city_slug").notNull(),
+    usedIn: text("used_in").notNull().default("heading"),        // title | heading | related
+    language: text("language").notNull().default("en"),
+    status: text("status").notNull().default("suggested"),       // suggested | approved | rejected
+    source: text("source").notNull().default("variant"),         // demand | variant | manual
+    evidence: text("evidence"),                                  // e.g. "142 searches in the last 30 days"
+    evidenceCount: integer("evidence_count").notNull().default(0),
+    decidedBy: text("decided_by").references(() => users.id),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    uniqueIndex("seo_keywords_unique_idx").on(table.phrase, table.specialitySlug, table.citySlug, table.usedIn, table.language),
+    index("seo_keywords_page_idx").on(table.specialitySlug, table.citySlug, table.status),
+  ],
+);

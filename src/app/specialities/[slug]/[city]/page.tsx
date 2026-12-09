@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { LandingPageView } from "@/components/landing/LandingViews";
 import { db } from "@/db/client";
 import { inBrief, loadLandingIndex, pagesForCity, pagesForSpeciality } from "@/lib/landing";
+import { approvedFor } from "@/lib/seo-keyword-review";
 import { absoluteUrl, buildBreadcrumbJsonLd, buildItemListJsonLd, buildMetadata, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -20,8 +21,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { page } = await findPage(slug, city);
   if (!page) return buildMetadata({ title: "Page not found", description: "This page is unavailable.", path: `/specialities/${slug}/${city}` });
   const brief = inBrief(page);
+  const keywords = await approvedFor(db, slug, city);
   return buildMetadata({
-    title: `${page.speciality} in ${page.city}: Hospitals and Doctors | EasyHeals`,
+    title: `${keywords.title ?? `${page.speciality} in ${page.city}`}: Hospitals and Doctors | EasyHeals`,
     description: `${brief.hospitals} hospitals and ${brief.doctors} doctors for ${page.speciality.toLowerCase()} in ${page.city}. ${brief.network} are in the EasyHeals Network, with help for appointments and prices.`,
     path: `/specialities/${slug}/${city}`,
   });
@@ -31,6 +33,7 @@ export default async function LandingRoute({ params }: Params) {
   const { slug, city } = await params;
   const { index, page } = await findPage(slug, city);
   if (!page) notFound();
+  const keywords = await approvedFor(db, slug, city);
   const otherCities = pagesForSpeciality(index, slug).filter((p) => p.citySlug !== city).slice(0, 12);
   const otherSpecialities = pagesForCity(index, city).filter((p) => p.specialitySlug !== slug).slice(0, 12);
   const jsonLd = [
@@ -45,7 +48,7 @@ export default async function LandingRoute({ params }: Params) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <LandingPageView page={page} otherCities={otherCities} otherSpecialities={otherSpecialities} />
+      <LandingPageView page={page} otherCities={otherCities} otherSpecialities={otherSpecialities} keywords={keywords} />
     </>
   );
 }

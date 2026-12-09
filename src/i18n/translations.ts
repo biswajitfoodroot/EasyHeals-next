@@ -25,7 +25,7 @@ export type Dict = {
     medicalTourism?: string;
   };
   /** speciality-by-city landing pages, browse pages and the "In brief" block (plan items 16-18) */
-  landing?: { home: string; specialities: string; cities: string; inBrief: string; brief: string; hospitals: string; doctors: string; otherCities: string; otherSpecialities: string; specialitiesIntro: string; citiesIntro: string; providers: string; view: string };
+  landing?: { home: string; specialities: string; cities: string; inBrief: string; brief: string; hospitals: string; doctors: string; otherCities: string; otherSpecialities: string; specialitiesIntro: string; citiesIntro: string; providers: string; view: string; related: string };
   /** session-expired window: sign in again without leaving the page */
   reauth?: { expiredTitle: string; expiredIntro: string; warnTitle: string; warnIntro: string; later: string; resend: string; resendIn: string; google: string };
   /** network match block, benefits, badges and "Get appointment help" (plan items 6, 7, 8, 11) */
@@ -570,6 +570,7 @@ const en: Dict = {
     citiesIntro: "Choose a city to see the specialities available there.",
     providers: "{n} providers",
     view: "View profile",
+    related: "Also searched as",
   },
   signIn: {
     title: "Sign in to EasyHeals",
@@ -1104,6 +1105,7 @@ const hi: Dict = {
     citiesIntro: "किसी शहर को चुनें और वहाँ उपलब्ध विशेषज्ञताएँ देखें।",
     providers: "{n} प्रदाता",
     view: "प्रोफ़ाइल देखें",
+    related: "इन नामों से भी खोजा जाता है",
   },
   signIn: {
     title: "EasyHeals में साइन इन करें",
@@ -1632,6 +1634,7 @@ const mr: Dict = {
     citiesIntro: "शहर निवडा आणि तिथे उपलब्ध विशेषज्ञता पहा.",
     providers: "{n} सेवा देणारे",
     view: "प्रोफाइल पहा",
+    related: "या नावांनीही शोधले जाते",
   },
   signIn: {
     title: "EasyHeals मध्ये साइन इन करा",
@@ -2155,6 +2158,7 @@ const ta: Dict = {
     citiesIntro: "ஒரு நகரத்தைத் தேர்ந்தெடுத்து, அங்குள்ள சிறப்புத் துறைகளைப் பாருங்கள்.",
     providers: "{n} சேவை வழங்குநர்கள்",
     view: "சுயவிவரத்தைப் பார்க்கவும்",
+    related: "இவ்வாறும் தேடப்படுகிறது",
   },
   signIn: {
     title: "EasyHeals-இல் உள்நுழையவும்",
@@ -2679,6 +2683,7 @@ const bn: Dict = {
     citiesIntro: "একটি শহর বেছে নিন এবং সেখানে উপলব্ধ বিশেষত্বগুলি দেখুন।",
     providers: "{n} জন সেবাদানকারী",
     view: "প্রোফাইল দেখুন",
+    related: "এভাবেও খোঁজা হয়",
   },
   signIn: {
     title: "EasyHeals-এ সাইন ইন করুন",
@@ -3202,6 +3207,7 @@ const ml: Dict = {
     citiesIntro: "ഒരു നഗരം തിരഞ്ഞെടുത്ത് അവിടെ ലഭ്യമായ വിഭാഗങ്ങൾ കാണുക.",
     providers: "{n} സേവനദാതാക്കൾ",
     view: "പ്രൊഫൈൽ കാണുക",
+    related: "ഇങ്ങനെയും തിരയാറുണ്ട്",
   },
   signIn: {
     title: "EasyHeals-ൽ സൈൻ ഇൻ ചെയ്യുക",
@@ -3725,6 +3731,7 @@ const kn: Dict = {
     citiesIntro: "ಒಂದು ನಗರವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ ಮತ್ತು ಅಲ್ಲಿ ಲಭ್ಯವಿರುವ ವಿಭಾಗಗಳನ್ನು ನೋಡಿ.",
     providers: "{n} ಸೇವಾದಾತರು",
     view: "ಪ್ರೊಫೈಲ್ ನೋಡಿ",
+    related: "ಹೀಗೂ ಹುಡುಕಲಾಗುತ್ತದೆ",
   },
   signIn: {
     title: "EasyHeals ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
@@ -4248,6 +4255,7 @@ const te: Dict = {
     citiesIntro: "ఒక నగరాన్ని ఎంచుకుని, అక్కడ అందుబాటులో ఉన్న విభాగాలను చూడండి.",
     providers: "{n} సేవా ప్రదాతలు",
     view: "ప్రొఫైల్ చూడండి",
+    related: "ఇలా కూడా వెతుకుతారు",
   },
   signIn: {
     title: "EasyHeals లో సైన్ ఇన్ చేయండి",
@@ -4771,6 +4779,7 @@ const ar: Dict = {
     citiesIntro: "اختر مدينة لعرض التخصصات المتاحة فيها.",
     providers: "{n} من مقدمي الرعاية",
     view: "عرض الملف",
+    related: "يُبحث عنه أيضاً باسم",
   },
   signIn: {
     title: "تسجيل الدخول إلى EasyHeals",
@@ -5294,6 +5303,7 @@ const si: Dict = {
     citiesIntro: "නගරයක් තෝරා එහි ඇති විශේෂත්ව බලන්න.",
     providers: "සේවා සපයන්නන් {n}",
     view: "පැතිකඩ බලන්න",
+    related: "මෙලෙසද සොයනු ලැබේ",
   },
   signIn: {
     title: "EasyHeals වෙත පුරනය වන්න",

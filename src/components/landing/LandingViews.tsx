@@ -69,7 +69,7 @@ function LinkList({ items }: { items: { href: string; label: string; note?: stri
   );
 }
 
-export function LandingPageView({ page, otherCities, otherSpecialities }: { page: LandingPage; otherCities: LandingPage[]; otherSpecialities: LandingPage[] }) {
+export function LandingPageView({ page, otherCities, otherSpecialities, keywords }: { page: LandingPage; otherCities: LandingPage[]; otherSpecialities: LandingPage[]; keywords?: { heading: string[]; related: string[] } }) {
   const { t } = useTranslations();
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
@@ -80,6 +80,8 @@ export function LandingPageView({ page, otherCities, otherSpecialities }: { page
         { label: page.city },
       ]} />
       <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">{page.speciality} {"·"} {page.city}</h1>
+
+      {keywords && keywords.heading.length > 0 && <p className="text-slate-600 -mt-2 mb-4">{keywords.heading.join(" · ")}</p>}
 
       <section aria-labelledby="in-brief" className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 mb-8">
         <h2 id="in-brief" className="font-semibold text-emerald-900 mb-1">{t("landing.inBrief")}</h2>
@@ -96,6 +98,13 @@ export function LandingPageView({ page, otherCities, otherSpecialities }: { page
         <section className="mb-8">
           <h2 className="text-xl font-semibold text-slate-900 mb-3">{t("landing.doctors")}</h2>
           <ul className="grid gap-3 sm:grid-cols-2">{page.doctors.map((p) => <ProviderCard key={p.id} provider={p} />)}</ul>
+        </section>
+      )}
+
+      {keywords && keywords.related.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold text-slate-900 mb-3">{t("landing.related")}</h2>
+          <ul className="flex flex-wrap gap-2">{keywords.related.map((phrase) => <li key={phrase} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700">{phrase}</li>)}</ul>
         </section>
       )}
 
