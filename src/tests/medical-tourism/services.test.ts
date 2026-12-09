@@ -19,7 +19,7 @@ import { listProfiles, listPublicHospitals, listPublicPartners,listPublicPrices,
 import { createEnquiry, enquirySchema, enquirySummary, getEnquiry, listEnquiries, updateEnquiry } from "@/lib/medical-tourism/server/enquiries";
 import { createPartnerRequest, listPartnerRequests, partnerRequestSchema } from "@/lib/medical-tourism/server/partner-requests";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql", "0005_phone_verified.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 

@@ -22,7 +22,7 @@ import { crmSummary, deliverEnquiry, matchCrmHospital, resendEnquiry, runCrmCycl
 import { profileSchema, saveProfile } from "@/lib/medical-tourism/server/directory";
 import { createEnquiry, enquirySchema, getEnquiry, listEnquiries } from "@/lib/medical-tourism/server/enquiries";
 
-const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql"]
+const migration = ["0001_medical_tourism.sql", "0002_crm_delivery.sql", "0003_enquiry_hospital.sql", "0004_enquiry_files.sql", "0005_phone_verified.sql"]
   .flatMap((file) => readFileSync(join(process.cwd(), "drizzle/mt", file), "utf8").split("--> statement-breakpoint"))
   .map((s) => s.trim()).filter(Boolean);
 
@@ -114,7 +114,7 @@ const minutes = (n: number) => new Date(NOW.getTime() + n * 60_000);
 
 async function submit(over: Record<string, unknown> = {}, at = NOW) {
   const input = enquirySchema.parse({ country: "kenya", treatment: "cardiac", phone: "+254 712 345678", name: "Amina Test", channel: "whatsapp", consent: true, ...over });
-  const result = await createEnquiry(db, input, "ip", at, { queueForCrm: true });
+  const result = await createEnquiry(db, input, "ip", at, { queueForCrm: true, phoneVerified: true });
   return { ref: result.ref, id: result.id! };
 }
 
@@ -374,5 +374,18 @@ describe("hospital on the lead", () => {
     expect(matchCrmHospital(list, "Fortis", "Mumbai")?.id).toBe("3");
     expect(matchCrmHospital(list, "Apollo Gleneagles", "Kolkata")).toBeNull();
     expect(matchCrmHospital([...list, { id: "4", name: "Fortis", city: "Mumbai" }], "Fortis Hospital", "Mumbai")).toBeNull();
+  });
+});
+
+describe("a number without a WhatsApp code", () => {
+  it("is still sent to the CRM, marked as not confirmed so the coordinator checks it on the first call", async () => {
+    const { buildCrmLead } = await import("@/lib/medical-tourism/server/crm-delivery");
+    const base = { ref: "EHMT-TEST", treatment: "cardiac", country: "kenya", channel: "whatsapp", needs: [], language: "en", restricted: false, hospitalName: null, hospitalCity: null, preferredTime: null, timeZone: null } as never;
+    const patient = { name: "A Patient", phone: "+254712345678", email: null };
+    const unconfirmed = buildCrmLead({ ...(base as object), phoneVerified: false } as never, patient, "new", null, true);
+    expect(unconfirmed.notes).toMatch(/^NUMBER NOT VERIFIED/);
+    expect(unconfirmed.utmParams.phone_verified).toBe(false);
+    const confirmed = buildCrmLead({ ...(base as object), phoneVerified: true } as never, patient, "new", null, true);
+    expect(confirmed.notes).not.toMatch(/NOT VERIFIED/);
   });
 });

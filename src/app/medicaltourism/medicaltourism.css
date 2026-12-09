@@ -390,3 +390,5 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 }
 
 .mt-root .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mt-root .skip-code { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mt-root .skip-code .button { inline-size: 100%; }

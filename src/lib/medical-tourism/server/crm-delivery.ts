@@ -96,6 +96,7 @@ export function buildCrmLead(
   // the label comes first because the CRM list shows only the start of a remark
   const notes = [
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
+    enquiry.phoneVerified ? null : "NUMBER NOT VERIFIED (no WhatsApp code): confirm it on the first call",
     `Website ${enquiry.ref}`,
     treatment,
     enquiry.hospitalName
@@ -124,6 +125,7 @@ export function buildCrmLead(
     utmParams: {
       web_ref: enquiry.ref,
       channel: "medical_tourism",
+      phone_verified: enquiry.phoneVerified,
       ...(enquiry.hospitalName ? { hospital: enquiry.hospitalName } : {}),
       ...(match === "requery" ? { requery: true, is_duplicate: true, previous_ref: previousRef } : {}),
       ...(match === "shared_phone" ? { shared_phone_with: previousRef } : {}),

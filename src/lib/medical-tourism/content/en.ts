@@ -405,6 +405,8 @@ export const en = {
         change: "Change my number",
         noCode: "No code? Check that this number has WhatsApp and that you have signal.",
         unavailable: "We could not send the code. Please try again, or message us on WhatsApp.",
+        skip: "Continue without a code",
+        skipHint: "No WhatsApp on this number? We will still receive your enquiry and call you to confirm. Files cannot be attached this way.",
         wrongCode: "That code did not match. Please check it and try again.",
       },
       sending: "Sending…",

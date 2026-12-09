@@ -126,6 +126,33 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     return true;
   }
 
+  // a number without WhatsApp: the lead is still captured, marked as not confirmed; no files without confirmation
+  async function sendWithoutCode(form: HTMLFormElement | null) {
+    setError("");
+    setPhase("sending");
+    const sent = await postJson("/api/public/medicaltourism/enquiry", {
+      ...draft,
+      hospitalId: draft.hospital?.id,
+      preferredTime: draft.channel === "callback" ? draft.time : "",
+      email: draft.channel === "email" ? draft.email : "",
+      timeZone,
+      language,
+      unverified: true,
+      fileIds: [],
+      website: form ? honeypotValue(form) : "",
+      ...attribution(),
+    });
+    const ref = typeof sent.data?.ref === "string" ? sent.data.ref : "";
+    if (!sent.ok || !ref) {
+      setError(sent.status === 429 ? text.rateLimited : sent.error || text.error);
+      setPhase("verify");
+      return;
+    }
+    setResult({ ref, filesMissed: files.length > 0 });
+    setPhase("sent");
+    resetDraft();
+  }
+
   async function confirmAndSend(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // read now: the event target is gone after the first await
@@ -232,6 +259,10 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           <button className="text-link" type="button" disabled={busy} onClick={() => { setError(""); setPhase("details"); }}>{text.verify.change}</button>
         </div>
         <p className="footnote">{text.verify.noCode}</p>
+        <div className="skip-code">
+          <p className="footnote">{text.verify.skipHint}</p>
+          <button className="button button-ghost" type="button" disabled={busy} onClick={(e) => void sendWithoutCode(e.currentTarget.form)}>{text.verify.skip}</button>
+        </div>
       </form>
     );
   }
@@ -309,6 +340,9 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
         <span>{text.consent} <a className="text-link" href="/privacy" target="_blank" rel="noopener">{text.privacy}</a></span>
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <button className="button button-ghost" type="button" disabled={busy} onClick={(e) => void sendWithoutCode(e.currentTarget.form)}>{text.verify.skip}</button>
+      )}
       <button className="button" type="submit" disabled={busy}>
         {phase === "codeSending" ? text.verify.sendingCode : text.next} <span className="mt-arrow" aria-hidden="true">→</span>
       </button>

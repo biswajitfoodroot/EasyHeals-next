@@ -98,6 +98,8 @@ export function MtProvider({ children }: { children: React.ReactNode }) {
   const arrival = useRef<Attribution>({});
   useEffect(() => {
     arrival.current = readAttribution();
+    // a link such as /medicaltourism?enquiry=1 (for ad sitelinks) opens the enquiry popup straight away
+    if (new URLSearchParams(window.location.search).get("enquiry") === "1") setDialog({ type: "enquiry" });
   }, []);
   const attribution = useCallback(() => arrival.current, []);
   const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);

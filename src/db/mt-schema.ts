@@ -47,6 +47,8 @@ export const mtEnquiries = sqliteTable(
     ipHash: text("ip_hash").notNull(),
     consentVersion: text("consent_version").notNull(),
     consentAt: timestamp("consent_at").notNull(),
+    /** the WhatsApp code was confirmed; false when the patient continued without it */
+    phoneVerified: integer("phone_verified", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

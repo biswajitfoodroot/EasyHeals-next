@@ -44,6 +44,8 @@ export const enquirySchema = z
     consent: z.literal(true),
     /** proof that the number's WhatsApp code was confirmed (checked by the enquiry route) */
     verifyToken: z.string().max(200).optional(),
+    /** the patient chose to continue without a WhatsApp code (no WhatsApp on the number, or no code arrived) */
+    unverified: z.boolean().optional(),
     /** files uploaded for this number, claimed by the enquiry */
     fileIds: z.array(z.string().max(64)).max(3).default([]),
     /** a hospital card the enquiry was made from; checked against the listed hospitals */
@@ -75,7 +77,7 @@ export async function createEnquiry(
   input: EnquiryInput,
   ipHash: string,
   now = new Date(),
-  options: { queueForCrm?: boolean } = {},
+  options: { queueForCrm?: boolean; phoneVerified?: boolean } = {},
 ): Promise<CreateResult> {
   // A filled hidden field suggests an automated filler. It is still stored, because a
   // browser can fill it for a real patient, but held back from the CRM until checked.
@@ -150,6 +152,7 @@ export async function createEnquiry(
     ipHash,
     consentVersion: MT_CONSENT_VERSION,
     consentAt: now,
+    phoneVerified: options.phoneVerified ?? false,
     createdAt: now,
     updatedAt: now,
   });
