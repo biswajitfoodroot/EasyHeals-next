@@ -429,11 +429,14 @@ export function SiteNav() {
           </Link>
         )}
 
+        {/* ── Enquiry — shown at every width ── */}
+        <Link href="/enquiry" className="eh-enquire">{t("enquiry.short")}</Link>
+
         {/* ── CTA — hidden on mobile and on patient dashboard pages ── */}
         {!pathname.startsWith("/dashboard") && (
           <Link
             href="/register"
-            className="sitenav-lang"
+            className="sitenav-lang eh-wide-only"
             style={{
               height: "36px",
               borderRadius: "999px",

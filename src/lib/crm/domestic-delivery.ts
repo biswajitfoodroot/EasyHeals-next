@@ -19,6 +19,7 @@ import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
 import { decryptPhone } from "@/lib/security/encryption";
+import { ENQUIRY_SOURCE } from "@/lib/domestic-enquiry";
 import { networkHospitalIds } from "@/lib/network-contact";
 import { networkHospitalMatches } from "@/lib/network-match";
 import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
@@ -154,6 +155,8 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
 
   let patientId: string | null = null, hospitalId: string | null = null, doctorId: string | null = null;
   let scheduledAt: Date | null = null, note: string | null = null, type: string | null = null;
+  // an enquiry from someone not signed in carries its own name and city
+  let enquirer: { name: string; city: string | null } | null = null;
 
   if (isLead) {
     const [row] = await db.select().from(websiteLeads).where(eq(websiteLeads.id, id)).limit(1);
@@ -161,6 +164,7 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
     if (row.status !== "new") return { outcome: "skip", reason: `callback already ${row.status}` };
     patientId = row.patientId ?? null; hospitalId = row.hospitalId ?? null;
     scheduledAt = row.preferredSlotDate ?? null; note = row.medicalSummary ?? null;
+    if (row.source === ENQUIRY_SOURCE) enquirer = { name: row.fullName, city: row.city ?? null };
   } else {
     const [row] = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
     if (!row) return { outcome: "skip", reason: "the appointment no longer exists" };
@@ -206,9 +210,9 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
     details: {
       ref: `${isLead ? "CB" : "APT"}-${id.slice(0, 8)}`,
       kind: isLead ? "callback" : "appointment",
-      name: patient.googleName || patient.displayAlias || "Website patient",
+      name: enquirer?.name || patient.googleName || patient.displayAlias || "Website patient",
       phone,
-      city: patient.city ?? null,
+      city: enquirer?.city || patient.city || null,
       hospitalId,
       crmHospitalId: hospital?.crmHospitalId ?? null,
       hospitalName: hospital?.name ?? null,

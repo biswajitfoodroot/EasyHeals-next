@@ -5,11 +5,11 @@
  * The directory is a few hundred hospitals, so it is read once and filtered here; the API still
  * returns at most 100 rows at a time.
  */
-import { and, desc, eq, gte, inArray, isNotNull, max, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, max, or, sql } from "drizzle-orm";
 
 import { mtEnquiries } from "@/db/mt-schema";
 import { hospitalCrmSync, hospitalNetworkTerms, hospitalOutreach, hospitalOutreachActivities } from "@/db/onboarding-schema";
-import { appointments, doctorHospitalAffiliations, hospitals, leads, providerAgreements, roles, searchLogs, userRoleMap, users } from "@/db/schema";
+import { appointments, doctorHospitalAffiliations, entityAccessRequests, hospitalAccounts, hospitals, leads, providerAgreements, roles, searchLogs, userRoleMap, users } from "@/db/schema";
 import type { db as AppDb } from "@/db/client";
 import { agreementState, currentAgreement, isOverdue, originLabel, priorityScore, stageOf, type AgreementState, type Stage } from "@/lib/onboarding/rules";
 
@@ -39,7 +39,14 @@ export type OnboardingRow = {
   doctors: number;
   rating: number;
   priority: number;
+  /** registered by the hospital and not yet approved, so patients cannot see it */
+  awaitingApproval: boolean;
 };
+
+/** A registration waiting for a person to approve or reject it. */
+export const isAwaitingApproval = (h: { isActive: boolean | null; regStatus: string | null; source: string | null }) =>
+  !h.isActive && h.regStatus === "pending" && h.source === "self_reg";
+const awaiting = and(eq(hospitals.isActive, false), eq(hospitals.regStatus, "pending"), eq(hospitals.source, "self_reg"));
 
 const toMap = (rows: { key: string | null; count: number }[]) => new Map(rows.filter((r) => r.key).map((r) => [r.key as string, Number(r.count)]));
 
@@ -59,7 +66,7 @@ export async function loadOnboardingRows(db: Db, now = new Date()): Promise<Onbo
   const since = new Date(now.getTime() - 90 * DAY);
   const count = sql<number>`count(*)`;
   const [hospitalRows, agreements, outreach, terms, appointmentCounts, leadCounts, enquiryCounts, doctorCounts, searchCounts] = await Promise.all([
-    db.select({ id: hospitals.id, name: hospitals.name, city: hospitals.city, source: hospitals.source, rating: hospitals.rating, reviewCount: hospitals.reviewCount, crmHospitalId: hospitals.crmHospitalId }).from(hospitals).where(eq(hospitals.isActive, true)),
+    db.select({ id: hospitals.id, name: hospitals.name, city: hospitals.city, source: hospitals.source, rating: hospitals.rating, reviewCount: hospitals.reviewCount, crmHospitalId: hospitals.crmHospitalId, isActive: hospitals.isActive, regStatus: hospitals.regStatus }).from(hospitals).where(or(eq(hospitals.isActive, true), awaiting)),
     db.select({ hospitalId: providerAgreements.hospitalId, status: providerAgreements.status, tierCode: providerAgreements.tierCode }).from(providerAgreements).where(isNotNull(providerAgreements.hospitalId)),
     db.select().from(hospitalOutreach),
     db.select({ hospitalId: hospitalNetworkTerms.hospitalId, domestic: hospitalNetworkTerms.domestic, international: hospitalNetworkTerms.international }).from(hospitalNetworkTerms),
@@ -111,6 +118,7 @@ export async function loadOnboardingRows(db: Db, now = new Date()): Promise<Onbo
       lastRequestAt: latestRequest.get(h.id)?.toISOString() ?? null,
       doctors,
       rating: h.rating,
+      awaitingApproval: isAwaitingApproval(h),
       priority: priorityScore({ requests, citySearches: search.get(h.city?.toLowerCase() ?? "") ?? 0, doctors, rating: h.rating, reviewCount: h.reviewCount, overdue }),
     };
   });
@@ -128,6 +136,7 @@ export type RowFilters = {
   askedFor?: boolean;
   /** only hospitals with a request in this many days */
   requestedDays?: number;
+  awaitingApproval?: boolean;
 };
 
 export function filterRows(rows: OnboardingRow[], f: RowFilters, now = new Date()): OnboardingRow[] {
@@ -143,6 +152,7 @@ export function filterRows(rows: OnboardingRow[], f: RowFilters, now = new Date(
     (!f.followUp || r.overdue) &&
     (!f.notInCrm || !r.inCrm) &&
     (!f.askedFor || r.requests > 0) &&
+    (!f.awaitingApproval || r.awaitingApproval) &&
     (!since || (r.lastRequestAt ?? "") >= since));
 }
 
@@ -162,7 +172,8 @@ export function sortRows(rows: OnboardingRow[], sort: Sort = "requests"): Onboar
     oldest: byDate(1),
     name: byName,
   }[sort];
-  return [...rows].sort(compare);
+  // in the usual order, registrations waiting for approval come first so they are not missed
+  return [...rows].sort((a, b) => (sort === "requests" ? Number(b.awaitingApproval) - Number(a.awaitingApproval) : 0) || compare(a, b));
 }
 
 /** The advisor's queue order: overdue first, then the most wanted. Signed and declined hospitals need no chasing. */
@@ -188,7 +199,7 @@ export async function loadAdvisors(db: Db): Promise<{ id: string; name: string }
 /** Everything on one hospital's record. */
 export async function loadHospitalRecord(db: Db, hospitalId: string) {
   const [hospital] = await db
-    .select({ id: hospitals.id, name: hospitals.name, slug: hospitals.slug, city: hospitals.city, source: hospitals.source, phone: hospitals.phone, email: hospitals.email, website: hospitals.website, crmHospitalId: hospitals.crmHospitalId })
+    .select({ id: hospitals.id, name: hospitals.name, slug: hospitals.slug, city: hospitals.city, state: hospitals.state, addressLine1: hospitals.addressLine1, type: hospitals.type, source: hospitals.source, phone: hospitals.phone, email: hospitals.email, website: hospitals.website, crmHospitalId: hospitals.crmHospitalId, isActive: hospitals.isActive, regStatus: hospitals.regStatus })
     .from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1);
   if (!hospital) return null;
 
@@ -205,12 +216,15 @@ export async function loadHospitalRecord(db: Db, hospitalId: string) {
       .limit(50),
   ]);
 
+  const contacts = await loadHospitalContacts(db, hospitalId);
   const agreement = currentAgreement(agreements);
   const state = agreementState(agreement);
   // where the file is kept never leaves the server; the screen only needs to know there is one
   const { documentUrl, ...shownTerms } = terms ?? { documentUrl: null };
   return {
     hospital,
+    awaitingApproval: isAwaitingApproval(hospital),
+    contacts,
     agreement: agreement ? { ...agreement, state } : null,
     stage: stageOf(state, outreach?.stage),
     outreach: outreach ?? null,
@@ -219,4 +233,26 @@ export async function loadHospitalRecord(db: Db, hospitalId: string) {
     crm: crm ?? null,
     activities,
   };
+}
+
+export type HospitalContact = { name: string; designation: string | null; phone: string | null; email: string | null; from: string };
+
+/**
+ * The people staff can contact: whoever registered the hospital, whoever has a login for it, and
+ * whoever asked to claim it. One line per email.
+ */
+export async function loadHospitalContacts(db: Db, hospitalId: string): Promise<HospitalContact[]> {
+  const [accounts, logins, claims] = await Promise.all([
+    optional(db.select({ name: hospitalAccounts.contactName, designation: hospitalAccounts.designation, phone: hospitalAccounts.phone, email: hospitalAccounts.email }).from(hospitalAccounts).where(eq(hospitalAccounts.hospitalId, hospitalId))),
+    optional(db.select({ name: users.fullName, phone: users.phone, email: users.email }).from(users).where(and(eq(users.entityType, "hospital"), eq(users.entityId, hospitalId)))),
+    optional(db.select({ name: users.fullName, phone: entityAccessRequests.contactPhone, email: entityAccessRequests.contactEmail, status: entityAccessRequests.status })
+      .from(entityAccessRequests).leftJoin(users, eq(users.id, entityAccessRequests.requesterId))
+      .where(and(eq(entityAccessRequests.entityId, hospitalId), eq(entityAccessRequests.entityType, "hospital")))),
+  ]);
+  const all: HospitalContact[] = [
+    ...accounts.map((a) => ({ ...a, from: "Registration" })),
+    ...logins.map((l) => ({ ...l, designation: null, from: "Hospital login" })),
+    ...claims.map((c) => ({ name: c.name ?? "Unknown", designation: null, phone: c.phone, email: c.email, from: `Claim request (${c.status}, not verified)` })),
+  ];
+  return [...new Map(all.map((c) => [(c.email || c.phone || c.name).toLowerCase(), c] as const).reverse()).values()].reverse();
 }

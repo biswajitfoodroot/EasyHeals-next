@@ -8,9 +8,9 @@ import { drizzle } from "drizzle-orm/libsql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hospitalCrmSync } from "@/db/onboarding-schema";
-import { agreementEvents, appointments, doctorHospitalAffiliations, hospitals, leads, providerAgreements, roles, searchLogs, userRoleMap, users } from "@/db/schema";
+import { agreementEvents, appointments, doctorHospitalAffiliations, entityAccessRequests, hospitalAccounts, hospitals, leads, providerAgreements, roles, searchLogs, userRoleMap, users } from "@/db/schema";
 import { networkHospitalIds } from "@/lib/network-contact";
-import { OnboardingError, saveSignedDocument, saveTerms, sendAgreement, signingBlockers, updateOutreach, type TermsInput } from "@/lib/onboarding/actions";
+import { OnboardingError, decideRegistration, saveSignedDocument, saveTerms, sendAgreement, signingBlockers, updateOutreach, type TermsInput } from "@/lib/onboarding/actions";
 import { confirmMatch, rejectMatch, runCrmCheck, sendHospitalToCrm, suggestMatches } from "@/lib/onboarding/crm-sync";
 import { filterRows, loadHospitalRecord, loadOnboardingRows, queueOrder, sortRows } from "@/lib/onboarding/data";
 import { funnel, missingForSigning, stageOf } from "@/lib/onboarding/rules";
@@ -24,7 +24,7 @@ beforeEach(async () => {
   const client = createClient({ url: ":memory:" });
   db = drizzle(client);
   // plain tables with the app's column names; constraints are not what is tested here
-  for (const table of [hospitals, providerAgreements, agreementEvents, users, roles, userRoleMap, appointments, leads, searchLogs, doctorHospitalAffiliations]) {
+  for (const table of [hospitals, providerAgreements, agreementEvents, users, roles, userRoleMap, appointments, leads, searchLogs, doctorHospitalAffiliations, hospitalAccounts, entityAccessRequests]) {
     const columns = Object.values(getTableColumns(table)).map((c) => `"${c.name}"${c.name === "id" ? " TEXT PRIMARY KEY" : ""}`);
     await client.execute(`CREATE TABLE ${getTableName(table)} (${columns.join(", ")})`);
   }
@@ -151,6 +151,38 @@ describe("the list, the queue and the funnel (items 36, 38, 42)", () => {
   });
 });
 
+describe("a hospital's own sign-up", () => {
+  const register = () => db.run(sql`INSERT INTO hospitals (id, name, slug, city, source, is_active, reg_status, rating, review_count) VALUES ('s1', 'New Care', 's1', 'Pune', 'self_reg', 0, 'pending', 0, 0)`);
+
+  it("is listed for staff, first, with the contact, but is not sent to the CRM", async () => {
+    await register();
+    await db.insert(hospitalAccounts).values({ id: "acc1", hospitalId: "s1", email: "owner@newcare.test", phone: "9000000002", contactName: "Ravi", designation: "Director" });
+    const rows = await loadOnboardingRows(db, NOW);
+    expect(sortRows(rows)[0]).toMatchObject({ id: "s1", awaitingApproval: true });
+    expect(filterRows(rows, { awaitingApproval: true }).map((r) => r.id)).toEqual(["s1"]);
+    expect((await loadHospitalRecord(db, "s1"))!.contacts).toEqual([{ name: "Ravi", designation: "Director", phone: "9000000002", email: "owner@newcare.test", from: "Registration" }]);
+    await expect(sendHospitalToCrm(db, fakeCrm([]).client, "s1", "u1", NOW)).rejects.toThrow("Approve");
+  });
+
+  it("becomes visible only when approved, and can be decided once", async () => {
+    await register();
+    await decideRegistration(db, "s1", "approve", NOW);
+    expect((await loadHospitalRecord(db, "s1"))!).toMatchObject({ awaitingApproval: false, hospital: { isActive: true, regStatus: "active" } });
+    await expect(decideRegistration(db, "s1", "reject", NOW)).rejects.toThrow("not waiting");
+  });
+
+  it("disappears from the list when rejected", async () => {
+    await register();
+    await decideRegistration(db, "s1", "reject", NOW);
+    expect((await loadOnboardingRows(db, NOW)).map((r) => r.id)).not.toContain("s1");
+  });
+
+  it("cannot approve a hospital that staff switched off", async () => {
+    await db.run(sql`UPDATE hospitals SET is_active = 0 WHERE id = 'h1'`);
+    await expect(decideRegistration(db, "h1", "approve", NOW)).rejects.toThrow("not waiting");
+  });
+});
+
 const record = (id: string, name: string, city: string | null): CrmHospitalRecord => ({ id, name, city, contactPerson: "Desk", contactPhone: "123", contactEmail: null });
 
 function fakeCrm(records: CrmHospitalRecord[], payouts = 0) {
@@ -175,8 +207,12 @@ describe("CRM matching and sending (items 40, 41)", () => {
     await expect(confirmMatch(db, "h2", "c1", "u1", NOW)).rejects.toThrow("already linked");
   });
 
-  it("sends only a signed hospital", async () => {
-    await expect(sendHospitalToCrm(db, fakeCrm([]).client, "h1", "u1", NOW)).rejects.toThrow("signed");
+  it("sends a hospital that has not signed, with its contact but no payout rule", async () => {
+    await db.insert(hospitalAccounts).values({ id: "acc1", hospitalId: "h1", email: "desk@crest.test", phone: "9000000001", contactName: "Asha" });
+    const { crm, client } = fakeCrm([]);
+    expect((await sendHospitalToCrm(db, client, "h1", "u1", NOW)).ok).toBe(true);
+    expect(crm.createHospital).toHaveBeenCalledWith(expect.objectContaining({ name: "Crest Hospital", contactPerson: "Asha", contactPhone: "9000000001", contactEmail: "desk@crest.test" }));
+    expect(crm.createPayout).not.toHaveBeenCalled();
   });
 
   it("creates the hospital and one payout rule, and does not create it twice", async () => {

@@ -1,15 +1,16 @@
 /**
  * POST /api/register/create
- * Authenticated (Google session) — creates a new hospital/clinic/diagnostic/nursing_home
+ * Authenticated (Google session) — records a new hospital/clinic/diagnostic/nursing_home
  * and upgrades the user to hospital_admin with entity link.
+ * The listing stays hidden until EasyHeals approves it (Admin → Hospital onboarding).
  * Phone is required but not OTP-verified (user is Google-verified instead).
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { db } from "@/db/client";
-import { hospitals, roles, userRoleMap, users } from "@/db/schema";
+import { hospitalAccounts, hospitals, roles, userRoleMap, users } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { slugify } from "@/lib/strings";
 
@@ -58,6 +59,20 @@ export async function POST(req: NextRequest) {
 
   const { name, city, state, addressLine1, type, website, contactName, designation, phone } = parsed.data;
 
+  // an account manages one facility, and a staff account is never turned into a hospital account
+  const held = await db
+    .select({ code: roles.code })
+    .from(userRoleMap)
+    .innerJoin(roles, eq(roles.id, userRoleMap.roleId))
+    .where(eq(userRoleMap.userId, auth.userId));
+  if (held.some((r) => !["contributor", "hospital_admin"].includes(r.code))) {
+    return NextResponse.json({ error: "This is a staff or doctor account. Please sign in with the hospital's own Google account." }, { status: 403 });
+  }
+  const [me] = await db.select({ entityId: users.entityId }).from(users).where(eq(users.id, auth.userId)).limit(1);
+  if (me?.entityId) {
+    return NextResponse.json({ error: "This account already manages a facility. Contact EasyHeals to add another." }, { status: 409 });
+  }
+
   const slug = await uniqueHospitalSlug(name, city);
 
   const [created] = await db
@@ -72,7 +87,9 @@ export async function POST(req: NextRequest) {
       isPrivate: true,
       website: website ?? null,
       source: "self_reg",
-      regStatus: "active",
+      // hidden from patients until a person at EasyHeals has checked it
+      regStatus: "pending",
+      isActive: false,
       packageTier: "free",
       claimed: true,
       verified: false,
@@ -114,23 +131,23 @@ export async function POST(req: NextRequest) {
   if (!existingRoleMap.length) {
     await db.insert(userRoleMap).values({ userId: auth.userId, roleId: roleRow[0].id });
   }
+  // sign-in reads one role per account, so the public "contributor" role makes way
+  const contributor = db.select({ id: roles.id }).from(roles).where(eq(roles.code, "contributor"));
+  await db.delete(userRoleMap).where(and(eq(userRoleMap.userId, auth.userId), inArray(userRoleMap.roleId, contributor)));
 
-  // Store designation in hospital_accounts if available (graceful, no hard fail)
-  if (designation) {
-    try {
-      const { hospitalAccounts } = await import("@/db/schema");
-      await db.insert(hospitalAccounts).values({
-        hospitalId,
-        email: auth.email ?? "",
-        phone,
-        contactName,
-        designation,
-        otpVerified: true,
-        packageTier: "free",
-      }).onConflictDoNothing();
-    } catch {
-      // non-critical — user + hospital are created
-    }
+  // who staff should contact (graceful, no hard fail: the same details are on the user)
+  try {
+    await db.insert(hospitalAccounts).values({
+      hospitalId,
+      email: auth.email ?? "",
+      phone,
+      contactName,
+      designation: designation ?? null,
+      otpVerified: false,
+      packageTier: "free",
+    }).onConflictDoNothing();
+  } catch {
+    // non-critical — user + hospital are created
   }
 
   return NextResponse.json({

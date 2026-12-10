@@ -1,4 +1,4 @@
-import { and, asc, like, or } from "drizzle-orm";
+import { and, asc, eq, like, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { getGeminiClient } from "@/lib/ai/client";
@@ -45,9 +45,9 @@ function safeParseJson(text: string): AiPayload | null {
 async function fetchContext(query: string, city?: string, mode?: string) {
   const normalized = `%${query.trim()}%`;
 
-  const hospitalFilters = [];
+  const hospitalFilters = [eq(hospitals.isActive, true)];
   if (city) hospitalFilters.push(like(hospitals.city, city));
-  hospitalFilters.push(or(like(hospitals.name, normalized), like(hospitals.city, normalized)));
+  hospitalFilters.push(or(like(hospitals.name, normalized), like(hospitals.city, normalized))!);
 
   const hospitalRows = await db
     .select({

@@ -4089,3 +4089,16 @@ button.heroFact {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.matchMore {
+  display: block;
+  margin: 16px auto 0;
+  min-height: 44px;
+  padding: 10px 24px;
+  border: 1.5px solid #1b8a4a;
+  border-radius: 999px;
+  background: #fff;
+  color: #136836;
+  font-weight: 700;
+  cursor: pointer;
+}

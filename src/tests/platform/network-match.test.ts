@@ -2,7 +2,7 @@
 import { createClient } from "@libsql/client";
 import { getTableColumns, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { doctorHospitalAffiliations, doctors, hospitals, providerAgreements, taxonomyEdges, taxonomyNodes } from "@/db/schema";
 import {
@@ -183,5 +183,22 @@ describe("network hospitals for a treatment page", () => {
     // only has the speciality: never "offers the treatment"
     expect(matches[1].reason).toEqual({ kind: "speciality", speciality: "Cardiology", city: "Pune" });
     expect(await networkHospitalsForTreatment(db, { treatmentId: "x", treatmentTitle: "Not in the map" })).toEqual([]);
+  });
+});
+
+describe("matching follows what the hospital is mostly about", () => {
+  it("puts a cancer hospital's cancer matches above a general hospital with more departments in common", async () => {
+    for (const [id, title] of [["s-onc", "Oncology"], ["s-anae", "Anaesthesiology"], ["s-gs", "General Surgery"]]) {
+      await db.run(sql`INSERT INTO taxonomy_nodes (id, type, slug, title, is_active) VALUES (${id}, 'specialty', ${id}, ${title}, 1)`);
+    }
+    await hospital("general", "Delhi", ["Anaesthesiology", "General Surgery", "ENT"]);
+    await hospital("cancer", "Chennai", ["Oncology"]);
+    await agree("general");
+    await agree("cancer");
+    vi.setSystemTime(Date.now() + 11 * 60_000); // the speciality list is held for ten minutes
+    const matches = await networkHospitalMatches(db, { city: "Mumbai", departments: ["Medical Oncology", "Surgical Oncology", "Anaesthesiology", "General Surgery", "ENT"] });
+    vi.useRealTimers();
+    expect(matches.map((m) => m.id)).toEqual(["cancer", "general"]);
+    expect(matches[0].reason).toMatchObject({ speciality: "Oncology" });
   });
 });

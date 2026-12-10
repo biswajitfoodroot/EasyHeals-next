@@ -5,13 +5,23 @@
 import { eq } from "drizzle-orm";
 
 import { hospitalNetworkTerms, hospitalOutreach, hospitalOutreachActivities } from "@/db/onboarding-schema";
-import { agreementEvents, providerAgreements } from "@/db/schema";
+import { agreementEvents, hospitals, providerAgreements } from "@/db/schema";
 import type { db as AppDb } from "@/db/client";
 import { currentAgreement, missingForSigning, type ActivityKind, type OutreachStage } from "@/lib/onboarding/rules";
 
 type Db = typeof AppDb;
 
 export class OnboardingError extends Error {}
+
+/** Shows a hospital's own sign-up to patients, or turns it down. Only a waiting one can be decided. */
+export async function decideRegistration(db: Db, hospitalId: string, decision: "approve" | "reject", now = new Date()): Promise<void> {
+  const [held] = await db.select({ isActive: hospitals.isActive, regStatus: hospitals.regStatus, source: hospitals.source }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1);
+  if (!held || held.isActive || held.regStatus !== "pending" || held.source !== "self_reg") {
+    throw new OnboardingError("This hospital is not waiting for approval");
+  }
+  const approved = decision === "approve";
+  await db.update(hospitals).set({ isActive: approved, regStatus: approved ? "active" : "rejected", updatedAt: now }).where(eq(hospitals.id, hospitalId));
+}
 
 export type OutreachChange = {
   stage?: OutreachStage;

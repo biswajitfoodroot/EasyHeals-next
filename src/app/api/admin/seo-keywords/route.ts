@@ -1,5 +1,6 @@
 /**
- * GET  /api/admin/seo-keywords?status=suggested|approved|rejected&offset=N — one page of phrases (max 100)
+ * GET  /api/admin/seo-keywords?status=suggested|approved|rejected&offset=N — one page of phrases (max 100),
+ *      filtered by q, city, speciality, usedIn
  * POST /api/admin/seo-keywords — { action: "collect" } gathers new suggestions;
  *      { action: "approve" | "reject" | "undo", ids: [...] } or { action: "edit", id, phrase, usedIn? } decides them
  *
@@ -14,9 +15,16 @@ import { requireAuth } from "@/lib/auth";
 import { withErrorHandler } from "@/lib/errors/app-error";
 import { loadLandingIndex } from "@/lib/landing";
 import { ensureRole } from "@/lib/rbac";
-import { buildSuggestions, decide, listKeywords, loadDemand, saveSuggestions, USED_IN } from "@/lib/seo-keyword-review";
+import { buildSuggestions, decide, keywordFilterChoices, listKeywords, loadDemand, saveSuggestions, USED_IN } from "@/lib/seo-keyword-review";
 
-const querySchema = z.object({ status: z.enum(["suggested", "approved", "rejected"]).optional(), offset: z.coerce.number().int().min(0).default(0) });
+const querySchema = z.object({
+  status: z.enum(["suggested", "approved", "rejected"]).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+  q: z.string().max(120).optional(),
+  city: z.string().max(80).optional(),
+  speciality: z.string().max(80).optional(),
+  usedIn: z.enum(USED_IN).optional(),
+});
 
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("collect") }),
@@ -32,8 +40,9 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
 
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const { items, hasMore } = await listKeywords(db, parsed.data.status, 100, parsed.data.offset);
-  return NextResponse.json({ data: items, hasMore });
+  const { status, offset, ...filters } = parsed.data;
+  const [{ items, hasMore }, choices] = await Promise.all([listKeywords(db, status, 100, offset, filters), keywordFilterChoices(db, status)]);
+  return NextResponse.json({ data: items, hasMore, ...choices });
 });
 
 export const POST = withErrorHandler(async (req: NextRequest) => {

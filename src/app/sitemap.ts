@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/doctors`, ...when(doctorsChanged ?? null), changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/treatments`, ...when(treatmentsChanged ?? null), changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/diagnostics`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/enquiry`, changeFrequency: "monthly", priority: 0.7 },
   ];
 
   const hospitalRoutes: MetadataRoute.Sitemap = hospitals.map(({ slug, changed }) => ({

@@ -74,6 +74,7 @@ export default async function HospitalDetailPage({ params }: Params) {
 
   // network hospitals with the same departments (replaces the old "nearby" list); never breaks the page
   const networkMatches = await networkHospitalMatches(db, {
+    limit: 60, // every match: the page shows a few and offers the rest
     hospitalId: hospital.id,
     city: hospital.city,
     latitude: hospital.latitude,

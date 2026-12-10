@@ -2,8 +2,9 @@
  * Keeping website hospitals and the CRM's hospital master in step (plan items 40 and 41).
  *
  *  - Matching: suggested pairs by name and city; a person confirms or rejects each one.
- *  - Sending: only when a person presses the button. The CRM hospital is created if it is not there
- *    (never twice), and a payout rule is added only if the CRM has none: the CRM wins on payouts.
+ *  - Sending: only when a person presses the button, for one hospital or several. The CRM hospital is
+ *    created if it is not there (never twice). For a signed hospital a payout rule is added only if
+ *    the CRM has none: the CRM wins on payouts.
  *  - Checking: once a day the CRM's booking contacts are copied here and differences are listed.
  * Nothing in the CRM is edited or deleted.
  */
@@ -17,6 +18,7 @@ import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
 import { canonicalCity } from "@/lib/city-aliases";
 import { agreementState, currentAgreement } from "@/lib/onboarding/rules";
 import { OnboardingError } from "@/lib/onboarding/actions";
+import { loadHospitalContacts } from "@/lib/onboarding/data";
 
 type Db = typeof AppDb;
 
@@ -91,14 +93,15 @@ export async function rejectMatch(db: Db, hospitalId: string, crmId: string, act
 }
 
 /**
- * Puts a signed hospital into the CRM. Safe to repeat: an existing record is linked, not duplicated,
+ * Puts a hospital into the CRM. Safe to repeat: an existing record is linked, not duplicated,
  * and a payout rule is only added where there is none.
  */
 export async function sendHospitalToCrm(db: Db, crm: CrmClient, hospitalId: string, actorId: string | null, now = new Date()): Promise<{ ok: boolean; message: string }> {
   const [hospital] = await db.select().from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1);
   if (!hospital) throw new OnboardingError("Hospital not found");
   const agreements = await db.select({ status: providerAgreements.status, tierCode: providerAgreements.tierCode }).from(providerAgreements).where(eq(providerAgreements.hospitalId, hospitalId));
-  if (agreementState(currentAgreement(agreements)) !== "signed") throw new OnboardingError("Only a signed network hospital can be sent to the CRM");
+  if (!hospital.isActive) throw new OnboardingError("Approve this hospital before sending it to the CRM");
+  const signed = agreementState(currentAgreement(agreements)) === "signed";
   const [terms] = await db.select().from(hospitalNetworkTerms).where(eq(hospitalNetworkTerms.hospitalId, hospitalId)).limit(1);
   const [held] = await db.select().from(hospitalCrmSync).where(eq(hospitalCrmSync.hospitalId, hospitalId)).limit(1);
 
@@ -112,7 +115,20 @@ export async function sendHospitalToCrm(db: Db, crm: CrmClient, hospitalId: stri
       if (!exact && suggestions.length) throw new OnboardingError("The CRM has similar hospitals. Confirm or reject them under CRM matching first.");
       if (exact) crmId = exact.crmId;
       else {
-        crmId = (await crm.createHospital({ name: hospital.name, city: hospital.city, ...(hospital.state ? { state: hospital.state } : {}), ...(hospital.addressLine1 ? { address: hospital.addressLine1 } : {}), ...(hospital.website ? { website: hospital.website } : {}) })).id;
+        // a claim that nobody has verified is never passed on as the hospital's contact
+        const person = (await loadHospitalContacts(db, hospitalId)).find((c) => !c.from.startsWith("Claim"));
+        const phone = person?.phone || hospital.phone;
+        const email = [person?.email, hospital.email].find((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+        crmId = (await crm.createHospital({
+          name: hospital.name,
+          city: hospital.city,
+          ...(hospital.state ? { state: hospital.state } : {}),
+          ...(hospital.addressLine1 ? { address: hospital.addressLine1 } : {}),
+          ...(hospital.website ? { website: hospital.website } : {}),
+          ...(person?.name ? { contactPerson: person.name } : {}),
+          ...(phone ? { contactPhone: phone } : {}),
+          ...(email ? { contactEmail: email } : {}),
+        })).id;
         created = true;
       }
       await db.update(hospitals).set({ crmHospitalId: crmId, updatedAt: now }).where(eq(hospitals.id, hospitalId));
@@ -120,7 +136,8 @@ export async function sendHospitalToCrm(db: Db, crm: CrmClient, hospitalId: stri
 
     const notes: string[] = [created ? "Hospital created in the CRM." : "Linked to the CRM hospital."];
     const percents = [...new Set([terms?.domestic ? terms.domesticPercent : null, terms?.international ? terms.internationalPercent : null].filter((p): p is number => typeof p === "number"))];
-    if ((await crm.payoutCount(crmId)) > 0) notes.push("The CRM already has payout rules; they were left as they are.");
+    if (!signed) notes.push("No payout rule: the agreement is not signed yet.");
+    else if ((await crm.payoutCount(crmId)) > 0) notes.push("The CRM already has payout rules; they were left as they are.");
     else if (percents.length === 1) {
       await crm.createPayout(crmId, percents[0]!, "From the website network agreement");
       notes.push(`Payout rule of ${percents[0]}% added.`);

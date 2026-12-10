@@ -13,7 +13,9 @@ type Terms = {
 };
 
 type Record_ = {
-  hospital: { name: string; city: string; source: string; phone: string | null; email: string | null; website: string | null; crmHospitalId: string | null };
+  hospital: { name: string; city: string; state: string | null; addressLine1: string | null; type: string | null; source: string; phone: string | null; email: string | null; website: string | null; crmHospitalId: string | null };
+  awaitingApproval: boolean;
+  contacts: { name: string; designation: string | null; phone: string | null; email: string | null; from: string }[];
   agreement: { state: AgreementState; tierCode: string | null } | null;
   stage: Stage;
   outreach: { stage: string; advisorUserId: string | null; nextFollowUpAt: string | null; declinedReason: string | null } | null;
@@ -98,7 +100,6 @@ export function HospitalPanel({ hospitalId, onClose, onChanged }: { hospitalId: 
           <div>
             <h2 className="text-lg font-bold text-slate-900">{record?.hospital.name ?? "Loading…"}</h2>
             {record && <p className="text-sm text-slate-600">{record.hospital.city} · {originLabel(record.hospital.source)} · {STAGE_LABEL[record.stage]}</p>}
-            {record && <p className="text-xs text-slate-500">{[record.hospital.phone, record.hospital.email].filter(Boolean).join(" · ")}</p>}
           </div>
           <button type="button" onClick={onClose} className={ghostClass}>Close</button>
         </div>
@@ -107,6 +108,50 @@ export function HospitalPanel({ hospitalId, onClose, onChanged }: { hospitalId: 
 
         {record && (
           <>
+            {record.awaitingApproval && (
+              <section className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
+                <h3 className="font-semibold">Waiting for approval</h3>
+                <p className="text-sm text-slate-700">The hospital registered itself. Patients cannot see it yet. Check the contact below, then decide.</p>
+                {admin ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy} className={buttonClass} onClick={() => {
+                      if (window.confirm(`Approve ${record.hospital.name}? It will appear on the public website.`)) void patch({ registration: "approve" }, "Approved. The hospital is now on the website.");
+                    }}>Approve listing</button>
+                    <button type="button" disabled={busy} className={ghostClass} onClick={() => {
+                      if (window.confirm(`Reject ${record.hospital.name}? It will stay hidden.`)) void run(async () => { await call(`/${hospitalId}`, "PATCH", { registration: "reject" }); onClose(); return {}; }, "Rejected");
+                    }}>Reject</button>
+                  </div>
+                ) : <p className="text-sm text-amber-800">The owner or an admin can approve it.</p>}
+              </section>
+            )}
+
+            <section className={`${cardClass} space-y-3`}>
+              <h3 className="font-semibold">Contact details</h3>
+              <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
+                <dt className="text-slate-500">Hospital phone</dt>
+                <dd>{record.hospital.phone ? <a className="text-teal-700 underline" href={`tel:${record.hospital.phone.split(",")[0]!.replace(/[^\d+]/g, "")}`}>{record.hospital.phone}</a> : "Not given"}</dd>
+                <dt className="text-slate-500">Hospital email</dt>
+                <dd className="break-all">{record.hospital.email ? <a className="text-teal-700 underline" href={`mailto:${record.hospital.email}`}>{record.hospital.email}</a> : "Not given"}</dd>
+                <dt className="text-slate-500">Website</dt>
+                <dd className="break-all">{record.hospital.website && /^https?:\/\//i.test(record.hospital.website) ? <a className="text-teal-700 underline" href={record.hospital.website} target="_blank" rel="noreferrer">{record.hospital.website}</a> : record.hospital.website || "Not given"}</dd>
+                <dt className="text-slate-500">Address</dt>
+                <dd>{[record.hospital.addressLine1, record.hospital.city, record.hospital.state].filter(Boolean).join(", ")}</dd>
+              </dl>
+              <h4 className="border-t border-slate-100 pt-2 text-sm font-semibold">People</h4>
+              <ul className="space-y-2">
+                {record.contacts.length === 0 && <li className="text-sm text-slate-500">Nobody from the hospital has registered or claimed it.</li>}
+                {record.contacts.map((c, i) => (
+                  <li key={i} className="text-sm">
+                    <span className="font-semibold">{c.name}</span>{c.designation ? `, ${c.designation}` : ""} <span className="text-xs text-slate-500">· {c.from}</span>
+                    <div className="flex flex-wrap gap-x-4">
+                      {c.phone && <a className="inline-flex min-h-[44px] items-center text-teal-700 underline" href={`tel:${c.phone}`}>{c.phone}</a>}
+                      {c.email && <a className="inline-flex min-h-[44px] items-center break-all text-teal-700 underline" href={`mailto:${c.email}`}>{c.email}</a>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             <section className={`${cardClass} space-y-3`}>
               <h3 className="font-semibold">Follow-up</h3>
               {record.me.seesAll && (
@@ -228,9 +273,9 @@ export function HospitalPanel({ hospitalId, onClose, onChanged }: { hospitalId: 
                 ? <p className="text-sm text-slate-700">CRM contact desk: {[record.crm.crmContactPerson, record.crm.crmContactPhone, record.crm.crmContactEmail].filter(Boolean).join(" · ")}</p> : null}
               {record.crm?.mismatch && <p className="text-sm text-amber-800">{record.crm.mismatch}</p>}
               {record.crm?.pushStatus && <p className="text-xs text-slate-500">Last send: {record.crm.pushStatus} · {record.crm.pushMessage}</p>}
-              {admin && signed && (
+              {admin && !record.awaitingApproval && (
                 <button type="button" disabled={busy} className={ghostClass} onClick={() => {
-                  const ok = window.confirm(`Send ${record.hospital.name} to the CRM?\n\nIf it is not there, the CRM gets its name, city, address and website. A payout rule is added only if the CRM has none and one percentage applies.`);
+                  const ok = window.confirm(`Send ${record.hospital.name} to the CRM?\n\nIf it is not there, the CRM gets its name, address, website and contact. If it is there, nothing in it is changed.${signed ? " A payout rule is added only if the CRM has none and one percentage applies." : ""}`);
                   if (ok) void run(() => call("/crm", "POST", { action: "send", hospitalId }), "Sent");
                 }}>Send to CRM</button>
               )}

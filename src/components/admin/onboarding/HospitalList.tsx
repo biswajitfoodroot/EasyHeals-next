@@ -14,10 +14,10 @@ type ListReply = {
   cities: string[];
   origins: string[];
   advisors: { id: string; name: string }[];
-  me: { seesAll: boolean };
+  me: { seesAll: boolean; role: string };
 };
 
-const EMPTY = { q: "", city: "", origin: "", stage: "", agreement: "", advisor: "", followUp: "", notInCrm: "", askedFor: "", requestedDays: "", sort: "" };
+const EMPTY = { q: "", city: "", origin: "", stage: "", agreement: "", advisor: "", followUp: "", notInCrm: "", askedFor: "", requestedDays: "", sort: "", awaitingApproval: "" };
 
 /** The list with its columns and filters; "mine" is the advisor's queue, most urgent first. */
 export function HospitalList({ view, version, onOpen }: { view: "list" | "mine"; version: number; onOpen: (id: string) => void }) {
@@ -28,6 +28,7 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [changed, setChanged] = useState(0);
+  const [sendResult, setSendResult] = useState("");
 
   const query = new URLSearchParams({ view, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) }).toString();
 
@@ -60,6 +61,25 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
     setBusy(false);
   }
 
+  /** One at a time, so one that needs a person does not stop the rest. */
+  async function sendToCrm() {
+    const chosen = rows.filter((r) => picked.includes(r.id));
+    if (!window.confirm(`Send ${chosen.length} hospital(s) to the CRM?\n\nOnes not in the CRM are added. Existing CRM records are not changed.`)) return;
+    setBusy(true); setSendResult("");
+    let sent = 0;
+    const problems: string[] = [];
+    for (const [i, row] of chosen.entries()) {
+      setSendResult(`Sending ${i + 1} of ${chosen.length}…`);
+      try {
+        await call("/crm", "POST", { action: "send", hospitalId: row.id });
+        sent++;
+      } catch (e) { problems.push(`${row.name}: ${(e as Error).message}`); }
+    }
+    setSendResult([`${sent} of ${chosen.length} sent to the CRM.`, ...problems].join("\n"));
+    setChanged((v) => v + 1);
+    setBusy(false);
+  }
+
   const set = (key: keyof typeof EMPTY, value: string) => setFilters((f) => ({ ...f, [key]: value }));
   const select = (key: keyof typeof EMPTY, label: string, options: [string, string][]) => (
     <select aria-label={label} value={filters[key]} onChange={(e) => set(key, e.target.value)} className={inputClass}>
@@ -67,7 +87,7 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
       {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
     </select>
   );
-  const toggle = (key: "followUp" | "notInCrm" | "askedFor", label: string) => (
+  const toggle = (key: "followUp" | "notInCrm" | "askedFor" | "awaitingApproval", label: string) => (
     <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
       <input type="checkbox" checked={filters[key] === "1"} onChange={(e) => set(key, e.target.checked ? "1" : "")} /> {label}
     </label>
@@ -86,6 +106,7 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
           {view === "list" && select("advisor", "Advisor", [["none", "Not assigned"], ...(reply?.advisors ?? []).map((a): [string, string] => [a.id, a.name])])}
         </div>
         <div className="flex flex-wrap items-center gap-4">
+          {toggle("awaitingApproval", "Waiting for approval")}
           {toggle("followUp", "Needs follow-up")}
           {toggle("notInCrm", "Not in the CRM")}
           {toggle("askedFor", "Asked for by patients")}
@@ -114,10 +135,14 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
               <option value="">Set stage…</option>
               {(["listed", "contacted", "in_discussion"] as const).map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
             </select>
+            {(reply!.me.role === "owner" || reply!.me.role === "admin") && (
+              <button type="button" disabled={busy} onClick={() => void sendToCrm()} className={buttonClass}>Send to CRM</button>
+            )}
           </div>
         )}
       </div>
 
+      {sendResult && <p role="status" className="whitespace-pre-line rounded-lg bg-teal-50 p-3 text-sm text-teal-900">{sendResult}</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {!reply && !error && <p className="text-sm text-slate-500">Loading…</p>}
 
@@ -138,6 +163,7 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
                   <td className="p-3">
                     <button type="button" onClick={() => onOpen(r.id)} className="min-h-[44px] text-left font-semibold text-teal-700 hover:underline">{r.name}</button>
                     <div className="text-xs text-slate-500">{r.city}</div>
+                    {r.awaitingApproval && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Waiting for approval</span>}
                   </td>
                   <td className="p-3">{r.origin}</td>
                   <td className="p-3">{STAGE_LABEL[r.stage]}</td>

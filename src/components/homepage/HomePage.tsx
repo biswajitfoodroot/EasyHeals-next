@@ -291,7 +291,9 @@ export default function HomePage({ topHospitals }: HomePageProps) {
             <Link href="/login" className={styles.navLoginBtn}>{t("home.login")}</Link>
           ) : null}
 
-          <button type="button" className={styles.navCta} onClick={() => setRegistrationOpen(true)}>{t("home.listHospitalFree")}</button>
+          <Link href="/enquiry" className="eh-enquire">{t("enquiry.short")}</Link>
+
+          <button type="button" className={`${styles.navCta} eh-wide-only`} onClick={() => setRegistrationOpen(true)}>{t("home.listHospitalFree")}</button>
 
           {/* Language picker — mobile only, outside burger */}
           <div className={styles.mobileLangPicker} style={{ position: "relative" }} data-mobile-lang-picker>

@@ -331,7 +331,7 @@ export function RegistrationModal({ isOpen, onClose }: { isOpen: boolean; onClos
     const json = await res.json() as { success?: boolean; dashboardUrl?: string; error?: string; details?: unknown };
     setBusy(false);
     if (!res.ok) { setError(json.error ?? "Registration failed."); return; }
-    setSuccess({ message: "Your facility is now live on EasyHeals!", dashboardUrl: json.dashboardUrl });
+    setSuccess({ message: "Thank you. Our team will check your details and contact you. Your facility appears on EasyHeals once approved.", dashboardUrl: json.dashboardUrl });
   }
 
   // ── Submit: Claim existing ──────────────────────────────────────────────────

@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   try {
     const specialtyKeywords = CATEGORY_SPECIALTY_MAP[category] ?? [];
 
-    const conditions = [eq(hospitals.isPrivate, true)];
+    const conditions = [eq(hospitals.isPrivate, true), eq(hospitals.isActive, true)];
 
     // Filter by city when provided (case-insensitive prefix/contains match)
     if (city.trim()) {
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
 
     // Fall back to global top-rated if city returned no results
     if (rows.length === 0 && city.trim()) {
-      const globalConditions = [eq(hospitals.isPrivate, true)];
+      const globalConditions = [eq(hospitals.isPrivate, true), eq(hospitals.isActive, true)];
       if (specialtyKeywords.length > 0) {
         const specialtyFilters = specialtyKeywords.map((kw) =>
           like(hospitals.specialties, `%${kw}%`),

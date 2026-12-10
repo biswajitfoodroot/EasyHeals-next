@@ -6,7 +6,7 @@
  * the owner or an admin approves it; every decision is audit-logged by the caller and can be undone.
  * Approved phrases are read from the database, so they go live at the next hourly page refresh without a release.
  */
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, like, or, sql } from "drizzle-orm";
 
 import { searchLogs, seoKeywords } from "@/db/schema";
 import type { db as AppDb } from "@/db/client";
@@ -123,15 +123,34 @@ export async function saveSuggestions(db: Db, suggestions: Suggestion[]): Promis
 
 export type KeywordRow = typeof seoKeywords.$inferSelect;
 
-export async function listKeywords(db: Db, status?: KeywordStatus, limit = 100, offset = 0): Promise<{ items: KeywordRow[]; hasMore: boolean }> {
+export type KeywordFilters = { q?: string; city?: string; speciality?: string; usedIn?: UsedIn };
+
+export async function listKeywords(db: Db, status?: KeywordStatus, limit = 100, offset = 0, filters: KeywordFilters = {}): Promise<{ items: KeywordRow[]; hasMore: boolean }> {
+  const q = filters.q?.trim().toLowerCase();
   const rows = await db
     .select()
     .from(seoKeywords)
-    .where(status ? eq(seoKeywords.status, status) : undefined)
+    .where(and(
+      status ? eq(seoKeywords.status, status) : undefined,
+      q ? or(like(sql`lower(${seoKeywords.phrase})`, `%${q}%`), like(seoKeywords.citySlug, `%${q}%`), like(seoKeywords.specialitySlug, `%${q}%`)) : undefined,
+      filters.city ? eq(seoKeywords.citySlug, filters.city) : undefined,
+      filters.speciality ? eq(seoKeywords.specialitySlug, filters.speciality) : undefined,
+      filters.usedIn ? eq(seoKeywords.usedIn, filters.usedIn) : undefined,
+    ))
     .orderBy(desc(seoKeywords.evidenceCount), seoKeywords.phrase)
     .limit(limit + 1)
     .offset(offset);
   return { items: rows.slice(0, limit), hasMore: rows.length > limit };
+}
+
+/** The cities and specialities that have phrases with this status, for the filter lists. */
+export async function keywordFilterChoices(db: Db, status?: KeywordStatus): Promise<{ cities: string[]; specialities: string[] }> {
+  const rows = await db
+    .selectDistinct({ city: seoKeywords.citySlug, speciality: seoKeywords.specialitySlug })
+    .from(seoKeywords)
+    .where(status ? eq(seoKeywords.status, status) : undefined);
+  const unique = (values: string[]) => [...new Set(values)].sort();
+  return { cities: unique(rows.map((r) => r.city)), specialities: unique(rows.map((r) => r.speciality)) };
 }
 
 export type Decision =

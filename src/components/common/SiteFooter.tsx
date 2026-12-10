@@ -88,6 +88,7 @@ export function SiteFooter() {
             <Link href="/treatments" className={styles.link}>{t("nav.treatments")}</Link>
             <Link href="/diagnostics" className={styles.link}>{t("nav.diagnostics")}</Link>
             <Link href="/ask" className={styles.link}>{t("footer.aiAssistant")}</Link>
+            <Link href="/enquiry" className={styles.link}>{t("enquiry.link")}</Link>
             <FeatureGate flag="medical_tourism">
               <Link href="/medicaltourism" className={styles.link}>{t("nav.medicalTourism")}</Link>
             </FeatureGate>

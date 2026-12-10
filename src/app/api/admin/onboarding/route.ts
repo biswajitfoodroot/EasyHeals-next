@@ -56,6 +56,7 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
     followUp: params.get("followUp") === "1",
     notInCrm: params.get("notInCrm") === "1",
     askedFor: params.get("askedFor") === "1",
+    awaitingApproval: params.get("awaitingApproval") === "1",
     requestedDays: Math.max(0, Number(params.get("requestedDays")) || 0),
   });
   const sort = SORTS.find((s) => s === params.get("sort"));

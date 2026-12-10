@@ -141,7 +141,7 @@ export function createCrmClient(settings: CrmSettings, fetchImpl: typeof fetch =
         : []);
     },
 
-    async createHospital(hospital: { name: string; city?: string; state?: string; address?: string; website?: string }): Promise<{ id: string }> {
+    async createHospital(hospital: { name: string; city?: string; state?: string; address?: string; website?: string; contactPerson?: string; contactPhone?: string; contactEmail?: string }): Promise<{ id: string }> {
       const response = await authorised("/v1/masters/hospitals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

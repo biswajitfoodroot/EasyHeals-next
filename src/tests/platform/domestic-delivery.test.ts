@@ -10,10 +10,11 @@ vi.hoisted(() => {
   process.env.PHONE_SALT = "test-salt";
 });
 
-import { appointmentDocuments, appointments, doctors, healthDocuments, hospitals, leads, outboxEvents, patients } from "@/db/schema";
+import { appointmentDocuments, appointments, consentRecords, doctors, healthDocuments, hospitals, leads, outboxEvents, patients } from "@/db/schema";
 import { runDomesticCrmCycle } from "@/lib/crm/domestic-delivery";
 import { CrmError, type CrmClient, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
-import { encryptPhone } from "@/lib/security/encryption";
+import { createDomesticEnquiry, enquirySchema } from "@/lib/domestic-enquiry";
+import { encryptPhone, hashPhone } from "@/lib/security/encryption";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let db: any;
@@ -285,5 +286,35 @@ describe("old requests", () => {
     // widening the window sends it
     const wider = await runDomesticCrmCycle(db, crm, { now: NOW, backfillDays: 200 });
     expect(wider.delivered).toBe(1);
+  });
+});
+
+describe("an enquiry from a patient who is not signed in (/enquiry)", () => {
+  const input = enquirySchema.parse({ name: "Meena Shah", phone: "098123 45678", city: "Surat", message: "Knee pain, need a doctor", consent: true });
+
+  beforeEach(async () => {
+    const columns = Object.values(getTableColumns(consentRecords)).map((c) => `"${c.name}"`);
+    await db.run(sql.raw(`CREATE TABLE ${getTableName(consentRecords)} (${columns.join(", ")})`));
+  });
+
+  it("reaches the CRM once, with the name and city typed on the form", async () => {
+    const first = await createDomesticEnquiry(db, input, "ip", NOW);
+    expect((await createDomesticEnquiry(db, input, "ip", NOW)).ref).toBe(first.ref); // pressing Send twice
+    const { crm, created } = fakeCrm();
+    await runDomesticCrmCycle(db, crm, { now: NOW });
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ name: "Meena Shah", city: "Surat", phone: "9812345678", source: "website", medicalIssue: "Knee pain, need a doctor" });
+  });
+
+  it("changes nothing already held about a patient with that number", async () => {
+    await db.run(sql`UPDATE patients SET phone_hash = ${hashPhone("+919812345678")} WHERE id = 'p1'`);
+    await createDomesticEnquiry(db, input, "ip", NOW);
+    const [row] = await db.all(sql`SELECT google_name, city FROM patients WHERE id = 'p1'`);
+    expect(row).toEqual({ google_name: "Asha Patil", city: "Nashik" });
+  });
+
+  it("refuses a number that is not an Indian mobile, and a form without consent", () => {
+    expect(enquirySchema.safeParse({ ...input, phone: "12345" }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...input, consent: false }).success).toBe(false);
   });
 });

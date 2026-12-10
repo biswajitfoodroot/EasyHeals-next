@@ -5,8 +5,9 @@
  *
  * Who is shown: network providers only (an accepted agreement with a tier), with the same
  * speciality (from the approved speciality map) or offering the treatment viewed.
- * Ranked: same city first, then closer, then fit (shared specialities / experience), then rating
- * (counted only with enough reviews), then network tier.
+ * Ranked: same city first, then every other city; closer, then fit, then rating (counted only with
+ * enough reviews), then network tier. Fit follows what the viewed page is mostly about, so a cancer
+ * hospital is matched on cancer care and not on the departments every hospital has.
  *
  * Cards carry no phone or email; patients reach network providers through EasyHeals.
  */
@@ -117,6 +118,20 @@ export async function loadSpecialityIndex(db: Db, now = Date.now()): Promise<Spe
   return value;
 }
 
+// Departments almost every hospital has: sharing one says little about what a patient came for.
+const SUPPORT = new Set(["anaesthesiology", "emergency medicine", "general surgery", "general medicine internal medicine", "radiology imaging", "nutrition dietetics", "physical medicine rehabilitation", "dental oral surgery"]);
+
+/** How much each speciality matters on the page viewed: the more of its departments, the more it counts. */
+export function specialityWeights(departments: string[], index: SpecialityIndex): Map<string, number> {
+  const weights = new Map<string, number>();
+  for (const department of departments) {
+    for (const id of resolveSpecialities([department], index)) {
+      weights.set(id, (weights.get(id) ?? 0) + (SUPPORT.has(normalise(index.titles.get(id) ?? "")) ? 0.05 : 1));
+    }
+  }
+  return weights;
+}
+
 // ── Cards ─────────────────────────────────────────────────────────────────────
 
 export type MatchReason =
@@ -186,24 +201,27 @@ export function compareCandidates(a: { sameCity: boolean; km: number | null; fit
   );
 }
 
-type Viewer = { city: string | null; lat?: number | null; lng?: number | null; specialities: Set<string> };
+type Viewer = { city: string | null; lat?: number | null; lng?: number | null; specialities: Set<string>; weights?: Map<string, number> };
 
 function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, limit: number, treatment?: string): NetworkMatchCard[] {
   const viewerCity = cityKey(viewer.city);
+  const weight = (id: string) => viewer.weights?.get(id) ?? 1;
   const scored = candidates
     .map((candidate) => {
-      const shared = [...candidate.specialities].filter((id) => viewer.specialities.has(id));
+      // the speciality that matters most comes first: it is the one named on the card
+      const shared = [...candidate.specialities].filter((id) => viewer.specialities.has(id)).sort((a, b) => weight(b) - weight(a));
       // a hospital that itself lists the treatment outranks one that only has its speciality
       const exact = !!treatment && !!candidate.offered?.has(normalise(treatment));
-      return { candidate, shared, exact, sameCity: !!viewerCity && candidate.cityKey === viewerCity };
+      const fit = shared.reduce((sum, id) => sum + weight(id), 0) + (exact ? 100 : 0);
+      return { candidate, shared, exact, fit, sameCity: !!viewerCity && candidate.cityKey === viewerCity };
     })
     // someone must be a real match: a shared speciality, or (treatment pages) already filtered by the caller
     .filter((item) => treatment || item.shared.length > 0);
 
   scored.sort((a, b) =>
     compareCandidates(
-      { sameCity: a.sameCity, km: a.candidate.km, fit: a.shared.length + (a.exact ? 100 : 0), years: a.candidate.card.yearsOfExperience ?? 0, rating: a.candidate.card.rating, tier: a.candidate.card.tier },
-      { sameCity: b.sameCity, km: b.candidate.km, fit: b.shared.length + (b.exact ? 100 : 0), years: b.candidate.card.yearsOfExperience ?? 0, rating: b.candidate.card.rating, tier: b.candidate.card.tier },
+      { sameCity: a.sameCity, km: a.candidate.km, fit: a.fit, years: a.candidate.card.yearsOfExperience ?? 0, rating: a.candidate.card.rating, tier: a.candidate.card.tier },
+      { sameCity: b.sameCity, km: b.candidate.km, fit: b.fit, years: b.candidate.card.yearsOfExperience ?? 0, rating: b.candidate.card.rating, tier: b.candidate.card.tier },
     ),
   );
 
@@ -280,7 +298,8 @@ export async function networkHospitalMatches(
   input: { hospitalId?: string; city: string | null; latitude?: number | null; longitude?: number | null; departments: string[]; limit?: number },
 ): Promise<NetworkMatchCard[]> {
   const index = await loadSpecialityIndex(db);
-  const viewer: Viewer = { city: input.city, lat: input.latitude, lng: input.longitude, specialities: resolveSpecialities(input.departments, index) };
+  const weights = specialityWeights(input.departments, index);
+  const viewer: Viewer = { city: input.city, lat: input.latitude, lng: input.longitude, specialities: new Set(weights.keys()), weights };
   if (viewer.specialities.size === 0) return [];
   const candidates = await loadNetworkHospitals(db, index, input.hospitalId);
   for (const candidate of candidates) {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import NetworkBenefits from "@/components/common/NetworkBenefits";
 import { useTranslations } from "@/i18n/LocaleContext";
@@ -9,6 +10,8 @@ import type { MatchReason, NetworkMatchCard } from "@/lib/network-match";
 import styles from "./profiles.module.css";
 
 type Kind = "hospitals" | "doctors" | "treatment";
+
+const PAGE = 6;
 
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
@@ -19,6 +22,7 @@ const fill = (template: string, values: Record<string, string | number>) =>
  */
 export default function NetworkMatchBlock({ kind, items }: { kind: Kind; items: NetworkMatchCard[] }) {
   const { t } = useTranslations();
+  const [shown, setShown] = useState(PAGE);
   if (items.length === 0) return null;
 
   const title = t(kind === "hospitals" ? "networkMatch.hospitalsTitle" : kind === "doctors" ? "networkMatch.doctorsTitle" : "networkMatch.treatmentTitle");
@@ -37,7 +41,7 @@ export default function NetworkMatchBlock({ kind, items }: { kind: Kind; items: 
       <h3 id={`match-${kind}`} className={styles.matchTitle}>{title}</h3>
       <p className={styles.matchSubtitle}>{t("networkMatch.subtitle")}</p>
       <ul className={styles.matchGrid}>
-        {items.map((item) => (
+        {items.slice(0, shown).map((item) => (
           <li key={`${item.kind}-${item.id}`} className={styles.matchCard}>
             <span className={styles.matchBadge}>✦ {t("networkMatch.badgeNetwork")}</span>
             <Link href={item.url} className={styles.matchName}>{item.name}</Link>
@@ -63,6 +67,11 @@ export default function NetworkMatchBlock({ kind, items }: { kind: Kind; items: 
           </li>
         ))}
       </ul>
+      {items.length > shown && (
+        <button type="button" className={styles.matchMore} onClick={() => setShown((n) => n + PAGE)}>
+          {fill(t("common.showMore"), { n: items.length - shown })}
+        </button>
+      )}
     </section>
   );
 }

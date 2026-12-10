@@ -4,6 +4,7 @@
  *   { outreach: {...} }                stage, advisor, follow-up date, a call or note
  *   { terms: {...} }                   the agreed terms, including India / international scope
  *   { send: { tierCode } }             send the agreement to the hospital (owner, admin)
+ *   { registration: "approve" | "reject" }  a hospital's own sign-up (owner, admin)
  */
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -13,7 +14,7 @@ import { writeAuditLog } from "@/lib/audit";
 import { withErrorHandler } from "@/lib/errors/app-error";
 import { refreshNetworkPages } from "@/lib/network-refresh";
 import { onboardingAccess, refuseUnlessTheirs } from "@/lib/onboarding/access";
-import { OnboardingError, saveTerms, sendAgreement, updateOutreach } from "@/lib/onboarding/actions";
+import { OnboardingError, decideRegistration, saveTerms, sendAgreement, updateOutreach } from "@/lib/onboarding/actions";
 import { loadAdvisors, loadHospitalRecord } from "@/lib/onboarding/data";
 import { ACTIVITY_KINDS, OUTREACH_STAGES, missingForSigning } from "@/lib/onboarding/rules";
 
@@ -66,6 +67,7 @@ const schema = z.union([
     }),
   }),
   z.object({ send: z.object({ tierCode: z.enum(["basic", "partner", "premium"]) }) }),
+  z.object({ registration: z.enum(["approve", "reject"]) }),
 ]);
 
 export const PATCH = withErrorHandler(async (req: NextRequest, { params }: Ctx) => {
@@ -99,6 +101,11 @@ export const PATCH = withErrorHandler(async (req: NextRequest, { params }: Ctx) 
       await saveTerms(db, hospitalId, body.terms, actor);
       await writeAuditLog({ actorUserId: actor, action: "hospital_terms_saved", entityType: "hospital", entityId: hospitalId, changes: { domestic: body.terms.domestic, international: body.terms.international, domesticPercent: body.terms.domesticPercent, internationalPercent: body.terms.internationalPercent } });
       refreshNetworkPages(); // the scope decides which lists show the hospital
+    } else if ("registration" in body) {
+      if (!["owner", "admin"].includes(access.auth.role)) return NextResponse.json({ error: "Only the owner or an admin can approve a registration" }, { status: 403 });
+      await decideRegistration(db, hospitalId, body.registration);
+      await writeAuditLog({ actorUserId: actor, action: `hospital_registration_${body.registration}`, entityType: "hospital", entityId: hospitalId });
+      refreshNetworkPages();
     } else {
       if (!["owner", "admin"].includes(access.auth.role)) return NextResponse.json({ error: "Only the owner or an admin can send an agreement" }, { status: 403 });
       const agreementId = await sendAgreement(db, hospitalId, body.send.tierCode, actor);

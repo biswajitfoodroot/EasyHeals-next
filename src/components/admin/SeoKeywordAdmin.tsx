@@ -24,11 +24,16 @@ export function SeoKeywordAdmin() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<{ id: string; phrase: string } | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [filters, setFilters] = useState({ q: "", city: "", speciality: "", usedIn: "" });
+  const [choices, setChoices] = useState<{ cities: string[]; specialities: string[] }>({ cities: [], specialities: [] });
+  const query = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v))).toString();
+  const filtered = query !== "";
   const { busy, message, run } = useAction();
 
   const load = useCallback(async (offset = 0) => {
     try {
-      const page = await call<{ data: KeywordRow[]; hasMore: boolean }>("GET", `/api/admin/seo-keywords?status=${status}&offset=${offset}`);
+      const page = await call<{ data: KeywordRow[]; hasMore: boolean; cities: string[]; specialities: string[] }>("GET", `/api/admin/seo-keywords?status=${status}&offset=${offset}&${query}`);
+      setChoices({ cities: page.cities, specialities: page.specialities });
       setRows((current) => (offset ? [...current, ...page.data] : page.data));
       setHasMore(page.hasMore);
       setLoadError("");
@@ -36,11 +41,25 @@ export function SeoKeywordAdmin() {
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Could not load");
     }
-  }, [status]);
-  useEffect(() => { void load(); }, [load]);
+  }, [status, query]);
+  // wait for a pause in typing before searching
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 250);
+    return () => clearTimeout(timer);
+  }, [load]);
 
   const toggle = (id: string) => setSelected((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const ids = [...selected];
+  // one decision covers up to 100 phrases
+  const selectable = rows.slice(0, 100);
+  const allSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.id));
+  const selectAll = (on: boolean) => setSelected(new Set(on ? selectable.map((r) => r.id) : []));
+  const choose = (key: "city" | "speciality" | "usedIn", label: string, options: [string, string][]) => (
+    <select aria-label={label} value={filters[key]} onChange={(e) => setFilters((f) => ({ ...f, [key]: e.target.value }))} className={inputClass}>
+      <option value="">{label}: all</option>
+      {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+    </select>
+  );
 
   const decide = (action: "approve" | "reject" | "undo", target: string[]) =>
     run(async () => {
@@ -82,29 +101,44 @@ export function SeoKeywordAdmin() {
         <button type="button" disabled={busy} onClick={collect} className={ghostClass}>Collect new suggestions</button>
       </div>
 
+      <div className={`${cardClass} grid gap-2 sm:grid-cols-2 lg:grid-cols-4`}>
+        <input aria-label="Search phrases" placeholder="Search phrase, city or speciality" value={filters.q} onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} className={inputClass} />
+        {choose("speciality", "Speciality", choices.specialities.map((s) => [s, s.replace(/-/g, " ")]))}
+        {choose("city", "City", choices.cities.map((c) => [c, c.replace(/-/g, " ")]))}
+        {choose("usedIn", "Used in", Object.entries(USED_IN_LABEL))}
+      </div>
+
       <Notice message={message} />
       {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
 
-      {status === "suggested" && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy || ids.length === 0} onClick={() => decide("approve", ids)} className={buttonClass}>Approve selected ({ids.length})</button>
-          <button type="button" disabled={busy || ids.length === 0} onClick={() => decide("reject", ids)} className={ghostClass}>Reject selected</button>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-[44px] items-center gap-2 pe-2 text-sm font-medium">
+          <input type="checkbox" checked={allSelected} disabled={selectable.length === 0} onChange={(e) => selectAll(e.target.checked)} className="h-5 w-5" />
+          Select all {selectable.length ? `(${selectable.length})` : ""}
+        </label>
+        {status === "suggested" ? (
+          <>
+            <button type="button" disabled={busy || ids.length === 0} onClick={() => decide("approve", ids)} className={buttonClass}>Approve selected ({ids.length})</button>
+            <button type="button" disabled={busy || ids.length === 0} onClick={() => decide("reject", ids)} className={ghostClass}>Reject selected</button>
+          </>
+        ) : (
+          <button type="button" disabled={busy || ids.length === 0} onClick={() => decide("undo", ids)} className={ghostClass}>Undo selected ({ids.length})</button>
+        )}
+      </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              {status === "suggested" && <th className="p-3 w-10"><span className="sr-only">Select</span></th>}
+              <th className="p-3 w-10"><input type="checkbox" aria-label="Select all shown" checked={allSelected} disabled={selectable.length === 0} onChange={(e) => selectAll(e.target.checked)} className="h-5 w-5" /></th>
               <th className="p-3">Phrase</th><th className="p-3">Page</th><th className="p-3">Used in</th><th className="p-3">Evidence</th><th className="p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">Nothing here. Use "Collect new suggestions" to add some.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">{filtered ? "Nothing matches these filters." : 'Nothing here. Use "Collect new suggestions" to add some.'}</td></tr>}
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-slate-100 align-top">
-                {status === "suggested" && <td className="p-3"><input type="checkbox" aria-label={`Select ${row.phrase}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} className="h-5 w-5" /></td>}
+                <td className="p-3"><input type="checkbox" aria-label={`Select ${row.phrase}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} className="h-5 w-5" /></td>
                 <td className="p-3">
                   {editing?.id === row.id ? (
                     <input className={inputClass} value={editing.phrase} onChange={(e) => setEditing({ id: row.id, phrase: e.target.value })} aria-label="Edit phrase" />
