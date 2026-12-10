@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { trackMetaLead } from "@/components/MetaPixel";
 import { useTranslations } from "@/i18n/LocaleContext";
 import { indianMobile } from "@/lib/indian-mobile";
 
@@ -30,6 +31,7 @@ export function EnquiryForm() {
       const json = (await response.json().catch(() => null)) as { data?: { ref: string } } | null;
       if (!response.ok || !json?.data) throw new Error();
       setRef(json.data.ref);
+      trackMetaLead();
     } catch {
       setError(t("enquiry.failed"));
     }

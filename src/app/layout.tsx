@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/common/SiteFooter";
 import { MSG91HelloChat } from "@/components/MSG91HelloChat";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { InternationalHint } from "@/components/InternationalHint";
+import { MetaPixel } from "@/components/MetaPixel";
 import { GoogleTag } from "@/components/GoogleTag";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
 import { SITE_URL } from "@/lib/site-url";
@@ -176,6 +177,7 @@ export default async function RootLayout({
             <InternationalHint />
             <MSG91HelloChat />
             <GoogleTag />
+            <MetaPixel />
           </ToastProvider>
         </LocaleProvider>
       </body>

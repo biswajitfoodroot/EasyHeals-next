@@ -8,6 +8,7 @@ import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
 
 import { trackEnquiryConversion } from "@/components/GoogleTag";
+import { trackMetaLead } from "@/components/MetaPixel";
 
 import { StepLabel } from "./MtEnquiryForm";
 import { useMt, type ContactChannel } from "./MtProvider";
@@ -170,7 +171,10 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       return;
     }
     // while the code step is off, every captured enquiry counts as an ad conversion
-    if (!MT_PHONE_CODE_REQUIRED) trackEnquiryConversion();
+    if (!MT_PHONE_CODE_REQUIRED) {
+      trackEnquiryConversion();
+      trackMetaLead();
+    }
     setResult({ ref, filesMissed });
     setPhase("sent");
     resetDraft();
@@ -230,6 +234,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     }
     // a confirmed WhatsApp number counts as an ad conversion; unconfirmed leads are captured but not counted
     trackEnquiryConversion();
+    trackMetaLead();
     setResult({ ref, filesMissed });
     setPhase("sent");
     resetDraft();
