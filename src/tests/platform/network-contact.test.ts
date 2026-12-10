@@ -20,6 +20,7 @@ let db: any;
 
 beforeEach(async () => {
   const client = createClient({ url: ":memory:" });
+  await client.execute("CREATE TABLE hospital_network_terms (hospital_id TEXT PRIMARY KEY, domestic INTEGER, international INTEGER)");
   db = drizzle(client);
   for (const table of [hospitals, providerAgreements, doctorHospitalAffiliations]) {
     const name = (table as unknown as { [k: symbol]: string })[Object.getOwnPropertySymbols(table).find((s) => s.description === "drizzle:Name")!];

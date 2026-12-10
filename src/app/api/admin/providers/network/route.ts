@@ -26,6 +26,7 @@ import { requireAuth } from "@/lib/auth";
 import { ensureRole } from "@/lib/rbac";
 import { withErrorHandler } from "@/lib/errors/app-error";
 import { refreshNetworkPages } from "@/lib/network-refresh";
+import { signingBlockers } from "@/lib/onboarding/actions";
 
 const addSchema = z.object({
   entityId:         z.string().uuid(),
@@ -67,6 +68,17 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   } else {
     const [d] = await db.select({ id: doctors.id }).from(doctors).where(eq(doctors.id, entityId)).limit(1);
     if (!d) return NextResponse.json({ error: "Doctor not found" }, { status: 404 });
+  }
+
+  // a hospital joins the network only once the agreed terms and the signed paper are on record
+  if (entityType === "hospital") {
+    const missing = await signingBlockers(db, entityId);
+    if (missing.length) {
+      return NextResponse.json(
+        { error: `Complete this hospital under Hospital onboarding first. Still needed: ${missing.join(", ")}.` },
+        { status: 400 },
+      );
+    }
   }
 
   // Check for an existing agreement for this entity

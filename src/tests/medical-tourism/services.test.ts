@@ -28,6 +28,7 @@ let client: ReturnType<typeof createClient>;
 
 beforeEach(async () => {
   client = createClient({ url: ":memory:" });
+  await client.execute("CREATE TABLE hospital_network_terms (hospital_id TEXT PRIMARY KEY, domestic INTEGER, international INTEGER)");
   for (const statement of migration) await client.execute(statement);
   db = drizzle(client);
   // only the columns these services read from the existing hospitals table

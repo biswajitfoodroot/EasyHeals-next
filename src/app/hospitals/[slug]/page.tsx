@@ -9,6 +9,7 @@ import { getHospitalProfileBySlug } from "@/lib/profile-data";
 import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
 import { providerAgreements } from "@/db/schema";
+import { domesticScope } from "@/lib/network-scope";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -60,6 +61,7 @@ export default async function HospitalDetailPage({ params }: Params) {
       .where(and(
         eq(providerAgreements.hospitalId, hospital.id),
         eq(providerAgreements.status, "accepted"),
+        domesticScope(),
       ))
       .limit(1);
     networkTierCode = agreement?.tierCode ?? null;

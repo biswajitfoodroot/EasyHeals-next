@@ -1,6 +1,6 @@
 /**
  * Talks to the CRM through its existing APIs; the CRM itself is not changed.
- * This client only reads leads and creates new ones. It never edits or deletes.
+ * This client reads, and creates new leads, hospitals and payout rows. It never edits or deletes.
  *
  * Error messages hold a status code only: CRM replies can contain patient details.
  */
@@ -20,6 +20,9 @@ export type CrmLead = {
 };
 
 export type CrmHospital = { id: string; name: string; city: string | null };
+
+/** A hospital in the CRM's master data with its booking contact. */
+export type CrmHospitalRecord = CrmHospital & { contactPerson: string | null; contactPhone: string | null; contactEmail: string | null };
 
 export type CrmRemark ={ type: string; performedBy: string | null; createdAt: string | null };
 
@@ -124,6 +127,47 @@ export function createCrmClient(settings: CrmSettings, fetchImpl: typeof fetch =
       return body.flatMap((row) => typeof row.id === "string" && typeof row.name === "string"
         ? [{ id: row.id, name: row.name, city: typeof row.city === "string" ? row.city : null }]
         : []);
+    },
+
+    /** Every hospital in the CRM's master data, for matching with the website's. Read only. */
+    async allHospitals(): Promise<CrmHospitalRecord[]> {
+      const response = await authorised("/v1/masters/hospitals");
+      if (!response.ok) throw new CrmError(`CRM hospitals could not be read (${response.status})`);
+      const body = (await response.json().catch(() => null)) as Record<string, unknown>[] | null;
+      if (!Array.isArray(body)) throw new CrmError("CRM hospitals returned an unexpected reply");
+      const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+      return body.flatMap((row) => typeof row.id === "string" && typeof row.name === "string"
+        ? [{ id: row.id, name: row.name, city: text(row.city), contactPerson: text(row.contactPerson), contactPhone: text(row.contactPhone), contactEmail: text(row.contactEmail) }]
+        : []);
+    },
+
+    async createHospital(hospital: { name: string; city?: string; state?: string; address?: string; website?: string }): Promise<{ id: string }> {
+      const response = await authorised("/v1/masters/hospitals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(hospital),
+      });
+      const body = (await response.json().catch(() => null)) as { id?: string } | null;
+      if (!response.ok || !body?.id) throw new CrmError(`CRM did not create the hospital (${response.status})`);
+      return { id: body.id };
+    },
+
+    /** How many payout rules the CRM holds for a hospital. */
+    async payoutCount(hospitalId: string): Promise<number> {
+      const response = await authorised(`/v1/masters/hospitals/${encodeURIComponent(hospitalId)}/agreements`);
+      if (!response.ok) throw new CrmError(`CRM payout rules could not be read (${response.status})`);
+      const body = (await response.json().catch(() => null)) as unknown;
+      if (!Array.isArray(body)) throw new CrmError("CRM payout rules returned an unexpected reply");
+      return body.length;
+    },
+
+    async createPayout(hospitalId: string, percent: number, notes: string): Promise<void> {
+      const response = await authorised(`/v1/masters/hospitals/${encodeURIComponent(hospitalId)}/agreements`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payoutType: "percentage", payoutValue: percent, notes }),
+      });
+      if (!response.ok) throw new CrmError(`CRM did not accept the payout rule (${response.status})`);
     },
 
     /** Attaches a file to an existing lead (the CRM's Docs tab). Never edits or deletes. */

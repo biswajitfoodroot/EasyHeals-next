@@ -50,6 +50,7 @@ const NAV_GROUPS: { heading?: string; items: NavItem[] }[] = [
     items: [
       { href: "/provider-management/appointments", label: "Appointments", icon: "📅", roles: ALL_STAFF },
       { href: "/admin/medicaltourism", label: "Medical Tourism", icon: "🌏", roles: ["owner", "admin", "admin_manager", "advisor"] },
+      { href: "/admin/onboarding", label: "Hospital onboarding", icon: "🤝", roles: ["owner", "admin", "admin_manager", "advisor"] },
       { href: "/admin/specialities", label: "Specialities", icon: "🗂️", roles: OWNERS_ADMINS },
       { href: "/admin/seo-keywords", label: "SEO keywords", icon: "🔎", roles: OWNERS_ADMINS },
       { href: "/admin/demand", label: "Demand report", icon: "📈", roles: OWNERS_ADMINS },

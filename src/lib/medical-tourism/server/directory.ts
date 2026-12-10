@@ -8,7 +8,7 @@ import { z } from "zod";
 import { mtPartners, mtPriceRanges, mtReplyTemplates } from "@/db/mt-schema";
 import { hospitals } from "@/db/schema";
 import { AppError } from "@/lib/errors/app-error";
-import { isNetworkHospital } from "@/lib/network-contact";
+import { isInternationalNetworkHospital } from "@/lib/network-contact";
 import { canonicalCity, MT_COUNTRY_IDS, MT_NEED_IDS, MT_RESTRICTED_TREATMENTS, MT_TREATMENT_IDS, normaliseMtPhone } from "@/lib/medical-tourism/options";
 import type { LocalPartner } from "@/lib/medical-tourism/partners";
 
@@ -57,7 +57,7 @@ export async function saveProfile(db: MtDb, input: z.infer<typeof profileSchema>
   if (input.ready && isTestRecord(hospital.name)) throw invalid("Test records cannot be listed");
   // Medical Tourism shows network hospitals only (owner's decision, 9 December 2026)
   if (input.ready) {
-    const [network] = await db.select({ id: hospitals.id }).from(hospitals).where(and(eq(hospitals.id, input.hospitalId), isNetworkHospital)).limit(1);
+    const [network] = await db.select({ id: hospitals.id }).from(hospitals).where(and(eq(hospitals.id, input.hospitalId), isInternationalNetworkHospital)).limit(1);
     if (!network) throw invalid("Only EasyHeals network hospitals can be listed for international patients");
   }
 
@@ -141,7 +141,7 @@ export async function listPublicHospitals(db: MtDb, now = new Date()): Promise<P
   const rows = await db
     .select()
     .from(hospitals)
-    .where(and(eq(hospitals.intlListed, true), eq(hospitals.isActive, true), eq(hospitals.isPrivate, true), isNetworkHospital))
+    .where(and(eq(hospitals.intlListed, true), eq(hospitals.isActive, true), eq(hospitals.isPrivate, true), isInternationalNetworkHospital))
     .orderBy(asc(hospitals.name))
     .limit(100);
 

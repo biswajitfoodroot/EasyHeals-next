@@ -100,6 +100,7 @@ let crm: ReturnType<typeof fakeCrm>;
 
 beforeEach(async () => {
   const connection = createClient({ url: ":memory:" });
+  await connection.execute("CREATE TABLE hospital_network_terms (hospital_id TEXT PRIMARY KEY, domestic INTEGER, international INTEGER)");
   for (const statement of migration) await connection.execute(statement);
   db = drizzle(connection);
   // only the columns the website reads from its existing hospitals table

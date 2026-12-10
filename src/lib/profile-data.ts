@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { doctorHospitalAffiliations, doctors, hospitalListingPackages, hospitals, patientReviews, providerAgreements, taxonomyNodes } from "@/db/schema";
 import { enrichDoctorProfile } from "@/lib/doctor-enrich";
 import { doctorContact, hospitalContact, isNetworkHospital } from "@/lib/network-contact";
+import { domesticScope } from "@/lib/network-scope";
 import { buildDirectionsUrl, buildEmbedMapUrl, formatHospitalLocation, parseJsonRecord, parseStringArray } from "@/lib/profiles";
 
 // Network hospitals are listed in full rather than paged; this is only a safety cap.
@@ -12,9 +13,9 @@ export const NETWORK_DIRECTORY_LIMIT = 1000;
 // A hospital is in the network when it has an accepted agreement with a tier.
 // `hospitals.id` is written literally so the subquery correlates with the outer table.
 // Subqueries (not a JOIN) avoid fan-out when a hospital has multiple agreements.
-export const hospitalNetworkTierCode = sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
+export const hospitalNetworkTierCode = sql<string | null>`(SELECT tier_code FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL AND ${domesticScope("hospitals.id")} LIMIT 1)`;
 // The agreement behind that tier, so an admin screen can end it (same row, same conditions).
-export const hospitalNetworkAgreementId = sql<string | null>`(SELECT id FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL LIMIT 1)`;
+export const hospitalNetworkAgreementId = sql<string | null>`(SELECT id FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL AND ${domesticScope("hospitals.id")} LIMIT 1)`;
 // (defined with the rest of the network contact rule, re-exported for existing callers)
 export { isNetworkHospital };
 

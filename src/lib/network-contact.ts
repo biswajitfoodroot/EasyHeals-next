@@ -7,13 +7,15 @@
  *   - a doctor who works at a network hospital shows no phone or email at all
  *     (patients use the enquiry button, which creates a lead for the team).
  *
- * Network = an accepted agreement with a tier (same definition as the admin Network switch).
+ * Network = an accepted agreement with a tier, in scope for patients in India (lib/network-scope.ts).
+ * Medical tourism has its own list: the same agreement, in scope for international patients.
  * Everything here works on plain objects, so each screen applies the rule the same way.
  */
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { doctorHospitalAffiliations, providerAgreements } from "@/db/schema";
 import type { db as AppDb } from "@/db/client";
+import { domesticScope, internationalScope } from "@/lib/network-scope";
 
 type Db = typeof AppDb;
 
@@ -32,8 +34,9 @@ export const EASYHEALS_CONTACT = {
 } as const;
 
 // `hospitals.id` / `doctors.id` are written literally so the subqueries correlate with the outer table.
-export const isNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL)`;
-export const isDoctorAtNetworkHospital = sql`EXISTS (SELECT 1 FROM doctor_hospital_affiliations a JOIN provider_agreements p ON p.hospital_id = a.hospital_id WHERE a.doctor_id = doctors.id AND a.is_active = 1 AND a.affiliation_status = 'active' AND p.status = 'accepted' AND p.tier_code IS NOT NULL)`;
+export const isNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL AND ${domesticScope("hospitals.id")})`;
+export const isInternationalNetworkHospital = sql`EXISTS (SELECT 1 FROM provider_agreements WHERE hospital_id = hospitals.id AND status = 'accepted' AND tier_code IS NOT NULL AND ${internationalScope("hospitals.id")})`;
+export const isDoctorAtNetworkHospital = sql`EXISTS (SELECT 1 FROM doctor_hospital_affiliations a JOIN provider_agreements p ON p.hospital_id = a.hospital_id WHERE a.doctor_id = doctors.id AND a.is_active = 1 AND a.affiliation_status = 'active' AND p.status = 'accepted' AND p.tier_code IS NOT NULL AND ${domesticScope("a.hospital_id")})`;
 
 type HasContact = { phone?: string | null; email?: string | null };
 
@@ -62,14 +65,14 @@ export function doctorContact<T extends HasContact>(doctor: T, atNetworkHospital
   return { ...doctor, ...cleared, phone: null, email: null };
 }
 
-/** Which of these hospital ids are in the network. */
-export async function networkHospitalIds(db: Db, ids: string[]): Promise<Set<string>> {
+/** Which of these hospital ids are in the network, for patients in India or (`international`) from abroad. */
+export async function networkHospitalIds(db: Db, ids: string[], audience: "domestic" | "international" = "domestic"): Promise<Set<string>> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Set();
   const rows = await db
     .select({ id: providerAgreements.hospitalId })
     .from(providerAgreements)
-    .where(and(inArray(providerAgreements.hospitalId, unique), eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode)));
+    .where(and(inArray(providerAgreements.hospitalId, unique), eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode), audience === "domestic" ? domesticScope() : internationalScope()));
   return new Set(rows.map((row) => row.id).filter((id): id is string => !!id));
 }
 
@@ -87,6 +90,7 @@ export async function networkDoctorIds(db: Db, ids: string[]): Promise<Set<strin
       eq(doctorHospitalAffiliations.affiliationStatus, "active"),
       eq(providerAgreements.status, "accepted"),
       isNotNull(providerAgreements.tierCode),
+      domesticScope(),
     ));
   return new Set(rows.map((row) => row.id).filter((id): id is string => !!id));
 }
@@ -105,7 +109,7 @@ export async function markNetworkResults<T extends MarkLike>(db: Db, items: T[])
       ? db
           .select({ hospitalId: providerAgreements.hospitalId, tierCode: providerAgreements.tierCode })
           .from(providerAgreements)
-          .where(and(inArray(providerAgreements.hospitalId, hospitalIds), eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode)))
+          .where(and(inArray(providerAgreements.hospitalId, hospitalIds), eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode), domesticScope()))
       : Promise.resolve([] as { hospitalId: string | null; tierCode: string | null }[]),
     networkDoctorIds(db, items.filter((i) => i.type === "doctor").map((i) => i.id)),
   ]);
@@ -147,7 +151,7 @@ type DeskLike = { id: string; deskPhone: string | null; deskEmail: string | null
 
 /** Medical tourism cards: network hospitals show the EasyHeals desk instead of their own. */
 export async function applyNetworkDeskContact<T extends DeskLike>(db: Db, items: T[]): Promise<T[]> {
-  const network = await networkHospitalIds(db, items.map((item) => item.id));
+  const network = await networkHospitalIds(db, items.map((item) => item.id), "international");
   if (!network.size) return items;
   return items.map((item) => (network.has(item.id) ? { ...item, deskPhone: EASYHEALS_CONTACT.phone, deskEmail: EASYHEALS_CONTACT.email } : item));
 }

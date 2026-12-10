@@ -13,6 +13,7 @@
 import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { doctorHospitalAffiliations, doctors, hospitals, providerAgreements, taxonomyEdges, taxonomyNodes } from "@/db/schema";
+import { domesticScope } from "@/lib/network-scope";
 import type { db as AppDb } from "@/db/client";
 import { MAPPABLE_TYPES } from "@/lib/speciality-map";
 
@@ -221,7 +222,7 @@ function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, l
 
 // ── Loading network providers ─────────────────────────────────────────────────
 
-const networkWhere = and(eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode));
+const networkWhere = and(eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.tierCode), domesticScope());
 
 async function loadNetworkHospitals(db: Db, index: SpecialityIndex, excludeId?: string): Promise<Candidate[]> {
   const rows = await db

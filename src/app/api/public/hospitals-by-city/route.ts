@@ -4,6 +4,7 @@ import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 import { db } from "@/db/client";
 import { hospitals, providerAgreements } from "@/db/schema";
+import { domesticScope } from "@/lib/network-scope";
 import { getCitySearchTerms } from "@/lib/city-aliases";
 import { parseStringArray } from "@/lib/profiles";
 
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
     const networkAgreements = await db
       .select({ hospitalId: providerAgreements.hospitalId, tierCode: providerAgreements.tierCode })
       .from(providerAgreements)
-      .where(and(eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.hospitalId)));
+      .where(and(eq(providerAgreements.status, "accepted"), isNotNull(providerAgreements.hospitalId), domesticScope()));
 
     const networkMap = new Map(networkAgreements.map((a) => [a.hospitalId!, a.tierCode ?? null]));
 
