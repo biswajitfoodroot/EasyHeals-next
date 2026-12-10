@@ -15,7 +15,7 @@ import { withErrorHandler } from "@/lib/errors/app-error";
 import { loadLandingIndex } from "@/lib/landing";
 import { onboardingAccess } from "@/lib/onboarding/access";
 import { updateOutreach } from "@/lib/onboarding/actions";
-import { filterRows, loadAdvisors, loadOnboardingRows, queueOrder, type OnboardingRow } from "@/lib/onboarding/data";
+import { SORTS, filterRows, loadAdvisors, loadOnboardingRows, queueOrder, sortRows, type OnboardingRow } from "@/lib/onboarding/data";
 import { AGREEMENT_LABEL, STAGE_LABEL, funnel } from "@/lib/onboarding/rules";
 
 const PAGE = 100;
@@ -24,8 +24,8 @@ const PAGE = 100;
 const cell = (value: string | number) => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
 
 function csv(rows: OnboardingRow[]): string {
-  const head = ["Hospital", "City", "Origin", "Stage", "Agreement", "Tier", "Advisor", "Last contact", "Next follow-up", "In CRM", "Requests (90 days)"];
-  const lines = rows.map((r) => [r.name, r.city, r.origin, STAGE_LABEL[r.stage], AGREEMENT_LABEL[r.agreement], r.tier ?? "", r.advisorName ?? "", r.lastContactAt?.slice(0, 10) ?? "", r.nextFollowUpAt?.slice(0, 10) ?? "", r.inCrm ? "yes" : "no", r.requests]);
+  const head = ["Hospital", "City", "Origin", "Stage", "Agreement", "Tier", "Advisor", "Last contact", "Next follow-up", "In CRM", "Requests (90 days)", "Last request"];
+  const lines = rows.map((r) => [r.name, r.city, r.origin, STAGE_LABEL[r.stage], AGREEMENT_LABEL[r.agreement], r.tier ?? "", r.advisorName ?? "", r.lastContactAt?.slice(0, 10) ?? "", r.nextFollowUpAt?.slice(0, 10) ?? "", r.inCrm ? "yes" : "no", r.requests, r.lastRequestAt?.slice(0, 10) ?? ""]);
   return [head, ...lines].map((line) => line.map(cell).join(",")).join("\n");
 }
 
@@ -56,10 +56,12 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
     followUp: params.get("followUp") === "1",
     notInCrm: params.get("notInCrm") === "1",
     askedFor: params.get("askedFor") === "1",
+    requestedDays: Math.max(0, Number(params.get("requestedDays")) || 0),
   });
+  const sort = SORTS.find((s) => s === params.get("sort"));
   const ordered = view === "mine"
     ? queueOrder(filtered.filter((r) => r.advisorId === access.auth.userId))
-    : filtered.sort((a, b) => b.requests - a.requests || a.name.localeCompare(b.name));
+    : sortRows(filtered, sort);
 
   if (params.get("format") === "csv") {
     return new NextResponse(csv(ordered), {

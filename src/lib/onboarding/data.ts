@@ -5,7 +5,7 @@
  * The directory is a few hundred hospitals, so it is read once and filtered here; the API still
  * returns at most 100 rows at a time.
  */
-import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, max, sql } from "drizzle-orm";
 
 import { mtEnquiries } from "@/db/mt-schema";
 import { hospitalCrmSync, hospitalNetworkTerms, hospitalOutreach, hospitalOutreachActivities } from "@/db/onboarding-schema";
@@ -34,12 +34,23 @@ export type OnboardingRow = {
   inCrm: boolean;
   /** appointment, callback and international requests for this hospital in the last 90 days */
   requests: number;
+  /** when the newest of those requests arrived */
+  lastRequestAt: string | null;
   doctors: number;
   rating: number;
   priority: number;
 };
 
 const toMap = (rows: { key: string | null; count: number }[]) => new Map(rows.filter((r) => r.key).map((r) => [r.key as string, Number(r.count)]));
+
+/** The newest date per hospital across several request tables. */
+function newest(rows: { key: string | null; latest: Date | null }[]) {
+  const dates = new Map<string, Date>();
+  for (const { key, latest } of rows) {
+    if (key && latest && !(dates.get(key)! >= latest)) dates.set(key, latest);
+  }
+  return dates;
+}
 
 /** A count from a table that may not exist yet in every setup; the pipeline works without it. */
 const optional = async <T>(query: Promise<T[]>): Promise<T[]> => query.catch(() => []);
@@ -52,9 +63,9 @@ export async function loadOnboardingRows(db: Db, now = new Date()): Promise<Onbo
     db.select({ hospitalId: providerAgreements.hospitalId, status: providerAgreements.status, tierCode: providerAgreements.tierCode }).from(providerAgreements).where(isNotNull(providerAgreements.hospitalId)),
     db.select().from(hospitalOutreach),
     db.select({ hospitalId: hospitalNetworkTerms.hospitalId, domestic: hospitalNetworkTerms.domestic, international: hospitalNetworkTerms.international }).from(hospitalNetworkTerms),
-    optional(db.select({ key: appointments.hospitalId, count }).from(appointments).where(gte(appointments.createdAt, since)).groupBy(appointments.hospitalId)),
-    optional(db.select({ key: leads.hospitalId, count }).from(leads).where(gte(leads.createdAt, since)).groupBy(leads.hospitalId)),
-    optional(db.select({ key: mtEnquiries.hospitalId, count }).from(mtEnquiries).where(gte(mtEnquiries.createdAt, since)).groupBy(mtEnquiries.hospitalId)),
+    optional(db.select({ key: appointments.hospitalId, count, latest: max(appointments.createdAt) }).from(appointments).where(gte(appointments.createdAt, since)).groupBy(appointments.hospitalId)),
+    optional(db.select({ key: leads.hospitalId, count, latest: max(leads.createdAt) }).from(leads).where(gte(leads.createdAt, since)).groupBy(leads.hospitalId)),
+    optional(db.select({ key: mtEnquiries.hospitalId, count, latest: max(mtEnquiries.createdAt) }).from(mtEnquiries).where(gte(mtEnquiries.createdAt, since)).groupBy(mtEnquiries.hospitalId)),
     optional(db.select({ key: doctorHospitalAffiliations.hospitalId, count }).from(doctorHospitalAffiliations).where(eq(doctorHospitalAffiliations.isActive, true)).groupBy(doctorHospitalAffiliations.hospitalId)),
     optional(db.select({ key: sql<string>`lower(${searchLogs.city})`, count }).from(searchLogs).where(gte(searchLogs.createdAt, since)).groupBy(sql`lower(${searchLogs.city})`)),
   ]);
@@ -69,6 +80,7 @@ export async function loadOnboardingRows(db: Db, now = new Date()): Promise<Onbo
   const outreachBy = new Map(outreach.map((o) => [o.hospitalId, o]));
   const termsBy = new Map(terms.map((t) => [t.hospitalId, t]));
   const [apt, lead, enquiry, doctor, search] = [appointmentCounts, leadCounts, enquiryCounts, doctorCounts, searchCounts].map(toMap);
+  const latestRequest = newest([...appointmentCounts, ...leadCounts, ...enquiryCounts]);
 
   return hospitalRows.map((h) => {
     const agreement = currentAgreement(byHospital.get(h.id) ?? []);
@@ -96,6 +108,7 @@ export async function loadOnboardingRows(db: Db, now = new Date()): Promise<Onbo
       overdue,
       inCrm: !!h.crmHospitalId,
       requests,
+      lastRequestAt: latestRequest.get(h.id)?.toISOString() ?? null,
       doctors,
       rating: h.rating,
       priority: priorityScore({ requests, citySearches: search.get(h.city?.toLowerCase() ?? "") ?? 0, doctors, rating: h.rating, reviewCount: h.reviewCount, overdue }),
@@ -113,10 +126,13 @@ export type RowFilters = {
   followUp?: boolean;
   notInCrm?: boolean;
   askedFor?: boolean;
+  /** only hospitals with a request in this many days */
+  requestedDays?: number;
 };
 
-export function filterRows(rows: OnboardingRow[], f: RowFilters): OnboardingRow[] {
+export function filterRows(rows: OnboardingRow[], f: RowFilters, now = new Date()): OnboardingRow[] {
   const q = f.q?.trim().toLowerCase();
+  const since = f.requestedDays ? new Date(now.getTime() - f.requestedDays * DAY).toISOString() : "";
   return rows.filter((r) =>
     (!q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q)) &&
     (!f.city || r.city === f.city) &&
@@ -126,7 +142,27 @@ export function filterRows(rows: OnboardingRow[], f: RowFilters): OnboardingRow[
     (!f.advisor || (f.advisor === "none" ? !r.advisorId : r.advisorId === f.advisor)) &&
     (!f.followUp || r.overdue) &&
     (!f.notInCrm || !r.inCrm) &&
-    (!f.askedFor || r.requests > 0));
+    (!f.askedFor || r.requests > 0) &&
+    (!since || (r.lastRequestAt ?? "") >= since));
+}
+
+export const SORTS = ["requests", "latest", "oldest", "name"] as const;
+export type Sort = (typeof SORTS)[number];
+
+/** The list order. By date, hospitals nobody has asked for always come last. */
+export function sortRows(rows: OnboardingRow[], sort: Sort = "requests"): OnboardingRow[] {
+  const byName = (a: OnboardingRow, b: OnboardingRow) => a.name.localeCompare(b.name);
+  const byDate = (direction: 1 | -1) => (a: OnboardingRow, b: OnboardingRow) =>
+    Number(!a.lastRequestAt) - Number(!b.lastRequestAt) ||
+    direction * (a.lastRequestAt ?? "").localeCompare(b.lastRequestAt ?? "") ||
+    byName(a, b);
+  const compare = {
+    requests: (a: OnboardingRow, b: OnboardingRow) => b.requests - a.requests || byName(a, b),
+    latest: byDate(-1),
+    oldest: byDate(1),
+    name: byName,
+  }[sort];
+  return [...rows].sort(compare);
 }
 
 /** The advisor's queue order: overdue first, then the most wanted. Signed and declined hospitals need no chasing. */

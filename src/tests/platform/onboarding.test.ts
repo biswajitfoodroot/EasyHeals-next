@@ -12,7 +12,7 @@ import { agreementEvents, appointments, doctorHospitalAffiliations, hospitals, l
 import { networkHospitalIds } from "@/lib/network-contact";
 import { OnboardingError, saveSignedDocument, saveTerms, sendAgreement, signingBlockers, updateOutreach, type TermsInput } from "@/lib/onboarding/actions";
 import { confirmMatch, rejectMatch, runCrmCheck, sendHospitalToCrm, suggestMatches } from "@/lib/onboarding/crm-sync";
-import { filterRows, loadHospitalRecord, loadOnboardingRows, queueOrder } from "@/lib/onboarding/data";
+import { filterRows, loadHospitalRecord, loadOnboardingRows, queueOrder, sortRows } from "@/lib/onboarding/data";
 import { funnel, missingForSigning, stageOf } from "@/lib/onboarding/rules";
 import { CrmError, type CrmClient, type CrmHospitalRecord } from "@/lib/medical-tourism/server/crm-client";
 
@@ -120,6 +120,19 @@ describe("the list, the queue and the funnel (items 36, 38, 42)", () => {
     expect(rows.find((r) => r.id === "h1")).toMatchObject({ origin: "AI research", stage: "listed", agreement: "none", inCrm: false });
     expect(filterRows(rows, { stage: "signed" }).map((r) => r.id)).toEqual(["h2"]);
     expect(filterRows(rows, { q: "pune" }).map((r) => r.id)).toEqual(["h1"]);
+  });
+
+  it("shows when a hospital was last asked for, and filters and sorts by it", async () => {
+    await addHospital("h3", "Never Asked", "Pune");
+    const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
+    await db.insert(appointments).values([{ id: "p1", hospitalId: "h1", createdAt: ago(40) }]);
+    await db.insert(appointments).values([{ id: "p2", hospitalId: "h2", createdAt: ago(50) }]);
+    await db.insert(leads).values([{ id: "l1", hospitalId: "h2", createdAt: ago(2) }]);
+    const rows = await loadOnboardingRows(db, NOW);
+    expect(rows.find((r) => r.id === "h2")).toMatchObject({ requests: 2, lastRequestAt: ago(2).toISOString() });
+    expect(filterRows(rows, { requestedDays: 7 }, NOW).map((r) => r.id)).toEqual(["h2"]);
+    expect(sortRows(rows, "latest").map((r) => r.id)).toEqual(["h2", "h1", "h3"]);
+    expect(sortRows(rows, "oldest").map((r) => r.id)).toEqual(["h1", "h2", "h3"]);
   });
 
   it("puts an overdue follow-up ahead of a hospital patients asked for, and leaves signed ones out", async () => {

@@ -17,7 +17,7 @@ type ListReply = {
   me: { seesAll: boolean };
 };
 
-const EMPTY = { q: "", city: "", origin: "", stage: "", agreement: "", advisor: "", followUp: "", notInCrm: "", askedFor: "" };
+const EMPTY = { q: "", city: "", origin: "", stage: "", agreement: "", advisor: "", followUp: "", notInCrm: "", askedFor: "", requestedDays: "", sort: "" };
 
 /** The list with its columns and filters; "mine" is the advisor's queue, most urgent first. */
 export function HospitalList({ view, version, onOpen }: { view: "list" | "mine"; version: number; onOpen: (id: string) => void }) {
@@ -89,6 +89,15 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
           {toggle("followUp", "Needs follow-up")}
           {toggle("notInCrm", "Not in the CRM")}
           {toggle("askedFor", "Asked for by patients")}
+          <div className="w-full sm:w-52">{select("requestedDays", "Last request", [["1", "Past 24 hours"], ["7", "Past 7 days"], ["30", "Past 30 days"], ["90", "Past 90 days"]])}</div>
+          {view === "list" && (
+            <select aria-label="Sort by" value={filters.sort} onChange={(e) => set("sort", e.target.value)} className={`${inputClass} sm:w-56`}>
+              <option value="">Sort: most requests</option>
+              <option value="latest">Sort: newest request</option>
+              <option value="oldest">Sort: oldest request</option>
+              <option value="name">Sort: hospital name</option>
+            </select>
+          )}
           <span className="flex-1" />
           <span className="text-sm text-slate-500">{reply ? `${reply.total} hospitals` : ""}</span>
           <a href={`${BASE}?${query}&format=csv`} className={`${ghostClass} inline-flex items-center`}>Export CSV</a>
@@ -118,11 +127,11 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
             <thead className="bg-slate-50 text-left text-slate-600">
               <tr>
                 {canBulk && <th className="p-3"><input type="checkbox" aria-label="Select all shown" checked={rows.length > 0 && picked.length === Math.min(rows.length, 100)} onChange={(e) => setPicked(e.target.checked ? rows.slice(0, 100).map((r) => r.id) : [])} /></th>}
-                <th className="p-3">Hospital</th><th className="p-3">Origin</th><th className="p-3">Stage</th><th className="p-3">Agreement</th><th className="p-3">Advisor</th><th className="p-3">Last contact</th><th className="p-3">Next follow-up</th><th className="p-3">CRM</th><th className="p-3">Requests</th>
+                <th className="p-3">Hospital</th><th className="p-3">Origin</th><th className="p-3">Stage</th><th className="p-3">Agreement</th><th className="p-3">Advisor</th><th className="p-3">Last contact</th><th className="p-3">Next follow-up</th><th className="p-3">CRM</th><th className="p-3">Requests (90 days)</th><th className="p-3">Last request</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-500">{view === "mine" ? "No hospitals are waiting for you." : "No hospitals match these filters."}</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={11} className="p-6 text-center text-slate-500">{view === "mine" ? "No hospitals are waiting for you." : "No hospitals match these filters."}</td></tr>}
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-slate-100">
                   {canBulk && <td className="p-3"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((id) => id !== r.id)))} /></td>}
@@ -141,6 +150,7 @@ export function HospitalList({ view, version, onOpen }: { view: "list" | "mine";
                   <td className={`p-3 ${r.overdue ? "font-semibold text-red-700" : ""}`}>{day(r.nextFollowUpAt)}{r.overdue ? " (overdue)" : ""}</td>
                   <td className="p-3">{r.inCrm ? "Linked" : "No"}</td>
                   <td className="p-3">{r.requests}</td>
+                  <td className="p-3">{day(r.lastRequestAt)}</td>
                 </tr>
               ))}
             </tbody>
