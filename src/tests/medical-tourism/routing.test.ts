@@ -34,8 +34,8 @@ describe("medical tourism addresses", () => {
     expect(findMtLanguage("xx")).toBeUndefined();
   });
 
-  it("publishes only English until translations are approved", () => {
-    expect(MT_LANGUAGES.filter((l) => l.published).map((l) => l.code)).toEqual(["en"]);
+  it("publishes only English and Bengali; other translations are not approved", () => {
+    expect(MT_LANGUAGES.filter((l) => l.published).map((l) => l.code)).toEqual(["en", "bn"]);
   });
 });
 

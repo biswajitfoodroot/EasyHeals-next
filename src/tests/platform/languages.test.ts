@@ -22,8 +22,8 @@ describe("language list", () => {
     for (const code of first) expect(MT_LANGUAGES.some((l) => l.code === code)).toBe(true);
   });
 
-  it("only English is published until a native speaker reviews the others", () => {
-    expect(MT_LANGUAGES.filter((l) => l.published).map((l) => l.code)).toEqual(["en"]);
+  it("only English and Bengali are published until a native speaker reviews the others", () => {
+    expect(MT_LANGUAGES.filter((l) => l.published).map((l) => l.code)).toEqual(["en", "bn"]);
   });
 });
 
