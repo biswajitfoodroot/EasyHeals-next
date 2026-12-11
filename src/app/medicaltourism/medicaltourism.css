@@ -392,3 +392,45 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mt-root .skip-code { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .mt-root .skip-code .button { inline-size: 100%; }
+
+/* header: room for the language dropdown beside the links on laptop and tablet widths */
+@media (min-width: 781px) {
+  .mt-root .site-header .header-inner { gap: 10px; }
+  .mt-root .site-header .site-nav { gap: 2px; }
+  .mt-root .site-header .site-nav a { padding-inline: 5px; font-size: 13px; }
+  .mt-root .site-header .site-nav a.india-link { font-size: 12px; line-height: 1.3; white-space: normal; max-width: 23ch; }
+  .mt-root .site-header .language-field > span { display: none; }
+}
+@media (min-width: 781px) and (max-width: 1180px) { .mt-root .site-header .site-nav a.india-link { display: none; } }
+@media (min-width: 781px) and (max-width: 999px) { .mt-root .site-header .header-cta { display: none; } }
+
+/* Bengali: letters are taller and wider than Latin ones, so smaller sizes, more line height and no tightening.
+   The font swaps in as soon as it loads, so a first visit does not stay on a system font. */
+@font-face {
+  font-family: "MT Bengali";
+  src: url("/mt-assets/noto-sans-bengali.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A8F1;
+}
+.mt-root:lang(bn) {
+  --display: "MT Bricolage", "MT Bengali", system-ui, sans-serif;
+  --body: "MT DM Sans", "MT Bengali", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.mt-root:lang(bn) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.4; font-weight: 700; }
+.mt-root:lang(bn) h1 { font-size: clamp(28px, 3.1vw, 40px); line-height: 1.38; margin-block: 12px 10px; }
+.mt-root:lang(bn) .eyebrow { letter-spacing: 0; font-size: 13px; font-weight: 700; }
+.mt-root:lang(bn) .hero-intro { font-size: 16px; line-height: 1.75; }
+.mt-root:lang(bn) .section-heading h2 { font-size: clamp(23px, 2.5vw, 31px); }
+.mt-root:lang(bn) .final-cta h2 { font-size: clamp(22px, 2.5vw, 29px); }
+.mt-root:lang(bn) .travel-panel h3 { font-size: clamp(19px, 2.2vw, 24px); }
+.mt-root:lang(bn) .form-heading h2 { font-size: 19px; }
+.mt-root:lang(bn) :is(.steps, .info-panel, .hospital-card, .service-grid, .partner-card) h3 { font-size: 16px; }
+.mt-root:lang(bn) .button { font-size: 14px; font-weight: 600; }
+.mt-root:lang(bn) :is(label, .hero-note, .trust-card strong) { font-weight: 600; }
+.mt-root:lang(bn) .site-header .site-nav a { font-size: 13px; font-weight: 600; }
+.mt-root:lang(bn) .site-header .site-nav a.india-link { font-size: 12px; font-weight: 500; }
+.mt-root:lang(bn) .treatment-card strong { font-size: 15px; font-weight: 700; line-height: 1.45; }
+.mt-root:lang(bn) .treatment-card small { font-size: 12px; line-height: 1.55; }
