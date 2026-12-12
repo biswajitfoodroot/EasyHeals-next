@@ -169,7 +169,10 @@ export type Dict = {
     noResults: string;
     refineCity: string;
   };
+  notFound: { title: string; intro: string; home: string; ask: string };
   common: {
+    searchFailed: string;
+    tryAgain: string;
     bookAppointment: string;
     callNow: string;
     showPhone: string;
@@ -629,7 +632,10 @@ const en: Dict = {
     noResults: "No results found. Try adding a city or specialty.",
     refineCity: "Which city should I prioritize?",
   },
+  notFound: { title: "We couldn't find that page", intro: "The link may be old or mistyped. Try one of these instead.", home: "Go to home", ask: "Ask our AI" },
   common: {
+    searchFailed: "Search could not be completed. Please try again.",
+    tryAgain: "Try again",
     bookAppointment: "Book Appointment",
     callNow: "Call Now",
     showPhone: "Show phone number",
@@ -1192,7 +1198,10 @@ const hi: Dict = {
     noResults: "कोई परिणाम नहीं मिला। शहर या विशेषता जोड़कर देखें।",
     refineCity: "किस शहर को प्राथमिकता दें?",
   },
+  notFound: { title: "यह पेज नहीं मिला", intro: "हो सकता है लिंक पुराना हो या गलत लिखा गया हो। इनमें से कोई विकल्प आज़माएँ।", home: "होम पर जाएँ", ask: "हमारे AI से पूछें" },
   common: {
+    searchFailed: "खोज पूरी नहीं हो सकी। कृपया दोबारा प्रयास करें।",
+    tryAgain: "फिर से कोशिश करें",
     bookAppointment: "अपॉइंटमेंट बुक करें",
     callNow: "अभी कॉल करें",
     showPhone: "फ़ोन नंबर देखें",
@@ -1749,7 +1758,10 @@ const mr: Dict = {
     noResults: "कोणतेही परिणाम मिळाले नाहीत. शहर किंवा विशेषता जोडून पाहा.",
     refineCity: "कोणत्या शहराला प्राधान्य द्यायचे?",
   },
+  notFound: { title: "हे पेज सापडले नाही", intro: "लिंक जुनी किंवा चुकीची असू शकते. यापैकी एक पर्याय वापरून पहा.", home: "मुखपृष्ठावर जा", ask: "आमच्या AI ला विचारा" },
   common: {
+    searchFailed: "शोध पूर्ण होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा.",
+    tryAgain: "पुन्हा प्रयत्न करा",
     bookAppointment: "अपॉइंटमेंट बुक करा",
     callNow: "आता कॉल करा",
     showPhone: "फोन नंबर पहा",
@@ -2301,7 +2313,10 @@ const ta: Dict = {
     noResults: "முடிவுகள் எதுவும் இல்லை. நகரம் அல்லது சிறப்பை சேர்க்க முயற்சிக்கவும்.",
     refineCity: "எந்த நகரத்திற்கு முன்னுரிமை தர வேண்டும்?",
   },
+  notFound: { title: "அந்தப் பக்கம் கிடைக்கவில்லை", intro: "இணைப்பு பழையதாக அல்லது தவறாக இருக்கலாம். இவற்றில் ஒன்றை முயற்சிக்கவும்.", home: "முகப்புக்குச் செல்லவும்", ask: "எங்கள் AI-யிடம் கேளுங்கள்" },
   common: {
+    searchFailed: "தேடலை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    tryAgain: "மீண்டும் முயற்சிக்கவும்",
     bookAppointment: "சந்திப்பு பதிவு செய்க",
     callNow: "இப்போது அழை",
     showPhone: "தொலைபேசி எண்ணைக் காட்டவும்",
@@ -2854,7 +2869,10 @@ const bn: Dict = {
     noResults: "কোনো ফলাফল পাওয়া যায়নি। শহর বা বিশেষত্ব যোগ করুন।",
     refineCity: "কোন শহরকে অগ্রাধিকার দিতে হবে?",
   },
+  notFound: { title: "পেজটি পাওয়া যায়নি", intro: "লিঙ্কটি পুরনো বা ভুল হতে পারে। এগুলোর মধ্যে একটি চেষ্টা করুন।", home: "হোমে যান", ask: "আমাদের AI-কে জিজ্ঞাসা করুন" },
   common: {
+    searchFailed: "অনুসন্ধান সম্পূর্ণ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    tryAgain: "আবার চেষ্টা করুন",
     bookAppointment: "অ্যাপয়েন্টমেন্ট বুক করুন",
     callNow: "এখনই কল করুন",
     showPhone: "ফোন নম্বর দেখুন",
@@ -3406,7 +3424,10 @@ const ml: Dict = {
     noResults: "ഫലങ്ങൾ കണ്ടെത്തിയില്ല. നഗരം അല്ലെങ്കിൽ സ്പെഷ്യൽറ്റി ചേർക്കുക.",
     refineCity: "ഏത് നഗരത്തിന് മുൻഗണന നൽകണം?",
   },
+  notFound: { title: "ആ പേജ് കണ്ടെത്താനായില്ല", intro: "ലിങ്ക് പഴയതോ തെറ്റായി ടൈപ്പ് ചെയ്തതോ ആകാം. ഇവയിൽ ഒന്ന് പരീക്ഷിക്കുക.", home: "ഹോമിലേക്ക് പോകുക", ask: "ഞങ്ങളുടെ AI-യോട് ചോദിക്കുക" },
   common: {
+    searchFailed: "തിരയൽ പൂർത്തിയാക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    tryAgain: "വീണ്ടും ശ്രമിക്കുക",
     bookAppointment: "അപ്പോയ്ന്റ്മെന്റ് ബുക്ക് ചെയ്യുക",
     callNow: "ഇപ്പോൾ വിളിക്കൂ",
     showPhone: "ഫോൺ നമ്പർ കാണിക്കുക",
@@ -3958,7 +3979,10 @@ const kn: Dict = {
     noResults: "ಫಲಿತಾಂಶಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ನಗರ ಅಥವಾ ವಿಶೇಷತೆ ಸೇರಿಸಿ.",
     refineCity: "ಯಾವ ನಗರಕ್ಕೆ ಆದ್ಯತೆ ನೀಡಬೇಕು?",
   },
+  notFound: { title: "ಆ ಪುಟ ಸಿಗಲಿಲ್ಲ", intro: "ಲಿಂಕ್ ಹಳೆಯದಾಗಿರಬಹುದು ಅಥವಾ ತಪ್ಪಾಗಿರಬಹುದು. ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ.", home: "ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ", ask: "ನಮ್ಮ AI ಅನ್ನು ಕೇಳಿ" },
   common: {
+    searchFailed: "ಹುಡುಕಾಟ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    tryAgain: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     bookAppointment: "ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ",
     callNow: "ಈಗ ಕರೆ ಮಾಡಿ",
     showPhone: "ಫೋನ್ ಸಂಖ್ಯೆ ತೋರಿಸಿ",
@@ -4510,7 +4534,10 @@ const te: Dict = {
     noResults: "ఫలితాలు కనుగొనబడలేదు. నగరం లేదా స్పెషాల్టీ జోడించండి.",
     refineCity: "ఏ నగరానికి ప్రాధాన్యత ఇవ్వాలి?",
   },
+  notFound: { title: "ఆ పేజీ దొరకలేదు", intro: "లింక్ పాతదై ఉండవచ్చు లేదా తప్పుగా ఉండవచ్చు. వీటిలో ఒకదాన్ని ప్రయత్నించండి.", home: "హోమ్‌కి వెళ్లండి", ask: "మా AIని అడగండి" },
   common: {
+    searchFailed: "శోధన పూర్తి కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.",
+    tryAgain: "మళ్లీ ప్రయత్నించండి",
     bookAppointment: "అపాయింట్‌మెంట్ బుక్ చేయండి",
     callNow: "ఇప్పుడు కాల్ చేయండి",
     showPhone: "ఫోన్ నంబర్ చూపించండి",
@@ -5062,7 +5089,10 @@ const ar: Dict = {
     noResults: "لم يتم العثور على نتائج. حاول إضافة مدينة أو تخصص.",
     refineCity: "أي مدينة تريد إعطاء الأولوية؟",
   },
+  notFound: { title: "لم نجد هذه الصفحة", intro: "قد يكون الرابط قديمًا أو مكتوبًا بشكل خاطئ. جرّب أحد هذه الخيارات.", home: "الذهاب إلى الصفحة الرئيسية", ask: "اسأل الذكاء الاصطناعي لدينا" },
   common: {
+    searchFailed: "تعذّر إكمال البحث. يرجى المحاولة مرة أخرى.",
+    tryAgain: "حاول مرة أخرى",
     bookAppointment: "احجز موعداً",
     callNow: "اتصل الآن",
     showPhone: "إظهار رقم الهاتف",
@@ -5614,7 +5644,10 @@ const si: Dict = {
     noResults: "ප්‍රතිඵල හමු නොවිණ. නගරයක් හෝ විශේෂත්වයක් එකතු කරන්න.",
     refineCity: "කුමන නගරයට ප්‍රමුඛත්වය දිය යුතුද?",
   },
+  notFound: { title: "ඒ පිටුව සොයා ගත නොහැකි විය", intro: "සබැඳිය පරණ හෝ වැරදි විය හැක. මේවායින් එකක් උත්සාහ කරන්න.", home: "මුල් පිටුවට යන්න", ask: "අපගේ AI ගෙන් අසන්න" },
   common: {
+    searchFailed: "සෙවීම සම්පූර්ණ කළ නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.",
+    tryAgain: "නැවත උත්සාහ කරන්න",
     bookAppointment: "හමුවීම වෙන් කරන්න",
     callNow: "දැන් ඇමතුම් ගන්න",
     showPhone: "දුරකථන අංකය පෙන්වන්න",

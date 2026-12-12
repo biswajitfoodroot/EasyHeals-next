@@ -104,6 +104,12 @@ export function TreatmentsClient({
   const [activeType, setActiveType] = useState("all");
   const [city, setCity] = useState("all");
 
+  // A link with ?q=name (old-site links redirect here) fills the search box
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setQuery(q.slice(0, 80));
+  }, []);
+
   // Batched rendering — 60 cards initially, +60 per "Load more"
   const PAGE_SIZE = 60;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);

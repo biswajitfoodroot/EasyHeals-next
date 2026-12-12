@@ -184,7 +184,7 @@ function EndedScreen({ duration }: { duration: string }) {
             Return to Home
           </a>
           <a
-            href="/appointments"
+            href="/dashboard/appointments"
             className="block w-full text-center border border-[#21262d] hover:border-[#30363d] text-gray-400 hover:text-gray-300 text-sm py-3 rounded-xl transition-colors"
           >
             View Appointments

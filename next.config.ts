@@ -19,6 +19,8 @@ const nextConfig: any = {
       // Medical tourism: other spellings of the address
       { source: "/medical-tourism/:path*", destination: "/medicaltourism/:path*", permanent: true },
       { source: "/medicaltourisom/:path*", destination: "/medicaltourism/:path*", permanent: true },
+      // browsers and crawlers ask for favicon.ico; the site's icon is a PNG
+      { source: "/favicon.ico", destination: "/favicon.png", permanent: true },
       // duplicate hospital record merged into the fuller one (7 December 2026)
       { source: "/hospitals/manipal-hospital-dhakuria-kolkata", destination: "/hospitals/manipal-hospitals-dhakuria-kolkata", permanent: true },
       { source: "/search/treatment", destination: "/treatments", permanent: false },

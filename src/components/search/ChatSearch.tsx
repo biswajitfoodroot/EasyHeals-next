@@ -442,10 +442,10 @@ export function ChatSearch({
       <div className={styles.quickPromptRow}>
         {showLoginGate ? (
           <>
-            <Link href="/dashboard/login" style={{ padding: "0.3rem 0.8rem", borderRadius: "999px", background: "#1B8A4A", color: "#fff", fontSize: "0.82rem", textDecoration: "none", fontWeight: 600 }}>
+            <Link href="/login" style={{ padding: "0.3rem 0.8rem", borderRadius: "999px", background: "#1B8A4A", color: "#fff", fontSize: "0.82rem", textDecoration: "none", fontWeight: 600 }}>
               Login
             </Link>
-            <Link href="/dashboard/register" style={{ padding: "0.3rem 0.8rem", borderRadius: "999px", border: "1px solid #1B8A4A", color: "#1B8A4A", fontSize: "0.82rem", textDecoration: "none" }}>
+            <Link href="/login" style={{ padding: "0.3rem 0.8rem", borderRadius: "999px", border: "1px solid #1B8A4A", color: "#1B8A4A", fontSize: "0.82rem", textDecoration: "none" }}>
               Register free
             </Link>
           </>
@@ -515,7 +515,7 @@ export function ChatSearch({
         <p style={{ margin: 0, fontSize: "0.73rem", color: "#8FA39A", textAlign: "center", padding: "0 0.5rem 0.25rem" }}>
           {GUEST_QUESTION_LIMIT - guestQuestions} {t("chatSearch.freeQuestionsRemaining")}
           {GUEST_QUESTION_LIMIT - guestQuestions !== 1 ? (locale === "en" ? "s" : "") : ""} {t("chatSearch.freeQuestionsRemainingSuffix")} ·{" "}
-          <Link href="/dashboard/login" style={{ color: "#1B8A4A" }}>{t("home.login")}</Link>
+          <Link href="/login" style={{ color: "#1B8A4A" }}>{t("home.login")}</Link>
         </p>
       )}
 

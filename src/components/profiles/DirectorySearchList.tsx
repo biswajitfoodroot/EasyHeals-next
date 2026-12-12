@@ -77,6 +77,8 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
   const [serverOffset, setServerOffset] = useState(items.length);
   const [loadingMore, setLoadingMore] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Track the server-side params reflected in allItems so Load More sends the same ones
   const fetchParamsRef = useRef({ q: "", city: "all", networkOnly: defaultNetworkOnly });
@@ -151,15 +153,18 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
       }
 
       setIsSearching(true);
+      setSearchFailed(false);
       try {
         const res = await fetch(buildApiUrl(0, next), { credentials: "include", cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("search failed");
         const json = await res.json() as { data: DirectoryItem[]; hasMore: boolean };
         if (cancelled) return;
         setAllItems(json.data);
         setServerOffset(json.data.length);
         setServerHasMore(json.hasMore);
         fetchParamsRef.current = next;
+      } catch {
+        if (!cancelled) setSearchFailed(true);
       } finally {
         if (!cancelled) setIsSearching(false);
       }
@@ -171,7 +176,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
       setIsSearching(false);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, city, networkOnly]);
+  }, [query, city, networkOnly, retryTick]);
 
   async function handleLoadMore() {
     if (loadingMore || !serverHasMore) return;
@@ -211,6 +216,12 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
       setLoadingMore(false);
     }
   }
+
+  // A link with ?q=name (old-site links redirect here) fills the search box
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setQuery(q.slice(0, 80));
+  }, []);
 
   // Initialise city from nav localStorage selection
   useEffect(() => {
@@ -435,6 +446,14 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
 
       {/* ── List mode: result count + card grid ── */}
       {viewMode === "list" && (<>
+      {searchFailed && (
+        <p role="alert" className={styles.resultCount}>
+          {t("common.searchFailed")}{" "}
+          <button type="button" onClick={() => setRetryTick((n) => n + 1)} className={styles.clearFiltersBtn}>
+            {t("common.tryAgain")}
+          </button>
+        </p>
+      )}
       <p className={styles.resultCount}>
         {(kind === "hospital" ? t("common.hospitalsFound") : t("common.doctorsFound")).replace("{n}", String(filtered.length))}
         {activeFilterCount > 0 && (

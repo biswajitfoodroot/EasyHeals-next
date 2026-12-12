@@ -15,7 +15,14 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") ?? undefined;
   const city = req.nextUrl.searchParams.get("city") ?? undefined;
   const speaks = spokenLanguage(req.nextUrl.searchParams.get("speaks")) ?? undefined;
-  const { items, hasMore } = await listDoctorsDirectory(100, offset, q, city, speaks);
+  let listing: Awaited<ReturnType<typeof listDoctorsDirectory>>;
+  try {
+    listing = await listDoctorsDirectory(100, offset, q, city, speaks);
+  } catch {
+    // a clear, retryable answer instead of a bare 500
+    return NextResponse.json({ error: "temporarily_unavailable" }, { status: 503, headers: { "Retry-After": "2" } });
+  }
+  const { items, hasMore } = listing;
 
   const data = items.map((row) => ({
     id: row.id,

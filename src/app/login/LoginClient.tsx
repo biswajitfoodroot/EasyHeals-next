@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useTranslations } from "@/i18n/LocaleContext";
+import { safeNextPath } from "@/lib/safe-next-path";
 
 type Step = "phone" | "otp";
 
@@ -12,7 +13,7 @@ export default function LoginClient({ phoneSignIn }: { phoneSignIn: boolean }) {
   const { t } = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") ?? "/dashboard";
+  const nextPath = safeNextPath(searchParams.get("next"));
 
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");

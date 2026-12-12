@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { MT_BASE_PATH, isMtPath, mtLanguageFromPath } from "@/lib/medical-tourism/languages";
+import { safeNextPath } from "@/lib/safe-next-path";
 import { LEGACY_HOSTS, SITE_URL } from "@/lib/site-url";
 // Note: do NOT import from Node's 'crypto' — middleware runs in Edge runtime.
 // globalThis.crypto.randomUUID() is available in Edge/Web Crypto API.
@@ -93,8 +94,7 @@ export function proxy(req: NextRequest) {
   if (pathname === "/login") {
     const session = req.cookies.get(PATIENT_COOKIE)?.value;
     if (session) {
-      const next = req.nextUrl.searchParams.get("next");
-      const destination = next?.startsWith("/") ? next : "/dashboard";
+      const destination = safeNextPath(req.nextUrl.searchParams.get("next"));
       const redirectUrl = new URL(destination, req.url);
       const response = NextResponse.redirect(redirectUrl);
       response.headers.set("X-Request-Id", requestId);
