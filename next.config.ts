@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: any = {
   // Prevent Next.js from bundling packages with native binaries.
   // @libsql/client ships .node files; bundling them breaks Vercel builds.
-  serverExternalPackages: ["@libsql/client"],
+  // cross-fetch must stay external too: src/db/resilient-fetch.ts and the database client must share ONE copy,
+  // or the client rejects the wrapper's requests ("Only absolute URLs are supported").
+  serverExternalPackages: ["@libsql/client", "cross-fetch"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**" },
