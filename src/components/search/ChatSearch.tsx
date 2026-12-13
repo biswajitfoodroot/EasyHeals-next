@@ -9,6 +9,7 @@ import styles from "@/components/phase1/phase1.module.css";
 // The homepage wraps it in a white-themed container.
 import type { SearchResponse } from "@/components/phase1/types";
 import { useTranslations } from "@/i18n/LocaleContext";
+import { trackSiteEvent } from "@/lib/analytics-events";
 
 type Message = {
   role: "assistant" | "user";
@@ -253,10 +254,12 @@ export function ChatSearch({
     setInput("");
 
     // Guest login gate — after GUEST_QUESTION_LIMIT questions, prompt to login
+    trackSiteEvent("ask_search_submit");
     if (!isLoggedIn) {
       const newCount = guestQuestions + 1;
       setGuestQuestions(newCount);
       if (newCount > GUEST_QUESTION_LIMIT) {
+        trackSiteEvent("ask_login_gate_shown");
         setMessages((prev) => [
           ...prev,
           {

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { MtContent } from "@/lib/medical-tourism/content";
+import { trackSiteEvent } from "@/lib/analytics-events";
 import { audienceCookie, readAudience } from "@/lib/audience";
 import { siteLocaleCookie } from "@/lib/languages";
 import { mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
@@ -77,6 +78,7 @@ export function MtHeader({
                   const siteCookie = siteLocaleCookie(next);
                   if (siteCookie) document.cookie = siteCookie;
                   const page = pathname.slice(mtPath(language).length);
+                  trackSiteEvent("mt_language_switch", { language: next });
                   router.push(`${mtPath(next)}${page}`, { scroll: false });
                 }}
               >

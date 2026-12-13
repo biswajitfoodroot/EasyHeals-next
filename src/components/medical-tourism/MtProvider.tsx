@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslations } from "@/i18n/LocaleContext";
+import { trackSiteEvent } from "@/lib/analytics-events";
+import { captureAttribution, type Attribution } from "@/lib/attribution";
 import { mtLanguageFromPath, mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
 
 export type ContactChannel = "whatsapp" | "callback" | "email";
@@ -49,34 +51,7 @@ type MtContextValue = {
   language: MtLanguageCode;
 };
 
-export type Attribution = {
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  utmContent?: string;
-  landingPath?: string;
-  referrerHost?: string;
-};
-
-function readAttribution(): Attribution {
-  const query = new URLSearchParams(window.location.search);
-  const get = (name: string) => query.get(name)?.slice(0, 80) || undefined;
-  let referrerHost: string | undefined;
-  try {
-    const host = document.referrer ? new URL(document.referrer).host : "";
-    referrerHost = host && host !== window.location.host ? host : undefined;
-  } catch {
-    referrerHost = undefined;
-  }
-  return {
-    utmSource: get("utm_source"),
-    utmMedium: get("utm_medium"),
-    utmCampaign: get("utm_campaign"),
-    utmContent: get("utm_content"),
-    landingPath: window.location.pathname,
-    referrerHost,
-  };
-}
+export type { Attribution };
 
 const EMPTY_DRAFT: EnquiryDraft = {
   country: "", treatment: "", phone: "", name: "", channel: "whatsapp", time: "", email: "", message: "", needs: [], consent: false, hospital: null,
@@ -99,11 +74,22 @@ export function MtProvider({ children }: { children: React.ReactNode }) {
   // captured once, from the page the visitor arrived on
   const arrival = useRef<Attribution>({});
   useEffect(() => {
-    arrival.current = readAttribution();
+    // the campaign that brought the visitor, remembered for 30 days (see lib/attribution.ts)
+    arrival.current = captureAttribution();
     // a link such as /medicaltourism?enquiry=1 (for ad sitelinks) opens the enquiry popup straight away
     if (new URLSearchParams(window.location.search).get("enquiry") === "1") setDialog({ type: "enquiry" });
   }, []);
   const attribution = useCallback(() => arrival.current, []);
+  const language0 = mtLanguageFromPath(pathname).code;
+  /** opens a popup and counts it: the enquiry popup as an enquiry start, any other as a button click */
+  const openDialog = useCallback((next: MtDialog) => {
+    if (next) {
+      if (next.type === "enquiry") trackSiteEvent("mt_enquiry_open", { language: language0 });
+      else if (next.type === "contactStep") trackSiteEvent("mt_enquiry_step", { step: "contact", language: language0 });
+      else trackSiteEvent("mt_cta_click", { dialog: next.type, language: language0 });
+    }
+    setDialog(next);
+  }, [language0]);
   const resetDraft = useCallback(() => setDraft(EMPTY_DRAFT), []);
   const language = mtLanguageFromPath(pathname).code;
 
@@ -138,8 +124,8 @@ export function MtProvider({ children }: { children: React.ReactNode }) {
   }, [updateDraft, router]);
 
   const value = useMemo(
-    () => ({ draft, updateDraft, dialog, openDialog: setDialog, closeDialog, goToEnquiry, resetDraft, attribution, language }),
-    [draft, updateDraft, dialog, closeDialog, goToEnquiry, resetDraft, attribution, language],
+    () => ({ draft, updateDraft, dialog, openDialog, closeDialog, goToEnquiry, resetDraft, attribution, language }),
+    [draft, updateDraft, dialog, openDialog, closeDialog, goToEnquiry, resetDraft, attribution, language],
   );
 
   return <MtContext.Provider value={value}>{children}</MtContext.Provider>;

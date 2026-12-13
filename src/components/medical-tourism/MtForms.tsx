@@ -9,6 +9,7 @@ import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/li
 
 import { trackEnquiryConversion } from "@/components/GoogleTag";
 import { trackMetaLead } from "@/components/MetaPixel";
+import { trackSiteEvent } from "@/lib/analytics-events";
 
 import { StepLabel } from "./MtEnquiryForm";
 import { useMt, type ContactChannel } from "./MtProvider";
@@ -174,6 +175,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     if (!MT_PHONE_CODE_REQUIRED) {
       trackEnquiryConversion();
       trackMetaLead();
+      trackSiteEvent("mt_enquiry_submit");
     }
     setResult({ ref, filesMissed });
     setPhase("sent");
@@ -235,6 +237,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
     // a confirmed WhatsApp number counts as an ad conversion; unconfirmed leads are captured but not counted
     trackEnquiryConversion();
     trackMetaLead();
+    trackSiteEvent("mt_enquiry_submit");
     setResult({ ref, filesMissed });
     setPhase("sent");
     resetDraft();

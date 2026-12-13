@@ -106,7 +106,7 @@ export type Ga4Report = { dimensions: string[]; metrics: string[]; rows: { dimen
 /** One GA4 Data API report. Dates are GA4 style: "7daysAgo", "yesterday" or YYYY-MM-DD. */
 export async function runGa4Report(
   config: GoogleConfig,
-  request: { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; limit?: number },
+  request: { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; limit?: number; offset?: number },
   fetchImpl: FetchFn = fetch,
 ): Promise<Ga4Report> {
   const token = await getAccessToken(config, fetchImpl);
@@ -118,6 +118,7 @@ export async function runGa4Report(
       dimensions: request.dimensions.map((name) => ({ name })),
       metrics: request.metrics.map((name) => ({ name })),
       limit: request.limit ?? 100,
+      offset: request.offset ?? 0,
     }),
   })) as { rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[]; rowCount?: number } | null;
   return {
@@ -146,14 +147,14 @@ export type GscRow = { keys: string[]; clicks: number; impressions: number; ctr:
 /** Search Console search analytics. Dates are YYYY-MM-DD; data lags about 2-3 days. */
 export async function queryGsc(
   config: GoogleConfig,
-  request: { startDate: string; endDate: string; dimensions?: string[]; rowLimit?: number },
+  request: { startDate: string; endDate: string; dimensions?: string[]; rowLimit?: number; startRow?: number },
   fetchImpl: FetchFn = fetch,
 ): Promise<GscRow[]> {
   const token = await getAccessToken(config, fetchImpl);
   const json = (await call(fetchImpl, "gsc-query", `${GSC_URL}/sites/${encodeURIComponent(config.gscSiteUrl)}/searchAnalytics/query`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ startDate: request.startDate, endDate: request.endDate, dimensions: request.dimensions ?? [], rowLimit: request.rowLimit ?? 1000 }),
+    body: JSON.stringify({ startDate: request.startDate, endDate: request.endDate, dimensions: request.dimensions ?? [], rowLimit: request.rowLimit ?? 1000, startRow: request.startRow ?? 0 }),
   })) as { rows?: GscRow[] } | null;
   return json?.rows ?? [];
 }

@@ -1,12 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 import { useTranslations } from "@/i18n/LocaleContext";
+import { trackSiteEvent } from "@/lib/analytics-events";
 
 /** Shown for any address that does not exist: a way forward instead of a dead end. */
 export default function NotFound() {
   const { t } = useTranslations();
+  const pathname = usePathname();
+
+  // count this visit in our own 404 log (address without query, referring host, no personal data)
+  useEffect(() => {
+    trackSiteEvent("page_not_found");
+    try {
+      const body = JSON.stringify({ path: pathname, referrer: document.referrer });
+      if (!navigator.sendBeacon?.("/api/public/not-found", new Blob([body], { type: "application/json" }))) {
+        void fetch("/api/public/not-found", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true });
+      }
+    } catch {
+      // logging must never break the page
+    }
+  }, [pathname]);
 
   const links = [
     { href: "/hospitals", label: t("nav.hospitals") },
