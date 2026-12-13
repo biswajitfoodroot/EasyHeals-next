@@ -59,9 +59,12 @@ async function call(fetchImpl: FetchFn, where: string, url: string, init: Reques
     json = null;
   }
   if (!response.ok) {
-    const body = json as { error?: string | { status?: string }; error_description?: string } | null;
-    const code = typeof body?.error === "string" ? body.error : (body?.error?.status ?? "ERROR");
-    throw new GoogleApiError(where, response.status, String(code).slice(0, 60));
+    const body = json as { error?: string | { status?: string; details?: { reason?: string }[]; errors?: { reason?: string }[] } } | null;
+    const base = typeof body?.error === "string" ? body.error : (body?.error?.status ?? "ERROR");
+    const detail = typeof body?.error === "object" ? (body.error.details?.find((item) => item.reason)?.reason ?? body.error.errors?.[0]?.reason) : undefined;
+    // a short machine code only: never Google's free-text message
+    const safe = (value: string) => value.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
+    throw new GoogleApiError(where, response.status, detail ? `${safe(base)} ${safe(detail)}` : safe(base));
   }
   return json;
 }
@@ -85,6 +88,13 @@ export async function getAccessToken(config: GoogleConfig, fetchImpl: FetchFn = 
   if (!json?.access_token) throw new GoogleApiError("token", 200, "NO_ACCESS_TOKEN");
   cached = { token: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3000) * 1000, key };
   return json.access_token;
+}
+
+/** The permission names the token holds (not the token itself). Empty if Google cannot say. */
+export async function getGrantedScopes(config: GoogleConfig, fetchImpl: FetchFn = fetch): Promise<string[]> {
+  const token = await getAccessToken(config, fetchImpl);
+  const json = (await call(fetchImpl, "tokeninfo", `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`, {})) as { scope?: string } | null;
+  return (json?.scope ?? "").split(" ").filter(Boolean).map((scope) => scope.replace("https://www.googleapis.com/auth/", ""));
 }
 
 export function resetGoogleTokenCache() {
@@ -174,7 +184,13 @@ export async function checkGoogleConnection(
 
   try {
     await getAccessToken(config, fetchImpl);
-    result.token = { ok: true };
+    const scopes = await getGrantedScopes(config, fetchImpl).catch(() => []);
+    result.token = {
+      ok: true,
+      scopes,
+      hasAnalyticsScope: scopes.includes("analytics.readonly"),
+      hasSearchConsoleScope: scopes.includes("webmasters.readonly"),
+    };
   } catch (err) {
     result.token = { ok: false, error: reason(err) };
     return result; // nothing else can work without a token

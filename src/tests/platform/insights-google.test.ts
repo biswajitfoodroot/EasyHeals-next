@@ -13,9 +13,10 @@ const env = {
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 /** A fake Google: answers by address. */
-function fakeGoogle(overrides: Partial<Record<"token" | "ga4" | "sites" | "query", Response>> = {}) {
+function fakeGoogle(overrides: Partial<Record<"token" | "ga4" | "sites" | "query" | "tokeninfo", Response>> = {}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.includes("tokeninfo")) return overrides.tokeninfo ?? reply({ scope: "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly" });
     if (url.includes("oauth2.googleapis.com/token")) return overrides.token ?? reply({ access_token: "access-VALUE", expires_in: 3600 });
     if (url.includes(":runReport")) {
       return overrides.ga4 ?? reply({ rowCount: 2, rows: [{ dimensionValues: [{ value: "google / organic" }], metricValues: [{ value: "179" }, { value: "169" }] }, { dimensionValues: [{ value: "(direct) / (none)" }], metricValues: [{ value: "123" }, { value: "115" }] }] });
@@ -72,6 +73,19 @@ describe("connection check", () => {
   it("flags a Search Console site the account cannot see", async () => {
     const health = await checkGoogleConnection(env, fakeGoogle({ sites: reply({}) }));
     expect(health.searchConsole).toMatchObject({ ok: false, sitesVisible: 0 });
+  });
+});
+
+describe("diagnosis", () => {
+  it("shows Google's reason code but never its free text", async () => {
+    const health = await checkGoogleConnection(env, fakeGoogle({ ga4: reply({ error: { status: "PERMISSION_DENIED", message: "secret words here", details: [{ reason: "ACCESS_TOKEN_SCOPE_INSUFFICIENT" }] } }, 403) }));
+    expect(health.ga4).toEqual({ ok: false, error: "ga4 403 PERMISSION_DENIED ACCESS_TOKEN_SCOPE_INSUFFICIENT" });
+    expect(JSON.stringify(health)).not.toMatch(/secret words/);
+  });
+
+  it("reports which permissions the token holds", async () => {
+    const health = await checkGoogleConnection(env, fakeGoogle({ tokeninfo: reply({ scope: "https://www.googleapis.com/auth/webmasters.readonly" }) }));
+    expect(health.token).toMatchObject({ ok: true, hasAnalyticsScope: false, hasSearchConsoleScope: true, scopes: ["webmasters.readonly"] });
   });
 });
 
