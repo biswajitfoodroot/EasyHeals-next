@@ -185,7 +185,7 @@ export async function checkGoogleConnection(
 
   try {
     await getAccessToken(config, fetchImpl);
-    const scopes = await getGrantedScopes(config, fetchImpl).catch(() => []);
+    const scopes: string[] = await getGrantedScopes(config, fetchImpl).catch(() => [] as string[]);
     result.token = {
       ok: true,
       scopes,
