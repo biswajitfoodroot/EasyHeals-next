@@ -42,7 +42,7 @@ function country(
     updated: UPDATED,
     title: `Medical treatment in India for patients from ${name}`,
     description: `How patients from ${name} can plan treatment in India: questions for the hospital, visa checks, payment safety and follow-up.`,
-    answer: `Patients from ${name} can send EasyHeals a free enquiry before travelling. A coordinator who works in English helps you ask a hospital in India for a review of your records, an itemised estimate and visit details. Check current visa rules on the official portal, and pay treatment fees only to the hospital.`,
+    answer: `Patients from ${name} can send EasyHeals a free enquiry before travelling. A coordinator who works in English and Bengali helps you ask a hospital in India for a review of your records, an itemised estimate and visit details. Check current visa rules on the official portal, and pay treatment fees only to the hospital.`,
     sections: [
       { heading: "Questions to ask the hospital", bullets: ask },
       ...extra,
@@ -71,7 +71,7 @@ function country(
       },
     ],
     faqs: [
-      { question: `Can EasyHeals help in my language if I am from ${name}?`, answer: "EasyHeals coordinates in English. Tell us which language you need, and ask the hospital to confirm whether it can arrange an interpreter." },
+      { question: `Can EasyHeals help in my language if I am from ${name}?`, answer: "EasyHeals coordinates in English and Bengali. Tell us which language you need, and ask the hospital to confirm whether it can arrange an interpreter." },
       { question: "Is the first enquiry free?", answer: "Yes. No payment or account is needed for the first enquiry. Treatment is paid directly to the hospital." },
     ],
     toConfirm,
@@ -210,7 +210,7 @@ const guides: MtPageContent[] = [
     slug: "how-it-works",
     title: "How planning treatment in India works",
     description: "The five steps from a free enquiry to follow-up at home, and who is responsible for each.",
-    answer: "Send a free enquiry with your country, treatment interest and phone number. A coordinator replies in English within 12 hours, including weekends and holidays, and helps you ask a hospital for a review. The hospital gives medical advice, the estimate and treatment. You pay the hospital directly and leave with a follow-up plan.",
+    answer: "Send a free enquiry with your country, treatment interest and phone number. A coordinator replies in English or Bengali within 12 hours, including weekends and holidays, and helps you ask a hospital for a review. The hospital gives medical advice, the estimate and treatment. You pay the hospital directly and leave with a follow-up plan.",
     sections: [
       { heading: "The steps", bullets: ["Tell us your needs.", "A coordinator helps you contact a hospital for review.", "The hospital sends its estimate; you check visa, travel and stay.", "You receive care at the hospital.", "You follow up from home."] },
       { heading: "Who does what", bullets: ["EasyHeals coordinates your enquiry.", "The hospital gives medical advice, sets prices, bills and treats.", "Government authorities decide visas and any required approvals."] },
@@ -277,12 +277,12 @@ const guides: MtPageContent[] = [
     slug: "faq",
     title: "Medical treatment in India: common questions",
     description: "Answers about enquiries, costs, visas, language, partners and follow-up.",
-    answer: "EasyHeals helps international patients enquire about treatment in India free of charge, with replies in English within 12 hours. Hospitals give medical advice and exact costs after reviewing your case. Check visa rules with official sources, pay only the hospital for treatment, and arrange follow-up before you return home.",
+    answer: "EasyHeals helps international patients enquire about treatment in India free of charge, with replies in English or Bengali within 12 hours. Hospitals give medical advice and exact costs after reviewing your case. Check visa rules with official sources, pay only the hospital for treatment, and arrange follow-up before you return home.",
     sections: [],
     faqs: [
       { question: "Does it cost anything to enquire?", answer: "No. The first enquiry is free and needs no account." },
       { question: "Who decides my treatment and price?", answer: "The treating hospital, after a clinician reviews your case." },
-      { question: "Which languages are supported?", answer: "EasyHeals coordinates in English. Hospitals confirm interpreter arrangements." },
+      { question: "Which languages are supported?", answer: "EasyHeals coordinates in English and Bengali. Hospitals confirm interpreter arrangements." },
       { question: "Can a family member travel with me?", answer: "Attendant visas have their own rules. Check the official portal or the Indian mission for your passport." },
       { question: "What is a local partner?", answer: "A person or organisation authorised by EasyHeals to help patients near where they live. Partners may receive a commission. Never pay them treatment fees." },
     ],

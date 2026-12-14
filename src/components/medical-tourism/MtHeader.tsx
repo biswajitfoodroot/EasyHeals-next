@@ -36,6 +36,32 @@ export function MtHeader({
     if (!readAudience(document.cookie)) document.cookie = audienceCookie("international");
   }, []);
 
+  // shown only once a second language is approved
+  const languagePicker = (className: string) =>
+    languages.length > 1 && (
+      <label className={className}>
+        <span aria-hidden="true">🌐</span>
+        <select
+          aria-label={text.language}
+          value={language}
+          onChange={(event) => {
+            setMenuOpen(false);
+            const next = event.target.value as MtLanguageCode;
+            // one language choice across the whole site: the rest of the site follows when it has that language
+            const siteCookie = siteLocaleCookie(next);
+            if (siteCookie) document.cookie = siteCookie;
+            const page = pathname.slice(mtPath(language).length);
+            trackSiteEvent("mt_language_switch", { language: next });
+            router.push(`${mtPath(next)}${page}`, { scroll: false });
+          }}
+        >
+          {languages.map((option) => (
+            <option key={option.code} value={option.code} lang={option.code}>{option.name}</option>
+          ))}
+        </select>
+      </label>
+    );
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -43,6 +69,7 @@ export function MtHeader({
           <Image src="/mt-assets/logo.png" width={34} height={34} alt="" />
           <span>Easy<b>Heals</b></span>
         </Link>
+        {languagePicker("language-field language-mobile")}
         <button
           className="menu-button"
           type="button"
@@ -64,30 +91,8 @@ export function MtHeader({
           ].map(([id, label]) => (
             <Link key={id} href={`${mtPath(language)}#${id}`} onClick={() => setMenuOpen(false)}>{label}</Link>
           ))}
-          {/* shown only once a second language is approved */}
-          {languages.length > 1 && (
-            <label className="language-field">
-              <span aria-hidden="true">🌐</span>
-              <select
-                aria-label={text.language}
-                value={language}
-                onChange={(event) => {
-                  setMenuOpen(false);
-                  const next = event.target.value as MtLanguageCode;
-                  // one language choice across the whole site: the rest of the site follows when it has that language
-                  const siteCookie = siteLocaleCookie(next);
-                  if (siteCookie) document.cookie = siteCookie;
-                  const page = pathname.slice(mtPath(language).length);
-                  trackSiteEvent("mt_language_switch", { language: next });
-                  router.push(`${mtPath(next)}${page}`, { scroll: false });
-                }}
-              >
-                {languages.map((option) => (
-                  <option key={option.code} value={option.code} lang={option.code}>{option.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
+          {/* desktop: beside the links; phones get their own copy in the bar so it is not hidden behind Menu */}
+          {languagePicker("language-field language-desktop")}
           {/* a patient in India can switch back; the choice is remembered so the pointer never returns */}
           <Link
             className="india-link"

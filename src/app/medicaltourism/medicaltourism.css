@@ -91,6 +91,8 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root label { display: grid; align-content: start; gap: 5px; font-weight: 750; font-size: 13px; }
 .mt-root input:not([type="checkbox"]), .mt-root select { min-width: 0; width: 100%; min-height: 44px; border: 1px solid #cdded3; border-radius: 10px; background: #fafcfb; color: var(--ink); font-size: 15px; font-weight: 500; padding: 8px 11px; }
 .mt-root input::placeholder { color: #687b71; }
+.mt-root .form-actions { display: flex; gap: 8px; align-items: stretch; }
+.mt-root .form-actions .button { white-space: nowrap; }
 .mt-root .form-submit { min-height: 44px; border-radius: 10px; padding-inline: 23px; }
 .mt-root .section-nav { position: sticky; top: 66px; z-index: 3; background: #fffffff5; border-bottom: 1px solid #e3ece6; backdrop-filter: blur(10px); }
 .mt-root .section-nav .container { display: flex; gap: clamp(15px, 3vw, 36px); overflow-x: auto; scrollbar-width: none; }
@@ -208,6 +210,8 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
   .mt-root .wide-break { display: none; }
   .mt-root .hero-actions .button { font-size: 13px; padding-inline: 13px; min-height: 44px; }
   .mt-root .enquiry form { grid-template-columns: 1fr 1fr; }
+  .mt-root .enquiry form .form-actions, .mt-root .enquiry form label:has(input[name="phone"]) { grid-column: 1 / -1; }
+  .mt-root .form-actions .button { flex: 1; padding-inline: 10px; }
   .mt-root .treatment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mt-root .travel-panel { grid-template-columns: 1.13fr .87fr; }
   .mt-root .travel-copy { padding: 18px; }
@@ -274,6 +278,15 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 /* ── Approved additions, built from the same tokens ── */
 .mt-root .language-field { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 .mt-root .language-field select { width: auto; min-height: 38px; font-size: 13px; }
+.mt-root .language-mobile { display: none; }
+@media (max-width: 780px) {
+  /* phones: the picker sits in the bar beside Menu; the copy inside the drawer is hidden */
+  .mt-root .language-desktop { display: none; }
+  .mt-root .language-mobile { display: inline-flex; margin-inline-start: auto; }
+  .mt-root .language-mobile + .menu-button { margin-inline-start: 0; }
+  .mt-root .language-mobile select { min-height: 39px; max-width: 118px; padding-inline: 8px; }
+  .mt-root .language-mobile > span { display: none; }
+}
 .mt-root .hero-note + .hero-note { margin-top: 5px; }
 /* framed like the enquiry card above it: same edges, radius, border and inner spacing */
 .mt-root .trust-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 0; padding: 0; list-style: none; border: 1px solid #dce9df; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }

@@ -36,12 +36,6 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
                   {hero.titleStart}<br className="wide-break" /> {hero.titleMiddle} <em>{hero.titleEmphasis}</em>
                 </h1>
                 <p className="hero-intro">{hero.intro}</p>
-                <div className="hero-actions" data-mt-primary-action>
-                  <a className="button" href="#enquiry">{hero.cta} <span className="mt-arrow" aria-hidden="true">→</span></a>
-                  <DialogButton className="button button-ghost" dialog={{ type: "contact", channel: "whatsapp" }}>
-                    <span className="chat-icon" aria-hidden="true" /> {hero.whatsapp}
-                  </DialogButton>
-                </div>
                 <p className="hero-note">
                   <span aria-hidden="true">✓</span>
                   {hero.notes.map((note, index) => (

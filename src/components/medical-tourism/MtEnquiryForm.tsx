@@ -4,6 +4,8 @@ import type { MtContent } from "@/lib/medical-tourism/content";
 
 import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 
+import { useEffect } from "react";
+
 import { useMt } from "./MtProvider";
 
 /** International number: "+", country code, 7–15 digits in total. */
@@ -16,8 +18,14 @@ type FormContent = Pick<MtContent, "enquiry" | "countries" | "otherCountry" | "t
  * "Tell us what you need" form and the hospital popup both use it, then continue
  * to the same contact step.
  */
-export function EnquiryFields({ content, idPrefix = "", className }: { content: FormContent; idPrefix?: string; className?: string }) {
-  const { draft, updateDraft, openDialog } = useMt();
+export function EnquiryFields({ content, idPrefix = "", className, withWhatsapp = false }: { content: FormContent; idPrefix?: string; className?: string; withWhatsapp?: boolean }) {
+  const { draft, updateDraft, openDialog, language } = useMt();
+
+  // Bengali readers are mostly in Bangladesh: start with that country and its +880 code, only while the visitor has typed nothing
+  useEffect(() => {
+    if (language === "bn" && !draft.country && !draft.phone) updateDraft({ country: "bangladesh", phone: "+880" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
   const text = content.enquiry;
   const helpId = `${idPrefix}enquiry-help`;
 
@@ -72,9 +80,17 @@ export function EnquiryFields({ content, idPrefix = "", className }: { content: 
             }}
           />
         </label>
-        <button className="button form-submit" type="submit">
-          {text.submit} <span className="mt-arrow" aria-hidden="true">→</span>
-        </button>
+        <div className="form-actions">
+          <button className="button form-submit" type="submit">
+            {text.submit} <span className="mt-arrow" aria-hidden="true">→</span>
+          </button>
+          {withWhatsapp && (
+            // brand name, not translated
+            <button className="button button-ghost form-submit" type="button" onClick={() => openDialog({ type: "contact", channel: "whatsapp" })}>
+              <span className="chat-icon" aria-hidden="true" /> WhatsApp
+            </button>
+          )}
+        </div>
       </form>
       <p className="form-note" id={helpId}>{text.note}</p>
     </>
@@ -109,7 +125,7 @@ export function MtEnquiryForm({ content }: { content: FormContent }) {
           <button className="text-link" type="button" onClick={() => updateDraft({ hospital: null })}>{text.clearHospital}</button>
         </p>
       )}
-      <EnquiryFields content={content} />
+      <EnquiryFields content={content} withWhatsapp />
     </section>
   );
 }
