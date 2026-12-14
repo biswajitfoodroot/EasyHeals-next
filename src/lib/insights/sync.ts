@@ -29,10 +29,10 @@ export const ga4Day = (value: string) => (/^\d{8}$/.test(value) ? `${value.slice
 const text = (value: string | undefined, fallback = "(not set)") => (value && value.trim() ? value.trim().slice(0, 300) : fallback);
 
 /** Every page of one GA4 report. */
-async function allGa4Rows(config: GoogleConfig, window: { start: string; end: string }, dimensions: string[], metrics: string[], fetchImpl: FetchFn): Promise<Ga4Report["rows"]> {
+async function allGa4Rows(config: GoogleConfig, window: { start: string; end: string }, dimensions: string[], metrics: string[], fetchImpl: FetchFn, landingPageContains?: string): Promise<Ga4Report["rows"]> {
   const rows: Ga4Report["rows"] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
-    const report = await runGa4Report(config, { startDate: window.start, endDate: window.end, dimensions, metrics, limit: GA4_PAGE, offset: page * GA4_PAGE }, fetchImpl);
+    const report = await runGa4Report(config, { startDate: window.start, endDate: window.end, dimensions, metrics, limit: GA4_PAGE, offset: page * GA4_PAGE, landingPageContains }, fetchImpl);
     rows.push(...report.rows);
     if (report.rows.length < GA4_PAGE || rows.length >= report.rowCount) break;
   }
@@ -47,6 +47,8 @@ export async function pullGa4(db: InsightsDb, config: GoogleConfig, window: { st
     fetchImpl,
   );
   const landing = await allGa4Rows(config, window, ["date", "landingPage", "sessionSource", "sessionMedium"], ["sessions", "engagedSessions", "keyEvents"], fetchImpl);
+  // network hospital pages (/hospitals, /hospital/...) with device, to show where visitors leave
+  const hospital = await allGa4Rows(config, window, ["date", "landingPage", "deviceCategory", "sessionSource", "sessionMedium"], ["sessions", "engagedSessions", "keyEvents"], fetchImpl, "/hospital");
   const pages = await allGa4Rows(config, window, ["date", "pagePath"], ["screenPageViews", "totalUsers", "userEngagementDuration"], fetchImpl);
 
   let total = 0;
@@ -60,6 +62,12 @@ export async function pullGa4(db: InsightsDb, config: GoogleConfig, window: { st
     db, "mk_daily_landing",
     ["day", "landing_page", "source", "medium", "sessions", "engaged_sessions", "key_events"],
     landing.map((row) => [ga4Day(row.dimensions[0]), text(row.dimensions[1]), text(row.dimensions[2]), text(row.dimensions[3]), ...row.metrics.slice(0, 3)]),
+    window,
+  );
+  total += await replaceWindow(
+    db, "mk_daily_hospital",
+    ["day", "landing_page", "device", "source", "medium", "sessions", "engaged_sessions", "key_events"],
+    hospital.map((row) => [ga4Day(row.dimensions[0]), text(row.dimensions[1]), text(row.dimensions[2]), text(row.dimensions[3]), text(row.dimensions[4]), ...row.metrics.slice(0, 3)]),
     window,
   );
   total += await replaceWindow(

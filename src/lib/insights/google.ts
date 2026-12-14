@@ -106,7 +106,7 @@ export type Ga4Report = { dimensions: string[]; metrics: string[]; rows: { dimen
 /** One GA4 Data API report. Dates are GA4 style: "7daysAgo", "yesterday" or YYYY-MM-DD. */
 export async function runGa4Report(
   config: GoogleConfig,
-  request: { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; limit?: number; offset?: number },
+  request: { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; limit?: number; offset?: number; landingPageContains?: string },
   fetchImpl: FetchFn = fetch,
 ): Promise<Ga4Report> {
   const token = await getAccessToken(config, fetchImpl);
@@ -119,6 +119,7 @@ export async function runGa4Report(
       metrics: request.metrics.map((name) => ({ name })),
       limit: request.limit ?? 100,
       offset: request.offset ?? 0,
+      ...(request.landingPageContains ? { dimensionFilter: { filter: { fieldName: "landingPage", stringFilter: { matchType: "CONTAINS", value: request.landingPageContains } } } } : {}),
     }),
   })) as { rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[]; rowCount?: number } | null;
   return {

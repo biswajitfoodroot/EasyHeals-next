@@ -27,6 +27,15 @@ function fakeGoogle(options: { failGa4?: boolean } = {}) {
     if (url.includes(":runReport")) {
       if (options.failGa4) return reply({ error: { status: "PERMISSION_DENIED" } }, 403);
       const dims = (JSON.parse(String(init?.body)).dimensions as { name: string }[]).map((d) => d.name);
+      if (dims.includes("landingPage") && dims.includes("deviceCategory")) {
+        // the network hospital pages report: date, landing page, device, source, medium
+        const rows = [
+          ga(["20261212", "/hospitals/apollo-kolkata", "mobile", "facebook", "cpc"], [60, 18, 0]),
+          ga(["20261212", "/hospitals/apollo-kolkata", "desktop", "google", "organic"], [40, 32, 2]),
+          ga(["20261212", "/hospital/fortis-delhi", "mobile", "google", "organic"], [20, 12, 1]),
+        ];
+        return reply({ rowCount: rows.length, rows });
+      }
       if (dims.includes("deviceCategory")) {
         const rows = [
           ga(["20261212", "google", "organic", "(not set)", "mobile", "India", "en-us"], [100, 90, 60, 3, 1200]),

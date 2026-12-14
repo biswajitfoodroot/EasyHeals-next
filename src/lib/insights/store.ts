@@ -28,6 +28,11 @@ export const INSIGHTS_DDL: string[] = [
     sessions INTEGER NOT NULL DEFAULT 0, engaged_sessions INTEGER NOT NULL DEFAULT 0, key_events INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (day, landing_page, source, medium)
   )`,
+  `CREATE TABLE IF NOT EXISTS mk_daily_hospital (
+    day TEXT NOT NULL, landing_page TEXT NOT NULL, device TEXT NOT NULL, source TEXT NOT NULL, medium TEXT NOT NULL,
+    sessions INTEGER NOT NULL DEFAULT 0, engaged_sessions INTEGER NOT NULL DEFAULT 0, key_events INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, landing_page, device, source, medium)
+  )`,
   `CREATE TABLE IF NOT EXISTS mk_daily_pages (
     day TEXT NOT NULL, page_path TEXT NOT NULL,
     views INTEGER NOT NULL DEFAULT 0, users INTEGER NOT NULL DEFAULT 0, engagement_seconds REAL NOT NULL DEFAULT 0,

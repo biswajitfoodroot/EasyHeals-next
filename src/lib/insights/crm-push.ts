@@ -9,8 +9,10 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 
-import { buildReport } from "./report";
+import { buildReport, reportPeriods } from "./report";
 import type { InsightsDb } from "./store";
+import { buildHospitalReport } from "./hospitals";
+import { buildSubmissions } from "./submissions";
 import { runInsightsSync, type SyncResult } from "./sync";
 
 type FetchFn = typeof fetch;
@@ -32,7 +34,13 @@ export async function pushReportsToCrm(db: InsightsDb, options: { now?: Date; fe
   const fetchImpl = options.fetchImpl ?? fetch;
   try {
     const reports = [];
-    for (const days of REPORT_DAYS) reports.push(await buildReport(db, { days, now: options.now }));
+    for (const days of REPORT_DAYS) {
+      const now = options.now ?? new Date();
+      const { current, previous } = reportPeriods(days, now);
+      const report = await buildReport(db, { days, now });
+      // our own enquiry, lead and appointment counts, beside Google's traffic figures
+      reports.push({ ...report, submissions: { current: await buildSubmissions(db, current), previous: await buildSubmissions(db, previous) }, hospitals: await buildHospitalReport(db, current) });
+    }
     const response = await fetchImpl(`${settings.url}/v1/internal/marketing/snapshots`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-internal-key": settings.key },
