@@ -297,6 +297,8 @@ export function buildDoctorSeo(input: {
   city?: string | null;
   state?: string | null;
   qualifications?: string[];
+  /** in the EasyHeals Network: booking runs through us, so say so */
+  isNetwork?: boolean;
 }): { title: string; description: string } {
   const name = `Dr. ${input.fullName.replace(/^dr\.?\s+/i, "").trim()}`;
   const spec = input.specialization?.trim() || "";
@@ -316,7 +318,9 @@ export function buildDoctorSeo(input: {
   const who = `${name}${quals ? ` (${quals})` : ""}${spec ? `, ${spec}` : ""}`;
   const where = [hospital, place].filter(Boolean).join(", ");
   const description = clip(
-    `Book an appointment or send an enquiry for ${who}${where ? ` at ${where}` : ""}. See fees, timings and hospitals, with free help from EasyHeals.`,
+    input.isNetwork
+      ? `Book ${who}${where ? ` at ${where}` : ""} through the EasyHeals Network: confirmed appointment booking and help with prices. Free to enquire.`
+      : `Book an appointment or send an enquiry for ${who}${where ? ` at ${where}` : ""}. See fees, timings and hospitals, with free help from EasyHeals.`,
     155,
   );
   return { title, description };
@@ -327,19 +331,24 @@ export function buildHospitalSeo(input: {
   city?: string | null;
   state?: string | null;
   specialties?: string[];
+  /** in the EasyHeals Network: appointment booking, admission support and price help go through us */
+  isNetwork?: boolean;
 }): { title: string; description: string } {
   const city = input.city?.trim() || "";
   const place = [city, input.state?.trim()].filter(Boolean).join(", ");
   const specs = (input.specialties ?? []).slice(0, 4).join(", ");
 
   const title = firstFit([
+    ...(input.isNetwork ? [`${input.name}${city ? `, ${city}` : ""} – EasyHeals Network | Book`, `${input.name}${city ? `, ${city}` : ""} – EasyHeals Network`] : []),
     `${input.name}${city ? `, ${city}` : ""} – Doctors & Appointments | EasyHeals`,
     `${input.name}${city ? `, ${city}` : ""} – Book Appointment`,
     `${input.name}${city ? `, ${city}` : ""} | EasyHeals`,
     input.name,
   ]);
   const description = clip(
-    `${input.name}${place ? `, ${place}` : ""}: find doctors${specs ? ` in ${specs}` : ""}, fees and facilities. Book an appointment or send an enquiry, with free help from EasyHeals.`,
+    input.isNetwork
+      ? `${input.name}${place ? `, ${place}` : ""} is an EasyHeals Network hospital${specs ? ` for ${specs}` : ""}. We book your appointment, support your admission and help with prices. Free to enquire.`
+      : `${input.name}${place ? `, ${place}` : ""}: find doctors${specs ? ` in ${specs}` : ""}, fees and facilities. Book an appointment or send an enquiry, with free help from EasyHeals.`,
     155,
   );
   return { title, description };

@@ -78,7 +78,7 @@ export default function HospitalMiniCard({
         <Link href={profileUrl} className={styles.directoryCardView}>
           {t("home.view")}
         </Link>
-        <Link href={`${profileUrl}?book=1`} className={styles.directoryCardBook}>
+        <Link href={`${profileUrl}?book=1`} rel="nofollow" className={styles.directoryCardBook}>
           {t("home.book")}
         </Link>
       </div>

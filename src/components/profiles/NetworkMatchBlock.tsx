@@ -63,7 +63,7 @@ export default function NetworkMatchBlock({ kind, items }: { kind: Kind; items: 
             )}
             <p className={styles.matchWhy}>{why(item.reason)}</p>
             <NetworkBenefits show={[item.kind === "doctor" ? "booking" : "hospitalization"]} />
-            <Link href={`${item.url}?book=1`} className={styles.matchBook}>{t("networkMatch.book")}</Link>
+            <Link href={`${item.url}?book=1`} rel="nofollow" className={styles.matchBook}>{t("networkMatch.book")}</Link>
           </li>
         ))}
       </ul>

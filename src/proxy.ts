@@ -130,6 +130,11 @@ export function proxy(req: NextRequest) {
   if (SEARCH_PAGES.has(pathname) && (req.nextUrl.searchParams.has("q") || req.nextUrl.searchParams.has("query"))) {
     response.headers.set("X-Robots-Tag", "noindex, follow");
   }
+  // "?book=1" / "?contact=1" only open a popup on a profile; Google was indexing them as copies of the
+  // profile (and visitors landed on a booking window). Kept out of the index; the clean address stays.
+  if (/^\/(hospitals|doctors|treatments)\//.test(pathname) && (req.nextUrl.searchParams.has("book") || req.nextUrl.searchParams.has("contact"))) {
+    response.headers.set("X-Robots-Tag", "noindex, follow");
+  }
   response.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=(self)");
 
   return response;

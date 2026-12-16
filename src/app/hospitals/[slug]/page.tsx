@@ -28,7 +28,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const hospital = profile.hospital;
+  let isNetwork = false;
+  if (hospital.id) {
+    const [agreement] = await db
+      .select({ tierCode: providerAgreements.tierCode })
+      .from(providerAgreements)
+      .where(and(eq(providerAgreements.hospitalId, hospital.id), eq(providerAgreements.status, "accepted"), domesticScope()))
+      .limit(1);
+    isNetwork = Boolean(agreement?.tierCode);
+  }
   const { title, description } = buildHospitalSeo({
+    isNetwork,
     name: hospital.name,
     city: hospital.city,
     state: hospital.state,

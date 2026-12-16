@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { legacyDoctorName } from "@/lib/legacy-links";
 import { buildDoctorSeo, buildHospitalSeo } from "@/lib/seo";
 
 describe("doctor and hospital search wording", () => {
@@ -29,5 +30,21 @@ describe("doctor and hospital search wording", () => {
     expect(description).toContain("Cuttack, Odisha");
     expect(description).toMatch(/enquiry/);
     expect(description.length).toBeLessThanOrEqual(155);
+  });
+
+  it("says EasyHeals Network for network hospitals and doctors, within the length limits", () => {
+    const h = buildHospitalSeo({ name: "Manipal Hospital, Mukundapur", city: "Kolkata", state: "West Bengal", specialties: ["Cardiology"], isNetwork: true });
+    expect(h.title).toContain("EasyHeals Network");
+    expect(h.title.length).toBeLessThanOrEqual(60);
+    expect(h.description).toContain("EasyHeals Network hospital");
+    expect(h.description.length).toBeLessThanOrEqual(155);
+    const d = buildDoctorSeo({ fullName: "Tushar Raut", specialization: "Orthopaedic", city: "Mumbai", isNetwork: true });
+    expect(d.description).toContain("EasyHeals Network");
+    expect(d.description.length).toBeLessThanOrEqual(155);
+  });
+
+  it("matches old doctor addresses to a plain lower-case name", () => {
+    expect(legacyDoctorName("Dr Abhishek Bhargav")).toBe("abhishek bhargav");
+    expect(legacyDoctorName("Drashti Shah")).toBe("drashti shah");
   });
 });

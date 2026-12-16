@@ -28,7 +28,18 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const doctor = profile.doctor;
   const home = profile.affiliations.find((a) => a.isPrimary) ?? profile.affiliations[0];
+  // booked through EasyHeals: the doctor has a network agreement, or works at a network hospital
+  let isNetwork = Boolean(profile.atNetworkHospital);
+  if (!isNetwork && doctor.id) {
+    const [agreement] = await db
+      .select({ tierCode: providerAgreements.tierCode })
+      .from(providerAgreements)
+      .where(and(eq(providerAgreements.doctorId, doctor.id), eq(providerAgreements.status, "accepted")))
+      .limit(1);
+    isNetwork = Boolean(agreement?.tierCode);
+  }
   const { title, description } = buildDoctorSeo({
+    isNetwork,
     fullName: doctor.fullName,
     specialization: doctor.specialization,
     hospitalName: home?.hospital.name,

@@ -585,7 +585,7 @@ export function DirectorySearchList({ kind, items, cityOptions, hasMore: initial
                   {t("common.contact")}
                 </Link>
               ) : (
-                <Link href={`${item.url}?book=1`} className={styles.directoryCardBook} data-testid="btn-book">
+                <Link href={`${item.url}?book=1`} rel="nofollow" className={styles.directoryCardBook} data-testid="btn-book">
                   {t("home.book")}
                 </Link>
               )}

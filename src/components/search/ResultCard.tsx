@@ -72,7 +72,7 @@ export function ResultCard({ result }: ResultCardProps) {
           View Profile
         </Link>
         <Link
-          href={`${result.profileUrl}?book=1`}
+          href={`${result.profileUrl}?book=1`} rel="nofollow"
           className={styles.resultBtnBook}
         >
           Book Now {"\u2192"}

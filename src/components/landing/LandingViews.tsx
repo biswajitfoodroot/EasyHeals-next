@@ -47,7 +47,7 @@ function ProviderCard({ provider }: { provider: LandingProvider }) {
       <div className="flex flex-wrap gap-2 mt-1">
         <Link href={provider.url} className="inline-flex items-center min-h-11 px-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-700">{t("landing.view")}</Link>
         {provider.network && (
-          <Link href={`${provider.url}?book=1`} className="inline-flex items-center min-h-11 px-4 rounded-xl text-sm font-semibold text-white" style={{ background: "#1B8A4A" }}>{t("networkMatch.book")}</Link>
+          <Link href={`${provider.url}?book=1`} rel="nofollow" className="inline-flex items-center min-h-11 px-4 rounded-xl text-sm font-semibold text-white" style={{ background: "#1B8A4A" }}>{t("networkMatch.book")}</Link>
         )}
       </div>
     </li>
