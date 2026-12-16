@@ -276,3 +276,71 @@ export function buildOrganizationJsonLd() {
     },
   };
 }
+
+
+// ── search-result wording for doctor and hospital pages ─────────────────────
+// People search "dr name" or "hospital city"; the snippet should show the name,
+// the place and that an appointment or enquiry is one tap away. Titles stay
+// within ~60 characters (Google cuts them there) and descriptions within 155.
+
+const clip = (text: string, max: number) => {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20))}…`;
+};
+const firstFit = (options: string[], max = 60) => options.find((o) => o.length <= max) ?? clip(options[options.length - 1], max);
+
+export function buildDoctorSeo(input: {
+  fullName: string;
+  specialization?: string | null;
+  hospitalName?: string | null;
+  city?: string | null;
+  state?: string | null;
+  qualifications?: string[];
+}): { title: string; description: string } {
+  const name = `Dr. ${input.fullName.replace(/^dr\.?\s+/i, "").trim()}`;
+  const spec = input.specialization?.trim() || "";
+  const city = input.city?.trim() || "";
+  const hospital = input.hospitalName?.trim() || "";
+  const place = [city, input.state?.trim()].filter(Boolean).join(", ");
+
+  const title = firstFit([
+    `${name} – ${[spec, hospital && `${hospital}`].filter(Boolean).join(" at ")}${city ? `, ${city}` : ""} | Book Appointment`,
+    `${name} – ${spec || "Doctor"}${city ? `, ${city}` : ""} | Book Appointment`,
+    `${name} – ${spec || "Doctor"}${city ? `, ${city}` : ""} | EasyHeals`,
+    `${name} – ${spec || "Doctor"}${city ? `, ${city}` : ""}`,
+    `${name} | Book Appointment`,
+  ]);
+
+  const quals = (input.qualifications ?? []).slice(0, 3).join(", ");
+  const who = `${name}${quals ? ` (${quals})` : ""}${spec ? `, ${spec}` : ""}`;
+  const where = [hospital, place].filter(Boolean).join(", ");
+  const description = clip(
+    `Book an appointment or send an enquiry for ${who}${where ? ` at ${where}` : ""}. See fees, timings and hospitals, with free help from EasyHeals.`,
+    155,
+  );
+  return { title, description };
+}
+
+export function buildHospitalSeo(input: {
+  name: string;
+  city?: string | null;
+  state?: string | null;
+  specialties?: string[];
+}): { title: string; description: string } {
+  const city = input.city?.trim() || "";
+  const place = [city, input.state?.trim()].filter(Boolean).join(", ");
+  const specs = (input.specialties ?? []).slice(0, 4).join(", ");
+
+  const title = firstFit([
+    `${input.name}${city ? `, ${city}` : ""} – Doctors & Appointments | EasyHeals`,
+    `${input.name}${city ? `, ${city}` : ""} – Book Appointment`,
+    `${input.name}${city ? `, ${city}` : ""} | EasyHeals`,
+    input.name,
+  ]);
+  const description = clip(
+    `${input.name}${place ? `, ${place}` : ""}: find doctors${specs ? ` in ${specs}` : ""}, fees and facilities. Book an appointment or send an enquiry, with free help from EasyHeals.`,
+    155,
+  );
+  return { title, description };
+}

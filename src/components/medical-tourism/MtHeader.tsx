@@ -9,7 +9,7 @@ import type { MtContent } from "@/lib/medical-tourism/content";
 import { trackSiteEvent } from "@/lib/analytics-events";
 import { audienceCookie, readAudience } from "@/lib/audience";
 import { siteLocaleCookie } from "@/lib/languages";
-import { mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
+import { isLeanLanguage, LEAN_SECTION_IDS, mtPath, type MtLanguageCode } from "@/lib/medical-tourism/languages";
 
 import { useMt } from "./MtProvider";
 
@@ -88,7 +88,7 @@ export function MtHeader({
             ["hospitals", text.hospitals],
             ["travel", text.travel],
             ["faq", text.faq],
-          ].map(([id, label]) => (
+          ].filter(([id]) => !isLeanLanguage(language) || (LEAN_SECTION_IDS as readonly string[]).includes(id)).map(([id, label]) => (
             <Link key={id} href={`${mtPath(language)}#${id}`} onClick={() => setMenuOpen(false)}>{label}</Link>
           ))}
           {/* desktop: beside the links; phones get their own copy in the bar so it is not hidden behind Menu */}

@@ -6,7 +6,7 @@ import { DoctorProfileClient } from "@/components/profiles/DoctorProfileClient";
 import { doctorContact } from "@/lib/network-contact";
 import { networkDoctorMatches } from "@/lib/network-match";
 import { getDoctorProfileBySlug } from "@/lib/profile-data";
-import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildDoctorJsonLd, buildMetadata } from "@/lib/seo";
+import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildDoctorJsonLd, buildDoctorSeo, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
 import { providerAgreements } from "@/db/schema";
 
@@ -27,15 +27,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const doctor = profile.doctor;
-  const location = [doctor.city, doctor.state].filter(Boolean).join(", ");
-
-  return buildMetadata({
-    title: `Dr. ${doctor.fullName}${doctor.specialization ? ` – ${doctor.specialization}` : ""}${location ? ` in ${location}` : ""} | EasyHeals`,
-    description: doctor.bio
-      ? doctor.bio.slice(0, 155)
-      : `${doctor.fullName}${doctor.specialization ? `, ${doctor.specialization}` : ""}${location ? ` in ${location}` : ""}. View consultation details, affiliated hospitals and book appointment.`,
-    path: `/doctors/${doctor.slug}`,
+  const home = profile.affiliations.find((a) => a.isPrimary) ?? profile.affiliations[0];
+  const { title, description } = buildDoctorSeo({
+    fullName: doctor.fullName,
+    specialization: doctor.specialization,
+    hospitalName: home?.hospital.name,
+    city: doctor.city ?? home?.hospital.city,
+    state: doctor.state ?? home?.hospital.state,
+    qualifications: doctor.qualifications,
   });
+
+  return buildMetadata({ title, description, path: `/doctors/${doctor.slug}` });
 }
 
 export default async function DoctorDetailPage({ params }: Params) {

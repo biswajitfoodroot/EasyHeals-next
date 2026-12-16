@@ -447,3 +447,12 @@ html:has(.mt-root) { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .mt-root:lang(bn) .site-header .site-nav a.india-link { font-size: 12px; font-weight: 500; }
 .mt-root:lang(bn) .treatment-card strong { font-size: 15px; font-weight: 700; line-height: 1.45; }
 .mt-root:lang(bn) .treatment-card small { font-size: 12px; line-height: 1.55; }
+
+/* Lean ad landing page (Bengali): the form is the first thing a phone shows */
+@media (max-width: 780px) {
+  .mt-root .hero.lean .breadcrumbs,
+  .mt-root .hero.lean .hero-photo,
+  .mt-root .hero.lean .hero-note + .hero-note { display: none; }
+  .mt-root .hero.lean .hero-copy { padding-bottom: 10px; }
+  .mt-root .hero.lean .eyebrow { margin-bottom: 8px; }
+}

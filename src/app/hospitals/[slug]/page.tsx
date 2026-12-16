@@ -6,7 +6,7 @@ import { HospitalProfileClient } from "@/components/profiles/HospitalProfileClie
 import { hospitalContact } from "@/lib/network-contact";
 import { networkHospitalMatches } from "@/lib/network-match";
 import { getHospitalProfileBySlug } from "@/lib/profile-data";
-import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildMetadata } from "@/lib/seo";
+import { serializeJsonLd, absoluteUrl, buildBreadcrumbJsonLd, buildHospitalJsonLd, buildHospitalSeo, buildMetadata } from "@/lib/seo";
 import { db } from "@/db/client";
 import { providerAgreements } from "@/db/schema";
 import { domesticScope } from "@/lib/network-scope";
@@ -28,13 +28,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const hospital = profile.hospital;
-  const specs = hospital.specialties.slice(0, 3).join(", ");
+  const { title, description } = buildHospitalSeo({
+    name: hospital.name,
+    city: hospital.city,
+    state: hospital.state,
+    specialties: hospital.specialties,
+  });
 
   return buildMetadata({
-    title: `${hospital.name} – ${hospital.city}${hospital.state ? `, ${hospital.state}` : ""} | EasyHeals`,
-    description: hospital.description
-      ? hospital.description.slice(0, 155)
-      : `${hospital.name} in ${hospital.city}${hospital.state ? `, ${hospital.state}` : ""}${specs ? `. Specialties: ${specs}` : ""}. Book appointment, view doctors and packages.`,
+    title,
+    description,
     path: `/hospitals/${hospital.slug}`,
     keywords: Array.isArray(hospital.seoKeywords) && hospital.seoKeywords.length > 0
       ? hospital.seoKeywords

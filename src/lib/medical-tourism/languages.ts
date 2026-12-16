@@ -42,3 +42,13 @@ export function isMtPath(pathname: string): boolean {
 export function mtLanguageFromPath(pathname: string): MtLanguage {
   return findMtLanguage(pathname.split("/")[2]) ?? MT_DEFAULT_LANGUAGE;
 }
+
+/**
+ * Languages whose page is a short ad landing page: pitch, a few trust points and
+ * the enquiry form, without the full guide sections. Paid Bangladesh traffic lands
+ * here and was leaving before reaching the form (72% bounce).
+ */
+const LEAN_LANGUAGES: readonly string[] = ["bn"];
+export const isLeanLanguage = (code: string): boolean => LEAN_LANGUAGES.includes(code);
+/** Sections a lean page still has, so menu links never point at a missing anchor. */
+export const LEAN_SECTION_IDS = ["journey", "faq"] as const;

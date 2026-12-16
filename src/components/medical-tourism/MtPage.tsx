@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { countrySlug } from "@/lib/medical-tourism/articles";
+import { isLeanLanguage } from "@/lib/medical-tourism/languages";
 
 import { MtEnquiryForm } from "./MtEnquiryForm";
 import { HeroPhoto } from "./MtPhotos";
@@ -13,6 +14,8 @@ const SECTION_IDS = ["journey", "treatments", "costs", "hospitals", "travel", "s
 export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: DirectoryHospital[] }) {
   const { content, language, links } = shell;
   const { hero } = content;
+  // ad landing pages (Bengali) are cut down to pitch, trust points and the form
+  const lean = isLeanLanguage(language.code);
   const countryLinks = Object.fromEntries(
     content.countries.flatMap((country) => {
       const href = links[countrySlug(country.id) ?? ""];
@@ -22,7 +25,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
 
   return (
     <MtShell {...shell} enquiryHref="#enquiry">
-        <section className="hero" aria-labelledby="hero-title">
+        <section className={lean ? "hero lean" : "hero"} aria-labelledby="hero-title">
           <div className="container">
             <nav className="breadcrumbs" aria-label={hero.breadcrumbLabel}>
               <Link href="/">{hero.home}</Link>
@@ -64,7 +67,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
           </div>
         </section>
 
-        <nav className="section-nav" aria-label={content.sectionNav.label}>
+        {!lean && <nav className="section-nav" aria-label={content.sectionNav.label}>
           <div className="container">
             {SECTION_IDS.map((id) => (
               <Fragment key={id}>
@@ -78,7 +81,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
               </Fragment>
             ))}
           </div>
-        </nav>
+        </nav>}
 
         <section className="container section" id="journey">
           <div className="section-heading">
@@ -97,6 +100,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
           </ol>
         </section>
 
+        {!lean && <>
         <section className="section pale" id="treatments">
           <div className="container">
             <div className="section-heading heading-split">
@@ -174,6 +178,8 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
             </div>
           </div>
         </section>
+
+        </>}
 
         <section className="container section faq" id="faq">
           <div className="section-heading">
