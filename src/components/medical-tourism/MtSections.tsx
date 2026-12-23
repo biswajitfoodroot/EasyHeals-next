@@ -8,6 +8,7 @@ import { guidePhotos } from "@/lib/medical-tourism/photos";
 
 import { PhotoRotator } from "./MtPhotos";
 import { useMt, type EnquiryDraft, type MtDialog } from "./MtProvider";
+import { useOpenWhatsApp } from "./MtWhatsApp";
 
 export function DialogButton({ dialog, className, children }: { dialog: MtDialog; className: string; children: React.ReactNode }) {
   const { openDialog } = useMt();
@@ -254,9 +255,10 @@ export function EnquiryButton({ patch, className, children }: { patch: Partial<E
 }
 
 /** Fixed phone-screen action bar; hidden while another enquiry button is on screen. */
-export function MobileActions({ text, enquiryHref }: { text: MtContent["mobile"]; enquiryHref: string }) {
+export function MobileActions({ text, enquiryHref, whatsappNumber, whatsappMessage }: { text: MtContent["mobile"]; enquiryHref: string; whatsappNumber: string; whatsappMessage: string }) {
   const [visible, setVisible] = useState(false);
   const { openDialog } = useMt();
+  const openWhatsApp = useOpenWhatsApp(whatsappNumber, whatsappMessage);
 
   useEffect(() => {
     const onScreen = new Set<Element>();
@@ -277,7 +279,7 @@ export function MobileActions({ text, enquiryHref }: { text: MtContent["mobile"]
   return (
     <div className="mobile-actions" hidden={!visible}>
       <a className="button" href={enquiryHref} onClick={(event) => { event.preventDefault(); openDialog({ type: "enquiry" }); }}>{text.enquire} <span className="mt-arrow" aria-hidden="true">→</span></a>
-      <button className="button button-ghost" type="button" onClick={() => openDialog({ type: "contact", channel: "whatsapp" })}>
+      <button className="button button-ghost" type="button" onClick={openWhatsApp}>
         <span className="chat-icon" aria-hidden="true" /> {text.whatsapp}
       </button>
     </div>

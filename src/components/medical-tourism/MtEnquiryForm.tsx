@@ -7,6 +7,7 @@ import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { useEffect } from "react";
 
 import { useMt } from "./MtProvider";
+import { useOpenWhatsApp } from "./MtWhatsApp";
 
 /** International number: "+", country code, 7–15 digits in total. */
 const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
@@ -18,8 +19,9 @@ type FormContent = Pick<MtContent, "enquiry" | "countries" | "otherCountry" | "t
  * "Tell us what you need" form and the hospital popup both use it, then continue
  * to the same contact step.
  */
-export function EnquiryFields({ content, idPrefix = "", className, withWhatsapp = false }: { content: FormContent; idPrefix?: string; className?: string; withWhatsapp?: boolean }) {
+export function EnquiryFields({ content, idPrefix = "", className, withWhatsapp = false, whatsappNumber = "", whatsappMessage = "" }: { content: FormContent; idPrefix?: string; className?: string; withWhatsapp?: boolean; whatsappNumber?: string; whatsappMessage?: string }) {
   const { draft, updateDraft, openDialog, language } = useMt();
+  const openWhatsApp = useOpenWhatsApp(whatsappNumber, whatsappMessage);
 
   // Bengali readers are mostly in Bangladesh: start with that country and its +880 code, only while the visitor has typed nothing
   useEffect(() => {
@@ -86,7 +88,7 @@ export function EnquiryFields({ content, idPrefix = "", className, withWhatsapp 
           </button>
           {withWhatsapp && (
             // brand name, not translated
-            <button className="button button-ghost form-submit" type="button" onClick={() => openDialog({ type: "contact", channel: "whatsapp" })}>
+            <button className="button button-ghost form-submit" type="button" onClick={openWhatsApp}>
               <span className="chat-icon" aria-hidden="true" /> WhatsApp
             </button>
           )}
@@ -109,7 +111,7 @@ export function StepLabel({ step, text }: { step: 1 | 2 | 3; text: Pick<MtConten
   );
 }
 
-export function MtEnquiryForm({ content }: { content: FormContent }) {
+export function MtEnquiryForm({ content, whatsappNumber, whatsappMessage }: { content: FormContent; whatsappNumber: string; whatsappMessage: string }) {
   const { draft, updateDraft } = useMt();
   const text = content.enquiry;
 
@@ -125,7 +127,7 @@ export function MtEnquiryForm({ content }: { content: FormContent }) {
           <button className="text-link" type="button" onClick={() => updateDraft({ hospital: null })}>{text.clearHospital}</button>
         </p>
       )}
-      <EnquiryFields content={content} withWhatsapp />
+      <EnquiryFields content={content} withWhatsapp whatsappNumber={whatsappNumber} whatsappMessage={whatsappMessage} />
     </section>
   );
 }

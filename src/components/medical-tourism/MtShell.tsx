@@ -61,7 +61,7 @@ export function MtShell({
         </div>
       </footer>
 
-      <MobileActions text={content.mobile} enquiryHref={enquiryHref} />
+      <MobileActions text={content.mobile} enquiryHref={enquiryHref} whatsappNumber={MT_WHATSAPP_NUMBER} whatsappMessage={content.dialogs.contact.message} />
       <MtDialogs
         content={{
           dialogs: content.dialogs, treatments: content.treatments, visa: content.visa, countries: content.countries,

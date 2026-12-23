@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { countrySlug } from "@/lib/medical-tourism/articles";
+import { MT_WHATSAPP_NUMBER } from "@/lib/medical-tourism/config";
 import { isLeanLanguage } from "@/lib/medical-tourism/languages";
 
 import { MtEnquiryForm } from "./MtEnquiryForm";
@@ -52,7 +53,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
               </div>
               <HeroPhoto text={content.photos} caption={hero.imageCaption} language={language.code} />
             </div>
-            <MtEnquiryForm content={{ enquiry: content.enquiry, countries: content.countries, otherCountry: content.otherCountry, treatments: content.treatments }} />
+            <MtEnquiryForm content={{ enquiry: content.enquiry, countries: content.countries, otherCountry: content.otherCountry, treatments: content.treatments }} whatsappNumber={MT_WHATSAPP_NUMBER} whatsappMessage={content.dialogs.contact.message} />
             <ul className="trust-card" aria-label={content.trust.label}>
               {content.trust.items.map((item) => (
                 <li key={item.title}>
