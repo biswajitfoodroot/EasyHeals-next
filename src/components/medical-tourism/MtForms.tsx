@@ -7,7 +7,7 @@ import { MT_RESTRICTED_TREATMENTS, normaliseMtPhone } from "@/lib/medical-touris
 import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
 
-import { trackEnquiryConversion } from "@/components/GoogleTag";
+import { trackEnquiryConversion, trackWhatsAppClick } from "@/components/GoogleTag";
 import { trackMetaLead } from "@/components/MetaPixel";
 import { trackSiteEvent } from "@/lib/analytics-events";
 
@@ -255,7 +255,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
         <div className="dialog-actions">
           {whatsappNumber && (
             // the message holds the reference only, never health or contact details
-            <a className="button" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${text.whatsappMessage} ${result.ref}`)}`} target="_blank" rel="noopener noreferrer">
+            <a className="button" onClick={trackWhatsAppClick} href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${text.whatsappMessage} ${result.ref}`)}`} target="_blank" rel="noopener noreferrer">
               {text.whatsappButton} <span aria-hidden="true">↗</span>
             </a>
           )}
@@ -330,6 +330,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
         />
       </label>
       <Honeypot />
+      <p className="footnote">{text.freeNote}</p>
       <label>
         {text.preference}
         <select value={draft.channel} onChange={(e) => updateDraft({ channel: e.target.value as ContactChannel })}>
@@ -351,6 +352,8 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           <input type="email" autoComplete="email" dir="ltr" required maxLength={200} value={draft.email} onChange={(e) => updateDraft({ email: e.target.value })} />
         </label>
       )}
+      <details className="more-details">
+      <summary>{text.moreDetails}</summary>
       <label>
         {text.message}
         <textarea rows={3} maxLength={1000} placeholder={text.messagePlaceholder} value={draft.message} onChange={(e) => updateDraft({ message: e.target.value })} />
@@ -385,6 +388,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
           </label>
         ))}
       </fieldset>
+      </details>
       <label className="check-field">
         <input type="checkbox" required checked={draft.consent} onChange={(e) => updateDraft({ consent: e.target.checked })} />
         <span>{text.consent} <a className="text-link" href="/privacy" target="_blank" rel="noopener">{text.privacy}</a></span>

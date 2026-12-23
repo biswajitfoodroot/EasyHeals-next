@@ -16,6 +16,19 @@ export function trackEnquiryConversion(): void {
   gtag?.("event", "conversion", { send_to: ENQUIRY_CONVERSION });
 }
 
+/**
+ * Paste the "WhatsApp click" conversion label from Google Ads here (the part after the slash in
+ * AW-10806150083/XXXX). Until it is set, the click is only sent as a plain "whatsapp_click" event.
+ */
+export const WHATSAPP_CONVERSION_LABEL = "";
+
+/** Counts one WhatsApp chat start. Sends no name, phone or health detail. */
+export function trackWhatsAppClick(): void {
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  gtag?.("event", "whatsapp_click");
+  if (WHATSAPP_CONVERSION_LABEL) gtag?.("event", "conversion", { send_to: `${GOOGLE_ADS_ID}/${WHATSAPP_CONVERSION_LABEL}` });
+}
+
 /** Areas with patient or staff data never load the tag. */
 const PRIVATE_AREAS = ["/admin", "/dashboard", "/portal", "/book", "/consent", "/consultation", "/doctor", "/hospital", "/provider-management", "/health", "/emr"];
 

@@ -377,6 +377,8 @@ export const en = {
       message: "Anything else we should know? (optional)",
       messagePlaceholder: "For example: your condition, tests already done, preferred city or hospital, budget, travel dates.",
       messageHint: "Please do not write passport, card or ID numbers here.",
+      moreDetails: "Add more details (optional): message, reports, other help",
+      freeNote: "Free enquiry · No account needed · English and Bengali support",
       time: "Preferred time in your time zone",
       email: "Email address",
       needs: "Additional support you may need (optional)",

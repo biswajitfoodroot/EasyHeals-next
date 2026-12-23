@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { unstable_cache } from "next/cache";
 
 import { MtArticle } from "@/components/medical-tourism/MtArticle";
 import { MtPage } from "@/components/medical-tourism/MtPage";
@@ -82,12 +83,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Approved hospitals and partners. Design review mode shows samples while there are none. */
+// Kept for 5 minutes: the lists change rarely, and every uncached visit used to wait on several database round trips.
+// A failure throws inside the cache (so an empty result is never stored) and is caught outside it.
+const cachedHospitals = unstable_cache(
+  // network hospitals show the EasyHeals desk, never their own contact
+  async () => applyNetworkDeskContact(db, await listPublicHospitals(db)),
+  ["mt-public-hospitals"],
+  { revalidate: 300 },
+);
+const cachedPartners = unstable_cache(async () => listPublicPartners(db), ["mt-public-partners"], { revalidate: 300 });
+
 async function loadDirectory() {
   // an unavailable database must not take the page down
   const [hospitals, partners] = await Promise.all([
-    // network hospitals show the EasyHeals desk, never their own contact
-    listPublicHospitals(db).then((items) => applyNetworkDeskContact(db, items)).catch(() => []),
-    listPublicPartners(db).catch(() => []),
+    cachedHospitals().catch(() => []),
+    cachedPartners().catch(() => []),
   ]);
   return {
     hospitals: MT_PREVIEW && hospitals.length === 0 ? PREVIEW_HOSPITALS : hospitals,

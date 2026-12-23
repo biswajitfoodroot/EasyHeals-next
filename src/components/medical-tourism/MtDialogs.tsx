@@ -8,6 +8,8 @@ import { treatmentSlug } from "@/lib/medical-tourism/articles";
 import type { MtContent } from "@/lib/medical-tourism/content";
 import type { LocalPartner } from "@/lib/medical-tourism/partners";
 
+import { trackWhatsAppClick } from "@/components/GoogleTag";
+
 import { HospitalEnquiry } from "./MtEnquiryForm";
 import { ContactStep, PartnerRequestForm } from "./MtForms";
 import { MtPartners } from "./MtPartners";
@@ -136,7 +138,7 @@ function ContactChoice({ text, whatsapp, whatsappNumber }: { text: MtContent["di
       {whatsapp && <p className="dialog-summary">{message}</p>}
       <div className="dialog-actions">
         {whatsapp && connected && (
-          <a className="button" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+          <a className="button" onClick={trackWhatsAppClick} href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
             {text.open} <span aria-hidden="true">↗</span>
           </a>
         )}
