@@ -11,6 +11,9 @@ export type Audience = "domestic" | "international";
 /** Pages where the pointer must not appear: the medical tourism site itself, sign-in and staff areas. */
 const QUIET_PREFIXES = ["/medicaltourism", "/admin", "/dashboard", "/portal", "/provider-management", "/login", "/unauthorized", "/api"];
 
+/** Doctor and hospital pages carry their own panel for visitors from abroad, so the corner card stays away. */
+const PROFILE_PAGE = /^\/(doctors|hospitals)\/[^/]+/;
+
 export function readAudience(cookieHeader: string | null | undefined): Audience | null {
   const match = (cookieHeader ?? "").match(new RegExp(`(?:^|;\\s*)${AUDIENCE_COOKIE}=([^;]+)`));
   const value = match?.[1]?.trim();
@@ -30,5 +33,6 @@ export function shouldShowInternationalHint(input: { country: string | null | un
   const country = (input.country ?? "").trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(country) || country === "IN") return false;
   if (input.audience) return false;
+  if (PROFILE_PAGE.test(input.pathname)) return false;
   return !QUIET_PREFIXES.some((prefix) => input.pathname === prefix || input.pathname.startsWith(`${prefix}/`));
 }

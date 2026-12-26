@@ -8,7 +8,10 @@ describe("pointing visitors outside India to Medical Tourism", () => {
 
   it("shows for a visitor outside India on a public page", () => {
     expect(shouldShowInternationalHint(base)).toBe(true);
-    expect(shouldShowInternationalHint({ ...base, country: "ng", pathname: "/hospitals/apollo" })).toBe(true);
+    expect(shouldShowInternationalHint({ ...base, country: "ng", pathname: "/hospitals" })).toBe(true);
+    // doctor and hospital pages have their own panel instead
+    expect(shouldShowInternationalHint({ ...base, pathname: "/hospitals/apollo" })).toBe(false);
+    expect(shouldShowInternationalHint({ ...base, pathname: "/doctors/dr-x" })).toBe(false);
   });
 
   it("never shows to a visitor in India, or when the country is not known", () => {

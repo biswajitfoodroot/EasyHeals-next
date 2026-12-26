@@ -5,6 +5,8 @@ import Link from "next/link";
 
 import { useTranslations } from "@/i18n/LocaleContext";
 import AuthBookingModal from "@/components/AuthBookingModal";
+import { InternationalPanel } from "@/components/InternationalPanel";
+import { isAbroad, useVisitorCountry } from "@/hooks/useVisitorCountry";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
 import RevealPhone from "@/components/common/RevealPhone";
@@ -144,6 +146,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
 
   const [tab, setTab]             = useState<TabKey>("overview");
   const [modalOpen, setModalOpen] = useState(false);
+  const abroad = isAbroad(useVisitorCountry().country);
   // open the booking window when the link says ?book=1 (also after signing in)
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("book")) setModalOpen(true);
@@ -318,6 +321,7 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
                   {t("common.suggestEdit")}
                 </button>
               </div>
+              <InternationalPanel onOpen={() => setModalOpen(true)} subject={displayName} />
             </div>
           </div>
 
@@ -725,9 +729,9 @@ export function DoctorProfileClient({ data }: DoctorProfileClientProps) {
       {/* ── Mobile sticky bar ── */}
       <div className={styles.mobileBar}>
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
-          {data.networkTierCode || data.atNetworkHospital ? t("common.bookAppointment") : t("networkMatch.helpButton")}
+          {abroad ? t("intlPanel.cta") : data.networkTierCode || data.atNetworkHospital ? t("common.bookAppointment") : t("networkMatch.helpButton")}
         </button>
-        {doctor.phone && <RevealPhone phone={doctor.phone} icon="" />}
+        {!abroad && doctor.phone && <RevealPhone phone={doctor.phone} icon="" />}
       </div>
 
       <AuthBookingModal

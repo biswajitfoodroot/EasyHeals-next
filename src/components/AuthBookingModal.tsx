@@ -7,6 +7,7 @@ import { GuestEnquiry } from "@/components/GuestEnquiry";
 import NetworkBenefits from "@/components/common/NetworkBenefits";
 import RevealPhone from "@/components/common/RevealPhone";
 import { useTranslations } from "@/i18n/LocaleContext";
+import { isAbroad, useVisitorCountry } from "@/hooks/useVisitorCountry";
 
 export type BookingHospital = { id: string; name: string; city?: string | null };
 export type BookingDoctor   = { id: string; name: string; specialty?: string | null; avatarUrl?: string | null };
@@ -47,6 +48,7 @@ export default function AuthBookingModal({
   hospitalPhone,
 }: Props) {
   const router = useRouter();
+  const abroad = isAbroad(useVisitorCountry().country);
   const { toast } = useToast();
   const { t } = useTranslations();
   // outside the network the patient first sees what EasyHeals can arrange, then continues to the normal form
@@ -175,6 +177,27 @@ export default function AuthBookingModal({
       setStatus("error");
       setErrorMsg("Network error. Please check your connection.");
     }
+  }
+
+  /* ── Visitor from abroad, not signed in: straight to the short enquiry (no network pitch, no department steps) ── */
+  if (abroad && authState === "guest") {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-end sm:items-center sm:justify-center sm:p-4 bg-black/60 backdrop-blur-sm" onClick={handleClose}>
+        <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "92dvh", overflowY: "auto" }}>
+          <div className="px-6 py-4 flex justify-between items-start" style={{ background: "#1B8A4A" }}>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-green-200">EasyHeals</p>
+              <h2 className="text-white text-lg font-bold mt-0.5">{t("guest.title")}</h2>
+              {(doctorNameProp || hospitalNameProp) && <p className="text-sm mt-0.5 text-green-100">{doctorNameProp ? `Dr. ${doctorNameProp.replace(/^Dr\.?\s*/i, "")}` : hospitalNameProp}</p>}
+            </div>
+            <button onClick={handleClose} aria-label="Close" className="text-white/70 hover:text-white text-2xl leading-none mt-1 min-h-[44px] min-w-[44px]">×</button>
+          </div>
+          <div className="p-6">
+            <GuestEnquiry doctorName={doctorNameProp} hospitalId={hospitalIdProp} hospitalName={hospitalNameProp} onClose={handleClose} />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   /* ── Outside the network: what EasyHeals can arrange, then the normal request form ── */

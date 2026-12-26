@@ -6,6 +6,8 @@ import Image from "next/image";
 
 import { useTranslations } from "@/i18n/LocaleContext";
 import AuthBookingModal, { type BookingDoctor } from "@/components/AuthBookingModal";
+import { InternationalPanel } from "@/components/InternationalPanel";
+import { isAbroad, useVisitorCountry } from "@/hooks/useVisitorCountry";
 import { ContributeModal } from "@/components/contribute/ContributeModal";
 import EasyHealsNetworkBadge from "@/components/profiles/EasyHealsNetworkBadge";
 import RevealPhone from "@/components/common/RevealPhone";
@@ -270,6 +272,7 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
   const { t } = useTranslations();
   const [tab, setTab] = useState<TabKey>("overview");
   const [modalOpen, setModalOpen] = useState(false);
+  const abroad = isAbroad(useVisitorCountry().country);
   const [contributeOpen, setContributeOpen] = useState(false);
   const [showAllSpecialties, setShowAllSpecialties] = useState(false);
 
@@ -499,6 +502,7 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
                   <RevealPhone phone={data.hospital.phone} className={styles.secondaryAction} />
                 )) : null}
               </div>
+              <InternationalPanel onOpen={() => setModalOpen(true)} subject={data.hospital.name} />
               <div className={styles.actionsTertiary}>
                 <a href={data.hospital.map.directionsUrl} target="_blank" rel="noreferrer">
                   📍 {t("common.getDirections")}
@@ -1041,9 +1045,9 @@ export function HospitalProfileClient({ data }: HospitalProfileClientProps) {
 
       <div className={styles.mobileBar}>
         <button type="button" className={styles.mobilePrimary} onClick={() => setModalOpen(true)}>
-          {data.networkTierCode ? t("common.bookAppointment") : t("networkMatch.helpButton")}
+          {abroad ? t("intlPanel.cta") : data.networkTierCode ? t("common.bookAppointment") : t("networkMatch.helpButton")}
         </button>
-        {data.hospital.phone ? (data.networkTierCode ? (
+        {!abroad && data.hospital.phone ? (data.networkTierCode ? (
           <a href={`tel:${data.hospital.phone}`}>{t("common.callNow")}</a>
         ) : (
           <RevealPhone phone={data.hospital.phone} icon="" />
