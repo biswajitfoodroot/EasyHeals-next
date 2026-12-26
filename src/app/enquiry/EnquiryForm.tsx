@@ -15,7 +15,7 @@ const label = "mb-1 block text-sm font-semibold text-slate-700";
 export function EnquiryForm() {
   const { t, locale } = useTranslations();
   const [form, setForm] = useState({ name: "", phone: "", city: "", message: "", website: "" });
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ref, setRef] = useState("");
@@ -37,9 +37,9 @@ export function EnquiryForm() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    // the city is only asked of patients in India; anyone abroad needs just a name, a number and a few words
+    // only a valid phone number (and the ticked agreement) is needed
     const needsCity = country.code === INDIA.code;
-    if (form.name.trim().length < 2 || (needsCity && form.city.trim().length < 2) || form.message.trim().length < 5 || !consent) return setError(t("enquiry.incomplete"));
+    if (!consent) return setError(t("enquiry.incomplete"));
     setBusy(true);
     setError("");
     const result = await sendEnquiry({ name: form.name, country, phone: form.phone, note: form.message, city: needsCity ? form.city : undefined, website: form.website });
@@ -78,7 +78,7 @@ export function EnquiryForm() {
               </select>
             </div>
             <div>
-              <label htmlFor="enq-phone" className={label}>{t("enquiry.phone")}</label>
+              <label htmlFor="enq-phone" className={label}>{t("enquiry.phone")} *</label>
               <div className="flex gap-2" dir="ltr">
                 <span className="flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-base text-slate-700">+{country.dial}</span>
                 <input id="enq-phone" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={country.code === INDIA.code ? "98XXXXXXXX" : ""} value={form.phone} onChange={set("phone")} className={field} />

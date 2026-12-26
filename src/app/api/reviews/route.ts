@@ -12,6 +12,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { doctors, hospitals, patientReviews } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { ensureRole } from "@/lib/rbac";
 // onNewReview imported in admin route only; public route just inserts pending
 
@@ -26,10 +27,15 @@ const submitSchema = z.object({
   title: z.string().max(200).optional(),
   body: z.string().max(2000).optional(),
   visitDate: z.string().optional(), // ISO date string
+  /** hidden field that people never see; filled only by automated form fillers */
+  website: z.string().max(200).optional(),
 });
 
 export async function POST(req: NextRequest) {
-  const body = await req.json() as unknown;
+  // a public form: limit how fast one visitor can submit
+  const limited = await rateLimitResponse(req, "public_review", 10, 3600);
+  if (limited) return limited;
+  const body = await req.json().catch(() => null) as unknown;
   const parsed = submitSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -39,6 +45,8 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
+  // a script filled the hidden box: answer as if it worked and keep nothing
+  if (d.website) return NextResponse.json({ data: { id: "received" } }, { status: 201 });
 
   // Verify entity exists
   if (d.entityType === "hospital") {

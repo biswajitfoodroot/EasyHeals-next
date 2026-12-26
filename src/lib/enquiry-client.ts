@@ -64,8 +64,9 @@ export async function sendEnquiry(request: EnquiryRequest): Promise<EnquiryResul
     ...clickContext(attribution),
     referrerHost: attribution.referrerHost,
   };
-  const message = enquiryMessage(request);
-  const common = { name: request.name.trim(), message, consent: true, website: request.website ?? "", context };
+  // only the phone number is required: anything left blank gets a plain placeholder so the lead is never refused
+  const message = enquiryMessage(request) || "Call back requested";
+  const common = { name: request.name.trim() || "Website visitor", message, consent: true, website: request.website ?? "", context };
   const body = international
     ? {
         ...common,

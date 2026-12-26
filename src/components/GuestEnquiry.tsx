@@ -42,7 +42,7 @@ export function GuestEnquiry({ doctorName, hospitalId, hospitalName, onClose }: 
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
   const [website, setWebsite] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ ref: string; whatsapp: string } | null>(null);
@@ -62,7 +62,7 @@ export function GuestEnquiry({ doctorName, hospitalId, hospitalName, onClose }: 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (name.trim().length < 2 || !consent) return setError(t("guest.incomplete"));
+    if (!consent) return setError(t("guest.incomplete"));
     setBusy(true);
     setError("");
     const result = await sendEnquiry({ name, country, phone, need, doctorName, hospitalId, hospitalName, date, note, website });
@@ -147,7 +147,7 @@ export function GuestEnquiry({ doctorName, hospitalId, hospitalName, onClose }: 
       </div>
 
       <div>
-        <label htmlFor="guest-phone" className={label}>{t("guest.phone")}</label>
+        <label htmlFor="guest-phone" className={label}>{t("guest.phone")} *</label>
         <div className="flex gap-2" dir="ltr">
           <span className="flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-base text-slate-700">+{country.dial}</span>
           <input id="guest-phone" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />

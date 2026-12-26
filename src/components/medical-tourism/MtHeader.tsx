@@ -13,6 +13,9 @@ import { isLeanLanguage, LEAN_SECTION_IDS, mtPath, type MtLanguageCode } from "@
 
 import { useMt } from "./MtProvider";
 
+/** The visa letter page is not in the guide content, so its label is kept here (only published languages need one). */
+const VISA_LABEL: Partial<Record<MtLanguageCode, string>> = { en: "Free visa letter", bn: "বিনামূল্যে ভিসা পত্র" };
+
 export type LanguageOption = { code: MtLanguageCode; name: string };
 
 export function MtHeader({
@@ -91,6 +94,16 @@ export function MtHeader({
           ].filter(([id]) => !isLeanLanguage(language) || (LEAN_SECTION_IDS as readonly string[]).includes(id)).map(([id, label]) => (
             <Link key={id} href={`${mtPath(language)}#${id}`} onClick={() => setMenuOpen(false)}>{label}</Link>
           ))}
+          {/* the short landing page has no hospital section, so its menu points to the hospital list instead */}
+          {isLeanLanguage(language) && <Link href="/hospitals" onClick={() => setMenuOpen(false)}>{text.hospitals}</Link>}
+          <Link
+            href="/visa-letter"
+            className="nav-visa"
+            style={{ fontWeight: 700, color: "#0f7a3d" }}
+            onClick={() => { setMenuOpen(false); trackSiteEvent("mt_cta_click", { button: "nav_visa" }); }}
+          >
+            {VISA_LABEL[language] ?? VISA_LABEL.en}
+          </Link>
           {/* desktop: beside the links; phones get their own copy in the bar so it is not hidden behind Menu */}
           {languagePicker("language-field language-desktop")}
           {/* a patient in India can switch back; the choice is remembered so the pointer never returns */}

@@ -6,6 +6,7 @@ import { MT_WHATSAPP_NUMBER } from "@/lib/medical-tourism/config";
 import { isLeanLanguage } from "@/lib/medical-tourism/languages";
 
 import { MtEnquiryForm } from "./MtEnquiryForm";
+import { MtOffers } from "./MtOffers";
 import { HeroPhoto } from "./MtPhotos";
 import { CountryGuides, DialogButton, HospitalDirectory, TreatmentGrid, type DirectoryHospital } from "./MtSections";
 import { MtShell, type MtShellProps } from "./MtShell";
@@ -53,6 +54,7 @@ export function MtPage({ hospitals, ...shell }: MtShellProps & { hospitals: Dire
               </div>
               <HeroPhoto text={content.photos} caption={hero.imageCaption} language={language.code} />
             </div>
+            <MtOffers />
             <MtEnquiryForm content={{ enquiry: content.enquiry, countries: content.countries, otherCountry: content.otherCountry, treatments: content.treatments }} whatsappNumber={MT_WHATSAPP_NUMBER} whatsappMessage={content.dialogs.contact.message} />
             <ul className="trust-card" aria-label={content.trust.label}>
               {content.trust.items.map((item) => (

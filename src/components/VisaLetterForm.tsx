@@ -46,7 +46,7 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
   const [travelDate, setTravelDate] = useState("");
   const [attendants, setAttendants] = useState<Person[]>([]);
   const [files, setFiles] = useState<Picked[]>([]);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,9 +83,10 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
     e.preventDefault();
     const full = composePhone(country, phone);
     const named = attendants.filter((p) => p.givenName.trim() || p.passportNo.trim());
-    // only a name, a number and consent are needed: passport details and files speed things up but never block the request
-    const badPassport = [patient, ...named].some((p) => p.passportNo.trim() && p.passportNo.trim().length < 5);
-    if (!patient.givenName.trim() || badPassport || named.some((p) => !p.givenName.trim()) || !consent) return setError(t("vil.incomplete"));
+    // a passport number that is too short to be real is left out rather than refused
+    const passportOf = (value: string) => (value.trim().length >= 5 ? value.trim() : "");
+    // only a valid phone number (and the ticked agreement) is needed: everything else is optional
+    if (!consent) return setError(t("vil.incomplete"));
     if (!full) return setError(t("guest.badPhone"));
     setBusy(true);
     setError("");
@@ -107,8 +108,8 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
       website,
       fileIds,
       visa: {
-        patient: { givenName: patient.givenName, surname: patient.surname, passportNo: patient.passportNo, dateOfBirth: patient.dateOfBirth, gender: gender as "male" | "female" | "other" | "" },
-        attendants: named.map((p) => ({ givenName: p.givenName, surname: p.surname, passportNo: p.passportNo, dateOfBirth: p.dateOfBirth, relationship: p.relationship as never })),
+        patient: { givenName: patient.givenName, surname: patient.surname, passportNo: passportOf(patient.passportNo), dateOfBirth: patient.dateOfBirth, gender: gender as "male" | "female" | "other" | "" },
+        attendants: named.map((p) => ({ givenName: p.givenName.trim() || "Attendant", surname: p.surname, passportNo: passportOf(p.passportNo), dateOfBirth: p.dateOfBirth, relationship: p.relationship as never })),
         hospitalName: hospital.trim(),
         travelDate,
         address: "",
@@ -213,7 +214,7 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
           </select>
         </div>
         <div>
-          <label htmlFor="vil-phone" className={label}>{t("guest.phone")}</label>
+          <label htmlFor="vil-phone" className={label}>{t("guest.phone")} *</label>
           <div className="flex gap-2" dir="ltr">
             <span className="flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-base text-slate-700">+{country.dial}</span>
             <input id="vil-phone" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />

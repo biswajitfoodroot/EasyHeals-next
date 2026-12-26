@@ -12,10 +12,10 @@ export const VISA_GENDERS = ["male", "female", "other"] as const;
 export const VISA_RELATIONSHIPS = ["spouse", "parent", "child", "sibling", "other"] as const;
 export const VISA_MAX_ATTENDANTS = 3;
 
-// Only a name is needed to capture the request: passport details can follow later (or on WhatsApp),
+// Only a phone number is needed to capture the request: name and passport details can follow later (or on WhatsApp),
 // and a lead must never be lost because a long form was not finished.
 const personShape = {
-  givenName: z.string().trim().min(1).max(80),
+  givenName: z.string().trim().max(80).default(""),
   surname: text(80),
   passportNo: z.union([z.literal(""), z.string().trim().min(5).max(20).regex(/^[A-Za-z0-9 -]+$/)]).default(""),
   dateOfBirth: date,
