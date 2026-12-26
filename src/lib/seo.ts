@@ -84,6 +84,9 @@ export function buildDoctorJsonLd(d: {
   feeMax: number | null;
   /** hospitals the doctor works at; network hospitals are marked as EasyHeals Network members */
   hospitals?: { name: string; slug: string; city?: string | null; isNetwork?: boolean }[];
+  avatarUrl?: string | null;
+  bio?: string | null;
+  languages?: string[] | null;
 }) {
   return {
     "@context": "https://schema.org",
@@ -93,6 +96,9 @@ export function buildDoctorJsonLd(d: {
     telephone: d.phone ?? undefined,
     email: d.email ?? undefined,
     medicalSpecialty: d.specialization ?? undefined,
+    image: d.avatarUrl || undefined,
+    description: d.bio?.trim() ? clip(d.bio.trim().replace(/\s+/g, " "), 300) : undefined,
+    knowsLanguage: d.languages?.length ? d.languages.slice(0, 8) : undefined,
     knowsAbout: d.qualifications.length ? d.qualifications : undefined,
     hospitalAffiliation: d.hospitals?.length
       ? d.hospitals.slice(0, 5).map((h) => ({
@@ -317,12 +323,12 @@ export function buildDoctorSeo(input: {
   const quals = (input.qualifications ?? []).slice(0, 3).join(", ");
   const who = `${name}${quals ? ` (${quals})` : ""}${spec ? `, ${spec}` : ""}`;
   const where = [hospital, place].filter(Boolean).join(", ");
-  const description = clip(
-    input.isNetwork
-      ? `Book ${who}${where ? ` at ${where}` : ""} through the EasyHeals Network: confirmed appointment booking and help with prices. Free to enquire.`
-      : `Book an appointment or send an enquiry for ${who}${where ? ` at ${where}` : ""}. See fees, timings and hospitals, with free help from EasyHeals.`,
-    155,
-  );
+  const base = input.isNetwork
+    ? `Book ${who}${where ? ` at ${where}` : ""} through the EasyHeals Network: confirmed appointment booking and help with prices. Free to enquire.`
+    : `Book an appointment or send an enquiry for ${who}${where ? ` at ${where}` : ""}. See fees, timings and hospitals, with free help from EasyHeals.`;
+  // patients abroad search for this too: say so when the whole sentence fits
+  const abroad = " Free visa letter for patients from abroad.";
+  const description = base.length + abroad.length <= 155 ? base + abroad : clip(base, 155);
   return { title, description };
 }
 

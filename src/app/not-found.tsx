@@ -54,6 +54,11 @@ export default function NotFound() {
       >
         {t("notFound.home")}
       </Link>
+      {/* a lost visitor is still a possible patient: offer the two ways to ask without signing in */}
+      <div className="flex w-full flex-wrap justify-center gap-3 border-t border-slate-200 pt-5">
+        <Link href="/enquiry" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-emerald-700 px-5 font-semibold text-white">{t("enquiry.link")}</Link>
+        <Link href="/visa-letter" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-emerald-700 px-5 font-semibold text-emerald-800">{t("offers.visaTitle")}</Link>
+      </div>
     </section>
   );
 }

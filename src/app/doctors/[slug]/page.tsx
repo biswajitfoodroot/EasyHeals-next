@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 
+import { AbroadSection } from "@/components/profiles/AbroadSection";
 import { DoctorProfileClient } from "@/components/profiles/DoctorProfileClient";
+import { dictionaries } from "@/i18n/translations";
 import { doctorContact } from "@/lib/network-contact";
 import { networkDoctorMatches } from "@/lib/network-match";
 import { getDoctorProfileBySlug } from "@/lib/profile-data";
@@ -91,6 +93,16 @@ export default async function DoctorDetailPage({ params }: Params) {
       ...shownDoctor,
       hospitals: (profile.affiliations ?? []).map((a) => ({ name: a.hospital.name, slug: a.hospital.slug, city: a.hospital.city, isNetwork: a.hospital.isNetwork })),
     }),
+    // the visible "consulting from abroad" answers, in English for search engines
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: ([["q1", "a1"], ["q2", "a2"], ["q3", "a3"]] as const).map(([q, a]) => ({
+        "@type": "Question",
+        name: dictionaries.en.abroad[q],
+        acceptedAnswer: { "@type": "Answer", text: dictionaries.en.abroad[a] },
+      })),
+    },
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "Doctors", url: absoluteUrl("/doctors") },
@@ -105,6 +117,7 @@ export default async function DoctorDetailPage({ params }: Params) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <DoctorProfileClient data={{ ...profile, doctor: shownDoctor, networkTierCode, networkMatches }} />
+      <AbroadSection />
     </>
   );
 }
