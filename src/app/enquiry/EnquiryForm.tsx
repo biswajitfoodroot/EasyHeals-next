@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { trackEnquiryConversion } from "@/components/GoogleTag";
 import { trackMetaLead } from "@/components/MetaPixel";
 import { useTranslations } from "@/i18n/LocaleContext";
-import { indianMobile } from "@/lib/indian-mobile";
+import { COUNTRIES, findCountry, INDIA } from "@/lib/countries";
+import { sendEnquiry } from "@/lib/enquiry-client";
 
 const field = "w-full min-h-[48px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:ring-emerald-600";
 const label = "mb-1 block text-sm font-semibold text-slate-700";
@@ -17,23 +19,36 @@ export function EnquiryForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ref, setRef] = useState("");
+  const [country, setCountry] = useState(INDIA);
+  const touchedCountry = useRef(false);
+
+  // start from the visitor's own country
+  useEffect(() => {
+    fetch("/api/geo", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((json: { country?: string | null }) => {
+        const found = findCountry(json.country);
+        if (found && !touchedCountry.current) setCountry(found);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!indianMobile(form.phone)) return setError(t("enquiry.badPhone"));
-    if (form.name.trim().length < 2 || form.city.trim().length < 2 || form.message.trim().length < 5 || !consent) return setError(t("enquiry.incomplete"));
+    // the city is only asked of patients in India; anyone abroad needs just a name, a number and a few words
+    const needsCity = country.code === INDIA.code;
+    if (form.name.trim().length < 2 || (needsCity && form.city.trim().length < 2) || form.message.trim().length < 5 || !consent) return setError(t("enquiry.incomplete"));
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch("/api/public/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, consent }) });
-      const json = (await response.json().catch(() => null)) as { data?: { ref: string } } | null;
-      if (!response.ok || !json?.data) throw new Error();
-      setRef(json.data.ref);
+    const result = await sendEnquiry({ name: form.name, country, phone: form.phone, note: form.message, city: needsCity ? form.city : undefined, website: form.website });
+    if (result.ok) {
+      setRef(result.ref);
+      trackEnquiryConversion();
       trackMetaLead();
-    } catch {
-      setError(t("enquiry.failed"));
+    } else {
+      setError(result.reason === "phone" ? t("guest.badPhone") : t("enquiry.failed"));
     }
     setBusy(false);
   }
@@ -57,13 +72,24 @@ export function EnquiryForm() {
               <input id="enq-name" autoComplete="name" maxLength={100} value={form.name} onChange={set("name")} className={field} />
             </div>
             <div>
-              <label htmlFor="enq-phone" className={label}>{t("enquiry.phone")}</label>
-              <input id="enq-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} dir="ltr" placeholder="98XXXXXXXX" value={form.phone} onChange={set("phone")} className={field} />
+              <label htmlFor="enq-country" className={label}>{t("guest.country")}</label>
+              <select id="enq-country" value={country.code} onChange={(e) => { touchedCountry.current = true; setCountry(findCountry(e.target.value) ?? INDIA); }} className={field}>
+                {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name} (+{item.dial})</option>)}
+              </select>
             </div>
             <div>
-              <label htmlFor="enq-city" className={label}>{t("enquiry.city")}</label>
-              <input id="enq-city" autoComplete="address-level2" maxLength={80} value={form.city} onChange={set("city")} className={field} />
+              <label htmlFor="enq-phone" className={label}>{t("enquiry.phone")}</label>
+              <div className="flex gap-2" dir="ltr">
+                <span className="flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-base text-slate-700">+{country.dial}</span>
+                <input id="enq-phone" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={country.code === INDIA.code ? "98XXXXXXXX" : ""} value={form.phone} onChange={set("phone")} className={field} />
+              </div>
             </div>
+            {country.code === INDIA.code && (
+              <div>
+                <label htmlFor="enq-city" className={label}>{t("enquiry.city")}</label>
+                <input id="enq-city" autoComplete="address-level2" maxLength={80} value={form.city} onChange={set("city")} className={field} />
+              </div>
+            )}
             <div>
               <label htmlFor="enq-message" className={label}>{t("enquiry.need")}</label>
               <textarea id="enq-message" rows={4} maxLength={1000} placeholder={t("enquiry.needHint")} value={form.message} onChange={set("message")} className={field} />

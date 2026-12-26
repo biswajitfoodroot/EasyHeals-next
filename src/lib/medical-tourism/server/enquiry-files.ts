@@ -2,7 +2,8 @@
 import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 
 import { mtEnquiryEvents, mtEnquiryFiles } from "@/db/mt-schema";
-import { MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
+import { MT_UPLOAD_MAX_FILES_VISA } from "@/lib/medical-tourism/uploads";
+import { crmDocType } from "@/lib/medical-tourism/visa-request";
 import { blobFetch } from "@/lib/storage/blob";
 
 import type { CrmClient } from "./crm-client";
@@ -25,7 +26,7 @@ export async function claimFiles(db: MtDb, enquiryId: string, phoneHash: string,
   const claimed = await db
     .update(mtEnquiryFiles)
     .set({ enquiryId })
-    .where(and(inArray(mtEnquiryFiles.id, fileIds.slice(0, MT_UPLOAD_MAX_FILES)), eq(mtEnquiryFiles.phoneHash, phoneHash), isNull(mtEnquiryFiles.enquiryId)))
+    .where(and(inArray(mtEnquiryFiles.id, fileIds.slice(0, MT_UPLOAD_MAX_FILES_VISA)), eq(mtEnquiryFiles.phoneHash, phoneHash), isNull(mtEnquiryFiles.enquiryId)))
     .returning({ id: mtEnquiryFiles.id });
   return claimed.length;
 }
@@ -40,7 +41,7 @@ export async function deliverFiles(db: MtDb, crm: CrmClient, enquiryId: string, 
   for (const file of files) {
     try {
       const bytes = await blobFetch(file.url);
-      await crm.uploadDocument(leadId, { bytes, filename: file.filename, mimeType: file.mimeType, docType: "prescription", notes: `Attached by the patient on the website (${ref})` });
+      await crm.uploadDocument(leadId, { bytes, filename: file.filename, mimeType: file.mimeType, docType: crmDocType(file.filename), notes: `Attached by the patient on the website (${ref})` });
       await db.update(mtEnquiryFiles).set({ crmDeliveredAt: now }).where(eq(mtEnquiryFiles.id, file.id));
       sent++;
     } catch {

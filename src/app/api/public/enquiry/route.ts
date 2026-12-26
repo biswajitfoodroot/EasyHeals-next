@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/db/client";
 import { createDomesticEnquiry, enquirySchema } from "@/lib/domestic-enquiry";
+import { MT_WHATSAPP_NUMBER } from "@/lib/medical-tourism/config";
 import { callerId, rateLimitResponse } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   if (parsed.data.website) return NextResponse.json({ data: { ref: "CB-received" } }, { status: 201 });
 
   try {
-    return NextResponse.json({ data: await createDomesticEnquiry(db, parsed.data, callerId(req)) }, { status: 201 });
+    return NextResponse.json({ data: { ...(await createDomesticEnquiry(db, parsed.data, callerId(req))), whatsapp: MT_WHATSAPP_NUMBER } }, { status: 201 });
   } catch (error) {
     // the message only: the request holds patient details
     console.error(`[enquiry] could not save: ${error instanceof Error ? error.name : "unknown"}`);

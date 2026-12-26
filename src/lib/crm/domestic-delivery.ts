@@ -13,13 +13,14 @@
  */
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 
-import { doctors, hospitals, leads as websiteLeads, outboxEvents, patients, appointments } from "@/db/schema";
+import { doctors, hospitals, leadEvents, leads as websiteLeads, outboxEvents, patients, appointments } from "@/db/schema";
 import type { db as AppDb } from "@/db/client";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { matchCrmHospital } from "@/lib/medical-tourism/server/crm-delivery";
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "@/lib/medical-tourism/server/crm-client";
 import { decryptPhone } from "@/lib/security/encryption";
-import { ENQUIRY_SOURCE } from "@/lib/domestic-enquiry";
+import { ENQUIRY_CONTEXT_EVENT, ENQUIRY_SOURCE } from "@/lib/domestic-enquiry";
+import { contextToSource, NEED_LABEL, type EnquiryContext } from "@/lib/enquiry-context";
 import { networkHospitalIds } from "@/lib/network-contact";
 import { networkHospitalMatches } from "@/lib/network-match";
 import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
@@ -82,6 +83,8 @@ export type RequestDetails = {
   notInNetwork?: boolean;
   /** two or three network hospitals that fit, for the advisor to offer */
   suggestions?: string[];
+  /** what the enquiry said about itself: need, page, ad click ids (guest enquiries only) */
+  context?: EnquiryContext | null;
 };
 
 export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital | null, previousRef: string | null, match: "new" | "requery" | "shared_phone") {
@@ -93,7 +96,8 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
     details.kind === "appointment" ? `Website appointment request ${details.ref}` : `Website callback request ${details.ref}`,
     details.notInNetwork && details.hospitalName ? `Asked for ${details.hospitalName} (not in network)${details.suggestions?.length ? `: offer ${details.suggestions.join("; ")}` : ""}` : null,
     details.hospitalName ? `Hospital: ${details.hospitalName}${details.hospitalCity ? `, ${details.hospitalCity}` : ""}${hospital ? "" : " (not matched in CRM: please choose it)"}` : null,
-    details.doctorName ? `Doctor: ${details.doctorName}` : null,
+    details.context?.need ? `Need: ${NEED_LABEL[details.context.need]}` : null,
+    details.doctorName || details.context?.doctorName ? `Doctor: ${details.doctorName ?? details.context?.doctorName}` : null,
     details.appointmentType ? `Type: ${details.appointmentType.replace(/_/g, " ")}` : null,
     when ? `Requested for: ${when}` : null,
     details.note ? `Patient note: ${details.note.slice(0, 300)}` : null,
@@ -114,6 +118,7 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
       web_ref: details.ref,
       channel: details.kind === "appointment" ? "appointment" : "callback",
       ...(details.hospitalName ? { hospital: details.hospitalName } : {}),
+      ...contextToSource(details.context),
       ...(match === "requery" ? { requery: true, is_duplicate: true, previous_ref: previousRef } : {}),
       ...(match === "shared_phone" ? { shared_phone_with: previousRef } : {}),
     },
@@ -157,6 +162,7 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
   let scheduledAt: Date | null = null, note: string | null = null, type: string | null = null;
   // an enquiry from someone not signed in carries its own name and city
   let enquirer: { name: string; city: string | null } | null = null;
+  let context: EnquiryContext | null = null;
 
   if (isLead) {
     const [row] = await db.select().from(websiteLeads).where(eq(websiteLeads.id, id)).limit(1);
@@ -164,7 +170,17 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
     if (row.status !== "new") return { outcome: "skip", reason: `callback already ${row.status}` };
     patientId = row.patientId ?? null; hospitalId = row.hospitalId ?? null;
     scheduledAt = row.preferredSlotDate ?? null; note = row.medicalSummary ?? null;
-    if (row.source === ENQUIRY_SOURCE) enquirer = { name: row.fullName, city: row.city ?? null };
+    if (row.source === ENQUIRY_SOURCE) {
+      enquirer = { name: row.fullName, city: row.city ?? null };
+      // best effort: a context that cannot be read never holds the lead back
+      try {
+        const [event] = await db.select({ metadata: leadEvents.metadata }).from(leadEvents)
+          .where(and(eq(leadEvents.leadId, id), eq(leadEvents.type, ENQUIRY_CONTEXT_EVENT))).limit(1);
+        context = (event?.metadata as EnquiryContext | null | undefined) ?? null;
+      } catch {
+        context = null;
+      }
+    }
   } else {
     const [row] = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
     if (!row) return { outcome: "skip", reason: "the appointment no longer exists" };
@@ -225,6 +241,7 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
       documents,
       notInNetwork,
       suggestions,
+      context,
     },
   };
 }

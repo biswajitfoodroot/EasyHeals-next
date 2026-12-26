@@ -11,6 +11,9 @@ export type Attribution = {
   utmMedium?: string;
   utmCampaign?: string;
   utmContent?: string;
+  /** Google Ads and Facebook ad click ids: they let an enquiry be traced to the exact ad click */
+  gclid?: string;
+  fbclid?: string;
   landingPath?: string;
   referrerHost?: string;
 };
@@ -48,12 +51,14 @@ export function parseAttribution(search: string, referrer: string, host: string,
     utmMedium,
     utmCampaign: clean(query.get("utm_campaign"), 120),
     utmContent: clean(query.get("utm_content"), 120),
+    gclid: clean(query.get("gclid"), 200),
+    fbclid: clean(query.get("fbclid"), 200),
     landingPath: pathname,
     referrerHost,
   };
 }
 
-export const hasCampaign = (value: Attribution) => Boolean(value.utmSource);
+export const hasCampaign = (value: Attribution) => Boolean(value.utmSource || value.gclid || value.fbclid);
 
 /** Decides what to keep: see the rule above. */
 export function mergeAttribution(stored: StoredAttribution | null, fresh: Attribution, now: number): StoredAttribution {
@@ -85,4 +90,19 @@ export function captureAttribution(): Attribution {
   const { savedAt: _savedAt, ...attribution } = merged;
   void _savedAt;
   return attribution;
+}
+
+/** What was remembered for this visitor, for an enquiry form to send along. Empty when nothing is stored. Never throws. */
+export function readAttribution(): Attribution {
+  const stored = readStored();
+  if (!stored || Date.now() - stored.savedAt >= ATTRIBUTION_MAX_AGE_MS) return {};
+  const { savedAt: _savedAt, ...attribution } = stored;
+  void _savedAt;
+  return attribution;
+}
+
+/** The ad click ids and landing page of a visit, for an enquiry's context; undefined when there are none. */
+export function clickContext(attribution: Attribution): { gclid?: string; fbclid?: string; landingPath?: string } | undefined {
+  const { gclid, fbclid, landingPath } = attribution;
+  return gclid || fbclid ? { gclid, fbclid, landingPath } : undefined;
 }

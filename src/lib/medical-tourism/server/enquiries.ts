@@ -4,8 +4,11 @@ import { and, asc, count, desc, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents } from "@/db/mt-schema";
+import { findCountry } from "@/lib/countries";
 import { AppError } from "@/lib/errors/app-error";
+import { contextToLine, enquiryContextSchema } from "@/lib/enquiry-context";
 import { MT_LANGUAGES } from "@/lib/medical-tourism/languages";
+import { visaDetailsSchema } from "@/lib/medical-tourism/visa-request";
 import {
   MT_CHANNELS, MT_CONSENT_VERSION, MT_COUNTRY_IDS, MT_ESCALATE_HOURS, MT_NEED_IDS, MT_REPLY_HOURS,
   MT_RESTRICTED_TREATMENTS, MT_STATUSES, MT_TREATMENT_IDS, normaliseMtPhone,
@@ -25,7 +28,8 @@ const optionalText = (max: number) => z.string().trim().max(max).optional().tran
 
 export const enquirySchema = z
   .object({
-    country: z.enum(MT_COUNTRY_IDS),
+    // the six countries with their own pages, "other", or any country by its two-letter code (e.g. "GH")
+    country: z.union([z.enum(MT_COUNTRY_IDS), z.string().regex(/^[A-Za-z]{2}$/).transform((code) => code.toUpperCase()).refine((code) => Boolean(findCountry(code)))]),
     treatment: z.enum(MT_TREATMENT_IDS),
     phone: z.string().max(30).transform((value, ctx) => {
       const phone = normaliseMtPhone(value);
@@ -49,7 +53,7 @@ export const enquirySchema = z
     /** the patient chose to continue without a WhatsApp code (no WhatsApp on the number, or no code arrived) */
     unverified: z.boolean().optional(),
     /** files uploaded for this number, claimed by the enquiry */
-    fileIds: z.array(z.string().max(64)).max(3).default([]),
+    fileIds: z.array(z.string().max(64)).max(8).default([]),
     /** a hospital card the enquiry was made from; checked against the listed hospitals */
     hospitalId: z.string().trim().max(64).optional().transform((value) => value || undefined),
     language: z.enum(MT_LANGUAGES.map((language) => language.code) as [string, ...string[]]).default("en"),
@@ -59,6 +63,10 @@ export const enquirySchema = z
     utmContent: optionalText(120),
     landingPath: optionalText(200),
     referrerHost: optionalText(120),
+    /** what the enquiry needs, the page it came from and the ad click ids; kept as an event, read when the lead is sent */
+    context: enquiryContextSchema.optional(),
+    /** a request for the free visa invitation letter: passport details of the patient and attendants (stored encrypted) */
+    visa: visaDetailsSchema.optional(),
     /** hidden field that people never see; filled only by automated form fillers */
     website: z.string().max(200).optional(),
   })
@@ -161,6 +169,18 @@ export async function createEnquiry(
   });
   await db.insert(mtEnquiryEvents)
     .values({ enquiryId: id, type: "created", detail: suspected ? "possible automated entry" : null, createdAt: now });
+  if (input.context) {
+    // best effort: the enquiry itself must never fail because its extra detail could not be saved
+    await db.insert(mtEnquiryEvents).values({ enquiryId: id, type: "context", detail: contextToLine(input.context), createdAt: now }).catch(() => undefined);
+  }
+  if (input.visa) {
+    // passport numbers are personal: only the encrypted note column holds them
+    await db.insert(mtEnquiryEvents).values({
+      enquiryId: id, type: "visa",
+      detail: `Visa letter requested for ${1 + input.visa.attendants.length} ${input.visa.attendants.length ? "people" : "person"}`,
+      noteEnc: encrypt(JSON.stringify(input.visa)), createdAt: now,
+    });
+  }
   return { ref, created: true, id };
 }
 

@@ -3,6 +3,7 @@
 import { FormEvent, useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast/ToastContext";
+import { GuestEnquiry } from "@/components/GuestEnquiry";
 import NetworkBenefits from "@/components/common/NetworkBenefits";
 import RevealPhone from "@/components/common/RevealPhone";
 import { useTranslations } from "@/i18n/LocaleContext";
@@ -367,25 +368,9 @@ export default function AuthBookingModal({
             </div>
           )}
 
-          {/* Guest — must log in */}
+          {/* Guest — no sign-in needed: a short enquiry from any country (the team calls back) */}
           {authState === "guest" && (
-            <div className="text-center py-6">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-green-50">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B8A4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                </svg>
-              </div>
-              <h3 className="text-lg font-bold text-gray-900">Login to Book</h3>
-              <p className="text-sm text-gray-600 mt-2 mb-6">Sign in with WhatsApp or Google to book an appointment.</p>
-              <button
-                onClick={() => router.push(`/login?next=${encodeURIComponent(`${window.location.pathname}?book=1`)}`)}
-                className="w-full py-3 text-white font-semibold rounded-xl text-sm"
-                style={{ background: "#1B8A4A" }}
-              >
-                Sign in
-              </button>
-              <button onClick={handleClose} className="w-full py-2 text-sm text-gray-500 hover:text-gray-700 mt-2">Cancel</button>
-            </div>
+            <GuestEnquiry doctorName={doctorName} hospitalId={hospitalId || undefined} hospitalName={hospitalName} onClose={handleClose} />
           )}
 
           {/* Success */}

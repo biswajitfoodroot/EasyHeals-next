@@ -8,6 +8,7 @@ import { MT_PHONE_CODE_REQUIRED } from "@/lib/medical-tourism/verification";
 import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES, MT_UPLOAD_MAX_FILES } from "@/lib/medical-tourism/uploads";
 
 import { trackEnquiryConversion, trackWhatsAppClick } from "@/components/GoogleTag";
+import { clickContext } from "@/lib/attribution";
 import { trackMetaLead } from "@/components/MetaPixel";
 import { trackSiteEvent } from "@/lib/analytics-events";
 
@@ -164,6 +165,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       fileIds,
       website: form ? honeypotValue(form) : "",
       ...attribution(),
+      context: clickContext(attribution()),
     });
     const ref = typeof sent.data?.ref === "string" ? sent.data.ref : "";
     if (!sent.ok || !ref) {
@@ -227,6 +229,7 @@ export function ContactStep({ content, whatsappNumber }: { content: ContactConte
       fileIds,
       website: honeypotValue(form),
       ...attribution(),
+      context: clickContext(attribution()),
     });
     const ref = typeof sent.data?.ref === "string" ? sent.data.ref : "";
     if (!sent.ok || !ref) {

@@ -4,6 +4,8 @@
  */
 export const MT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 export const MT_UPLOAD_MAX_FILES = 3;
+/** a visa letter request carries passport copies as well as reports */
+export const MT_UPLOAD_MAX_FILES_VISA = 8;
 export const MT_UPLOAD_ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp";
 
 export type UploadKind = { mime: "application/pdf" | "image/jpeg" | "image/png" | "image/webp"; ext: "pdf" | "jpg" | "png" | "webp" };

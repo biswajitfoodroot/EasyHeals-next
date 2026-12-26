@@ -10,10 +10,14 @@ export const GOOGLE_TAG_ID = "G-DX58YKSNJZ";
 export const GOOGLE_ADS_ID = "AW-10806150083";
 export const ENQUIRY_CONVERSION = `${GOOGLE_ADS_ID}/2COJCLqb98AZEMOH46Ao`;
 
-/** Counts one lead in Google Ads. Sends nothing but the conversion id: no name, phone or health detail. */
+/**
+ * Counts one lead in Google Ads and in Analytics (where "generate_lead" can be marked as a key event).
+ * Sends nothing but the conversion id: no name, phone or health detail.
+ */
 export function trackEnquiryConversion(): void {
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
   gtag?.("event", "conversion", { send_to: ENQUIRY_CONVERSION });
+  gtag?.("event", "generate_lead", { send_to: GOOGLE_TAG_ID });
 }
 
 /**

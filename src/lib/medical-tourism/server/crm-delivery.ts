@@ -7,11 +7,14 @@
  */
 import { and, asc, count, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
 
+import { findCountry } from "@/lib/countries";
+import { contextToSource, NEED_LABEL, parseContextLine, type EnquiryContext } from "@/lib/enquiry-context";
 import { mtCrmDeliveries, mtEnquiries, mtEnquiryEvents, mtEnquiryFiles } from "@/db/mt-schema";
 import { getMtContent } from "@/lib/medical-tourism/content";
 import { splitPhone } from "@/lib/medical-tourism/dial-codes";
 import { findMtLanguage } from "@/lib/medical-tourism/languages";
 import { canonicalCity } from "@/lib/medical-tourism/options";
+import { visaDetailsSchema, type VisaDetails } from "@/lib/medical-tourism/visa-request";
 import { decryptPhone as decrypt } from "@/lib/security/encryption";
 
 import { CrmError, type CrmClient, type CrmHospital, type CrmLead } from "./crm-client";
@@ -63,16 +66,43 @@ export function matchCrmHospital(candidates: CrmHospital[], name: string, city: 
 }
 
 /** A failed look-up never holds the lead back: it is sent with the hospital named in its remark. */
-async function findCrmHospital(crm: CrmClient, enquiry: Enquiry): Promise<CrmHospital | null> {
-  if (!enquiry.hospitalName) return null;
-  const words = nameWords(enquiry.hospitalName);
+async function findCrmHospital(crm: CrmClient, enquiry: Enquiry, typedName?: string): Promise<CrmHospital | null> {
+  // a hospital typed on the visa letter form is matched the same careful way as a listed one
+  const name = enquiry.hospitalName || typedName;
+  if (!name) return null;
+  const words = nameWords(name);
   const term = words.filter((word) => word.length >= 3).sort((a, b) => b.length - a.length)[0] ?? words[0];
   if (!term) return null;
   try {
-    return matchCrmHospital(await crm.hospitals(term), enquiry.hospitalName, enquiry.hospitalCity);
+    return matchCrmHospital(await crm.hospitals(term), name, enquiry.hospitalCity);
   } catch {
     return null;
   }
+}
+
+/**
+ * The CRM lead's visa fields, filled from a visa letter request: the patient's passport, date of birth and
+ * gender, the number of attendants and the Visa Info data (patient and attendants), exactly where staff look.
+ */
+export function visaFields(visa: VisaDetails | null, patient: { name: string; phone: string; email: string | null }, country: string | undefined) {
+  if (!visa) return {};
+  const person = (p: { givenName: string; surname: string; passportNo: string; dateOfBirth: string }) =>
+    ({ givenName: p.givenName, surname: p.surname, passportNo: p.passportNo, dateOfBirth: p.dateOfBirth });
+  return {
+    ...(visa.patient.passportNo ? { passportNumber: visa.patient.passportNo } : {}),
+    ...(visa.patient.dateOfBirth ? { dateOfBirth: visa.patient.dateOfBirth } : {}),
+    ...(visa.patient.gender ? { gender: visa.patient.gender } : {}),
+    numberOfAttendants: visa.attendants.length,
+    ...(visa.travelDate ? { estimatedTravelDate: visa.travelDate } : {}),
+    ...(visa.address ? { nativeAddress: visa.address } : {}),
+    visaLetterData: {
+      patient: {
+        ...person(visa.patient), gender: visa.patient.gender, nationality: country ?? "", address: visa.address,
+        contactNumber: patient.phone, email: patient.email ?? "",
+      },
+      attendants: visa.attendants.map((a) => ({ ...person(a), relationship: a.relationship, nationality: country ?? "" })),
+    },
+  };
 }
 
 export function buildCrmLead(
@@ -82,12 +112,15 @@ export function buildCrmLead(
   previousRef: string | null,
   includeEmail: boolean,
   crmHospital: CrmHospital | null = null,
+  context: EnquiryContext | null = null,
+  visa: VisaDetails | null = null,
 ) {
   // coordinators work in English
   const content = getMtContent("en");
   const treatment = content.treatments.items.find((item) => item.id === enquiry.treatment)?.title
     ?? (enquiry.treatment === "other" ? content.treatments.other : content.treatments.notSure);
-  const country = content.countries.find((item) => item.id === enquiry.country)?.name;
+  // the six listed countries have their own names; any other country is stored as its two-letter code
+  const country = content.countries.find((item) => item.id === enquiry.country)?.name ?? findCountry(enquiry.country)?.name;
   const channel = content.dialogs.contactStep.channels[enquiry.channel as keyof typeof content.dialogs.contactStep.channels];
   const needs = enquiry.needs.map((id) => content.services.items.find((item) => item.id === id)?.title ?? id);
   const callTime = enquiry.preferredTime ? `${enquiry.preferredTime} ${enquiry.timeZone ?? ""}`.trim() : undefined;
@@ -97,8 +130,11 @@ export function buildCrmLead(
   const notes = [
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
     enquiry.phoneVerified ? null : "NUMBER NOT VERIFIED (no WhatsApp code): confirm it on the first call",
+    visa ? `VISA LETTER REQUEST (${1 + visa.attendants.length} ${visa.attendants.length ? "people" : "person"}${visa.hospitalName ? `, hospital: ${visa.hospitalName}` : ""}${visa.patient.passportNo ? "" : "; passport not given yet: ask on the first call"})` : null,
     `Website ${enquiry.ref}`,
     treatment,
+    context?.need ? `Need: ${NEED_LABEL[context.need]}` : null,
+    context?.doctorName ? `Doctor: ${context.doctorName}` : null,
     enquiry.hospitalName
       ? `Hospital: ${enquiry.hospitalName}${enquiry.hospitalCity ? `, ${enquiry.hospitalCity}` : ""}${crmHospital ? "" : " (not matched in CRM: please choose it)"}`
       : null,
@@ -122,12 +158,15 @@ export function buildCrmLead(
     preferredLanguage: findMtLanguage(enquiry.language)?.name ?? enquiry.language,
     lang: enquiry.language,
     source: "website",
-    status: "new",
+    status: visa ? "visa_letter_requested" : "new",
     notes,
+    ...visaFields(visa, patient, country),
     utmParams: {
       web_ref: enquiry.ref,
       channel: "medical_tourism",
       phone_verified: enquiry.phoneVerified,
+      // first, so what the enquiry row itself holds (below) wins where both have a value
+      ...contextToSource(context),
       ...(enquiry.hospitalName ? { hospital: enquiry.hospitalName } : {}),
       ...(match === "requery" ? { requery: true, is_duplicate: true, previous_ref: previousRef } : {}),
       ...(match === "shared_phone" ? { shared_phone_with: previousRef } : {}),
@@ -140,7 +179,28 @@ export function buildCrmLead(
   };
 }
 
-async function send(crm: CrmClient, enquiry: Enquiry) {
+/** What the enquiry said about itself (need, doctor, page, ad click ids). A failed read never holds the lead back. */
+async function loadContext(db: MtDb, enquiryId: string): Promise<EnquiryContext | null> {
+  try {
+    const [event] = await db.select({ detail: mtEnquiryEvents.detail }).from(mtEnquiryEvents)
+      .where(and(eq(mtEnquiryEvents.enquiryId, enquiryId), eq(mtEnquiryEvents.type, "context"))).limit(1);
+    return event?.detail ? parseContextLine(event.detail) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The visa letter details, decrypted. Unlike the context, a read failure must stop the send: the lead would miss its passports. */
+async function loadVisa(db: MtDb, enquiryId: string): Promise<VisaDetails | null> {
+  const [event] = await db.select({ noteEnc: mtEnquiryEvents.noteEnc }).from(mtEnquiryEvents)
+    .where(and(eq(mtEnquiryEvents.enquiryId, enquiryId), eq(mtEnquiryEvents.type, "visa"))).limit(1);
+  if (!event?.noteEnc) return null;
+  const parsed = visaDetailsSchema.safeParse(JSON.parse(decrypt(event.noteEnc)));
+  if (!parsed.success) throw new CrmError("The visa letter details could not be read");
+  return parsed.data;
+}
+
+async function send(db: MtDb, crm: CrmClient, enquiry: Enquiry) {
   const patient = {
     name: decrypt(enquiry.nameEnc),
     phone: decrypt(enquiry.phoneEnc),
@@ -161,12 +221,14 @@ async function send(crm: CrmClient, enquiry: Enquiry) {
   const previousRef = (samePerson ?? sharing[0])?.refId ?? null;
   const match: CrmMatch = samePerson ? "requery" : sharing.length ? "shared_phone" : "new";
 
-  const crmHospital = await findCrmHospital(crm, enquiry);
+  const context = await loadContext(db, enquiry.id);
+  const visa = await loadVisa(db, enquiry.id);
+  const crmHospital = await findCrmHospital(crm, enquiry, visa?.hospitalName);
   let force = sharing.length > 0;
   let includeEmail = true;
   // at most one more try for each of the two duplicate checks
   for (let attempt = 0; attempt < 3; attempt++) {
-    const result = await crm.create({ ...buildCrmLead(enquiry, patient, match, previousRef, includeEmail, crmHospital), ...(force ? { force: true } : {}) });
+    const result = await crm.create({ ...buildCrmLead(enquiry, patient, match, previousRef, includeEmail, crmHospital, context, visa), ...(force ? { force: true } : {}) });
     if (result.ok) return { id: result.id, refId: result.refId, match, previousRef };
     // the CRM compares the number without its country code, so another patient can trigger this
     if (result.duplicate === "phone") force = true;
@@ -194,7 +256,7 @@ export async function deliverEnquiry(db: MtDb, crm: CrmClient, enquiryId: string
   if (!enquiry) return "skipped";
 
   try {
-    const lead = await send(crm, enquiry);
+    const lead = await send(db, crm, enquiry);
     // best effort: a file that cannot go now is retried by the scheduled cycle
     await deliverFiles(db, crm, enquiryId, lead.id, enquiry.ref, now).catch(() => 0);
     await db.update(mtCrmDeliveries).set({

@@ -1,7 +1,7 @@
 import { after, type NextRequest } from "next/server";
 
 import { db } from "@/db/client";
-import { mtCrmQueueEnabled, mtCrmSettings } from "@/lib/medical-tourism/config";
+import { MT_WHATSAPP_NUMBER, mtCrmQueueEnabled, mtCrmSettings } from "@/lib/medical-tourism/config";
 import { createCrmClient } from "@/lib/medical-tourism/server/crm-client";
 import { deliverEnquiry } from "@/lib/medical-tourism/server/crm-delivery";
 import { AppError } from "@/lib/errors/app-error";
@@ -35,5 +35,5 @@ export const POST = (req: NextRequest) =>
     if (queueForCrm && id && settings) {
       after(() => deliverEnquiry(db, createCrmClient(settings), id).catch(() => console.error("[medical-tourism] CRM delivery could not run")));
     }
-    return { ref };
+    return { ref, whatsapp: MT_WHATSAPP_NUMBER };
   });
