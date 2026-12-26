@@ -4,14 +4,16 @@ import Link from "next/link";
 
 import { useTranslations } from "@/i18n/LocaleContext";
 
-const QUESTIONS = [["abroad.q1", "abroad.a1"], ["abroad.q2", "abroad.a2"], ["abroad.q3", "abroad.a3"]] as const;
+const DOCTOR_QUESTIONS = [["abroad.q1", "abroad.a1"], ["abroad.q2", "abroad.a2"], ["abroad.q3", "abroad.a3"]] as const;
+const HOSPITAL_QUESTIONS = [["abroad.hospitalQ1", "abroad.hospitalA1"], ["abroad.q2", "abroad.a2"], ["abroad.q3", "abroad.a3"]] as const;
 
 /**
  * Plain, crawlable answers for patients who live outside India (the questions people type into search).
  * The same words are published as FAQ markup by the doctor page. Open to everyone: nothing here needs a login.
  */
-export function AbroadSection() {
+export function AbroadSection({ kind = "doctor" }: { kind?: "doctor" | "hospital" }) {
   const { t } = useTranslations();
+  const QUESTIONS = kind === "hospital" ? HOSPITAL_QUESTIONS : DOCTOR_QUESTIONS;
   return (
     <section aria-labelledby="abroad-title" className="mx-auto w-full max-w-5xl px-4 pb-28 pt-8">
       <h2 id="abroad-title" className="text-xl font-bold text-slate-900">{t("abroad.title")}</h2>

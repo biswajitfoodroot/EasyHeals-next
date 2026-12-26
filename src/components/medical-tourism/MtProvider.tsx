@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { dictionaries, type Locale } from "@/i18n/translations";
 import { useTranslations } from "@/i18n/LocaleContext";
 import { trackSiteEvent } from "@/lib/analytics-events";
 import { captureAttribution, type Attribution } from "@/lib/attribution";
@@ -70,7 +71,7 @@ export function MtProvider({ children }: { children: React.ReactNode }) {
   const [dialog, setDialog] = useState<MtDialog>(null);
   const pathname = usePathname();
   const router = useRouter();
-  const { locale: siteLocale } = useTranslations();
+  const { locale: siteLocale, setLocale } = useTranslations();
   // captured once, from the page the visitor arrived on
   const arrival = useRef<Attribution>({});
   useEffect(() => {
@@ -103,6 +104,13 @@ export function MtProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.removeAttribute("dir");
     };
   }, [pathname, siteLocale]);
+
+  // Keep the rest of the site (for example /visa-letter) in the language chosen on this page
+  useEffect(() => {
+    const code = mtLanguageFromPath(pathname).code;
+    if (code !== siteLocale && code in dictionaries) setLocale(code as Locale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const updateDraft = useCallback((patch: Partial<EnquiryDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
   const closeDialog = useCallback(() => setDialog(null), []);

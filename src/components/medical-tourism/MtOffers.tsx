@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 
-import { useTranslations } from "@/i18n/LocaleContext";
+import { dictionaries, getTranslation } from "@/i18n/translations";
 import { trackSiteEvent } from "@/lib/analytics-events";
 
+import { useMt } from "./MtProvider";
 import { DialogButton } from "./MtSections";
 
 const card = "flex min-h-[72px] flex-1 flex-col justify-center rounded-xl border border-emerald-200 bg-white px-4 py-3 text-left shadow-sm";
@@ -14,7 +15,10 @@ const card = "flex min-h-[72px] flex-1 flex-col justify-center rounded-xl border
  * the free visa letter (its own page), a free report review and a cost estimate in rupees.
  */
 export function MtOffers() {
-  const { t } = useTranslations();
+  // the page language comes from the URL, not from the site language cookie
+  const { language } = useMt();
+  const dict = (dictionaries as Record<string, (typeof dictionaries)["en"]>)[language] ?? dictionaries.en;
+  const t = (path: string) => getTranslation(dict, path);
   return (
     <ul className="my-4 grid gap-3 sm:grid-cols-3" aria-label={t("offers.label")} style={{ listStyle: "none", padding: 0 }}>
       <li className="flex">

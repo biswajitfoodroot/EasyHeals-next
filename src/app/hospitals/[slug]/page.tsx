@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 
+import { AbroadSection } from "@/components/profiles/AbroadSection";
 import { HospitalProfileClient } from "@/components/profiles/HospitalProfileClient";
+import { dictionaries } from "@/i18n/translations";
 import { hospitalContact } from "@/lib/network-contact";
 import { networkHospitalMatches } from "@/lib/network-match";
 import { getHospitalProfileBySlug } from "@/lib/profile-data";
@@ -100,6 +102,16 @@ export default async function HospitalDetailPage({ params }: Params) {
 
   const jsonLd = [
     buildHospitalJsonLd(isNetwork ? { ...hospital, phone: null, email: null } : hospital),
+    // the visible "consulting from abroad" answers, in English for search engines
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: ([["hospitalQ1", "hospitalA1"], ["q2", "a2"], ["q3", "a3"]] as const).map(([q, a]) => ({
+        "@type": "Question",
+        name: dictionaries.en.abroad[q],
+        acceptedAnswer: { "@type": "Answer", text: dictionaries.en.abroad[a] },
+      })),
+    },
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "Hospitals", url: absoluteUrl("/hospitals") },
@@ -114,6 +126,7 @@ export default async function HospitalDetailPage({ params }: Params) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <HospitalProfileClient data={{ ...profile, hospital: shownHospital, networkTierCode, networkMatches }} />
+      <AbroadSection kind="hospital" />
     </>
   );
 }

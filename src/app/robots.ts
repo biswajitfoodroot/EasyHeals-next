@@ -7,7 +7,13 @@ import { SITE_URL } from "@/lib/site-url";
 const PRIVATE = ["/admin", "/dashboard", "/provider-management", "/portal"];
 
 // AI search and answer tools may read the public site on purpose (plan item 19)
-const AI_CRAWLERS = ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Google-Extended"];
+// Meta, Amazon, Apple, Common Crawl and DuckDuckGo's assistant were added on 26 Dec 2026 so patients abroad can find the site
+// through more assistants. Only crawlers that identify themselves and respect this file are listed; the rest are
+// handled by the host's bot protection and the rate limits on public forms (the file is a request, not a lock).
+const AI_CRAWLERS = [
+  "GPTBot", "ChatGPT-User", "OAI-SearchBot", "PerplexityBot", "Perplexity-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Google-Extended",
+  "Applebot", "Applebot-Extended", "Amazonbot", "CCBot", "meta-externalagent", "meta-externalfetcher", "FacebookBot", "DuckAssistBot", "MistralAI-User",
+];
 
 export default function robots(): MetadataRoute.Robots {
   return {

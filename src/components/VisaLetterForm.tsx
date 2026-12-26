@@ -12,9 +12,9 @@ import { sendEnquiry, uploadEnquiryFile } from "@/lib/enquiry-client";
 import { MT_UPLOAD_ACCEPT, MT_UPLOAD_MAX_BYTES } from "@/lib/medical-tourism/uploads";
 import { VISA_GENDERS, VISA_MAX_ATTENDANTS, VISA_MAX_FILES, VISA_RELATIONSHIPS, type VisaFileKind } from "@/lib/medical-tourism/visa-request";
 
-const field = "w-full min-h-[48px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:ring-emerald-600";
+const field = "w-full min-h-[48px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:border-[#1B8A4A] focus:ring-[#1B8A4A]";
 const label = "mb-1 block text-sm font-semibold text-slate-700";
-const heading = "text-sm font-bold uppercase tracking-wide text-slate-500";
+const heading = "font-display text-base font-bold text-[#136836]";
 
 const FOREIGN = COUNTRIES.filter((country) => country.code !== INDIA.code);
 
@@ -28,6 +28,8 @@ type Props = {
   hospitalName?: string;
   /** shown inside the booking popup rather than on its own page */
   onClose?: () => void;
+  /** the page shows its own heading */
+  hideHeader?: boolean;
 };
 
 /**
@@ -35,7 +37,7 @@ type Props = {
  * Goes through the Medical Tourism enquiry, so it reaches the CRM with every visa field filled
  * (passport, attendants, hospital, travel date) and the files in the lead's Docs tab.
  */
-export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }: Props) {
+export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose, hideHeader }: Props) {
   const { t, locale } = useTranslations();
   const [country, setCountry] = useState<Country>(FOREIGN[0]);
   const [patient, setPatient] = useState<Person>(blankPerson());
@@ -198,11 +200,13 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
 
   return (
     <form onSubmit={submit} noValidate dir={locale === "ar" ? "rtl" : "ltr"} className="space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">{t("vil.title")}</h2>
-        <p className="mt-1 text-sm text-slate-600">{t("vil.intro")}</p>
-        <p className="mt-1 text-sm font-semibold text-emerald-800">{t("guest.visaNote")}</p>
-      </div>
+      {!hideHeader && (
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">{t("vil.title")}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t("vil.intro")}</p>
+          <p className="mt-1 text-sm font-semibold text-emerald-800">{t("guest.visaNote")}</p>
+        </div>
+      )}
 
       <fieldset className="space-y-3">
         <legend className={heading}>{t("vil.patientHeading")}</legend>
@@ -222,7 +226,7 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
         </div>
       </fieldset>
 
-      <details className="rounded-xl border border-slate-200 p-3" open={Boolean(hospitalName)}>
+      <details className="rounded-xl border border-[#d0e4d8] bg-[#f4fbf7] p-3" open={Boolean(hospitalName)}>
         <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold text-emerald-800">{t("vil.moreDetails")}</summary>
       <div className="mt-2 space-y-5">
       <fieldset className="space-y-3">
@@ -295,7 +299,7 @@ export function VisaLetterForm({ doctorName, hospitalId, hospitalName, onClose }
 
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
 
-      <button type="submit" disabled={busy} className="min-h-[48px] w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-60">
+      <button type="submit" disabled={busy} className="min-h-[48px] w-full rounded-lg bg-[#1B8A4A] px-4 py-3 text-base font-bold text-white shadow-md hover:bg-[#136836] disabled:opacity-60">
         {busy ? t("enquiry.sending") : t("vil.submit")}
       </button>
       {onClose && <button type="button" onClick={onClose} className="min-h-[44px] w-full text-sm text-slate-500">{t("common.cancel")}</button>}

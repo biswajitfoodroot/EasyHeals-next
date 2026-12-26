@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { db } from "@/db/client";
 import { hospitals } from "@/db/schema";
+import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 const requestSchema = z.object({
   name: z.string().min(2).max(180),
@@ -11,7 +12,10 @@ const requestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const payload = await req.json();
+  // a public search: a person types a few times a minute, a scraper does not
+  const limited = await rateLimitResponse(req, "register_check", 30, 60);
+  if (limited) return limited;
+  const payload = await req.json().catch(() => null);
   const parsed = requestSchema.safeParse(payload);
 
   if (!parsed.success) {
