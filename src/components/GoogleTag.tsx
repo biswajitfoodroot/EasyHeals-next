@@ -24,7 +24,7 @@ export function trackEnquiryConversion(): void {
  * Paste the "WhatsApp click" conversion label from Google Ads here (the part after the slash in
  * AW-10806150083/XXXX). Until it is set, the click is only sent as a plain "whatsapp_click" event.
  */
-export const WHATSAPP_CONVERSION_LABEL = "";
+export const WHATSAPP_CONVERSION_LABEL = "Cm64CK3E5tUdEMOH46Ao";
 
 /** Counts one WhatsApp chat start. Sends no name, phone or health detail. */
 export function trackWhatsAppClick(): void {
