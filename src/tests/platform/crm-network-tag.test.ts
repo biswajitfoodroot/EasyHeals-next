@@ -23,6 +23,11 @@ describe("CRM lead tag for hospitals outside the network", () => {
     expect(inside.notes).not.toContain("Offer doctors");
   });
 
+  it("says so when no network hospital is near", () => {
+    const lead = buildDomesticLead({ ...base, notInNetwork: true, suggestions: [] }, null, null, "new");
+    expect(lead.notes).toContain("Asked for Rest Hospital (not in network): no network hospital within 300 km");
+  });
+
   it("adds nothing for a network hospital", () => {
     const lead = buildDomesticLead({ ...base, notInNetwork: false, suggestions: [] }, null, null, "new");
     expect(lead.notes).not.toContain("not in network");

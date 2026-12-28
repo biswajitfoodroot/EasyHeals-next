@@ -158,7 +158,21 @@ export type NetworkMatchCard = {
   /** hospitals: two or three main procedures */
   procedures: string[];
   reason: MatchReason;
+  /** distance from the place asked about, when both have coordinates */
+  km?: number | null;
+  /** in the same state as the place asked about */
+  sameState?: boolean;
 };
+
+/** Farthest a hospital or doctor may be and still be offered as "near". */
+export const MAX_OFFER_KM = 300;
+
+/** Same city, within {@link MAX_OFFER_KM}, or (with no coordinates) in the same state. */
+export function isNearEnough(card: Pick<NetworkMatchCard, "reason" | "km" | "sameState">): boolean {
+  if (card.reason.kind === "speciality-city") return true;
+  if (card.km != null) return card.km <= MAX_OFFER_KM;
+  return Boolean(card.sameState);
+}
 
 const TIER_RANK: Record<string, number> = { premium: 0, partner: 1, basic: 2 };
 const tierRank = (tier: string | null) => TIER_RANK[tier ?? ""] ?? 3;
@@ -237,7 +251,7 @@ function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, l
     ),
   );
 
-  return scored.slice(0, limit).map(({ candidate, shared, sameCity, exact }) => {
+  return scored.slice(0, limit).map(({ candidate, shared, sameCity, exact, sameState }) => {
     const speciality = index.titles.get(shared[0] ?? "") ?? candidate.card.speciality ?? "";
     const reason: MatchReason = treatment && exact
       ? { kind: "treatment", treatment, city: candidate.card.city }
@@ -246,7 +260,7 @@ function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, l
         : candidate.km !== null
           ? { kind: "speciality-near", speciality, city: candidate.card.city, km: candidate.km }
           : { kind: "speciality", speciality, city: candidate.card.city };
-    return { ...candidate.card, speciality: speciality || candidate.card.speciality, reason };
+    return { ...candidate.card, speciality: speciality || candidate.card.speciality, reason, km: candidate.km, sameState };
   });
 }
 

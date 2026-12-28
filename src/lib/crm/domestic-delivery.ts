@@ -22,7 +22,7 @@ import { decryptPhone } from "@/lib/security/encryption";
 import { ENQUIRY_CONTEXT_EVENT, ENQUIRY_SOURCE } from "@/lib/domestic-enquiry";
 import { contextToSource, NEED_LABEL, type EnquiryContext } from "@/lib/enquiry-context";
 import { networkHospitalIds } from "@/lib/network-contact";
-import { networkDoctorMatches, networkHospitalMatches } from "@/lib/network-match";
+import { isNearEnough, MAX_OFFER_KM, networkDoctorMatches, networkHospitalMatches } from "@/lib/network-match";
 import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
 
 type Db = typeof AppDb;
@@ -96,7 +96,7 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
   const notes = [
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
     details.kind === "appointment" ? `Website appointment request ${details.ref}` : `Website callback request ${details.ref}`,
-    details.notInNetwork && details.hospitalName ? `Asked for ${details.hospitalName} (not in network)${details.suggestions?.length ? `: offer ${details.suggestions.join("; ")}` : ""}` : null,
+    details.notInNetwork && details.hospitalName ? `Asked for ${details.hospitalName} (not in network)${details.suggestions?.length ? `: offer ${details.suggestions.join("; ")}` : `: no network hospital within ${MAX_OFFER_KM} km`}` : null,
     details.notInNetwork && details.doctorSuggestions?.length ? `Offer doctors: ${details.doctorSuggestions.join("; ")}` : null,
     details.hospitalName ? `Hospital: ${details.hospitalName}${details.hospitalCity ? `, ${details.hospitalCity}` : ""}${hospital ? "" : " (not matched in CRM: please choose it)"}` : null,
     details.context?.need ? `Need: ${NEED_LABEL[details.context.need]}` : null,
@@ -230,11 +230,11 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
       notInNetwork = !(await networkHospitalIds(db, [hospitalId])).has(hospitalId);
       if (notInNetwork) {
         const matches = await networkHospitalMatches(db, { hospitalId, city: hospital.city ?? null, state: hospital.state ?? null, latitude: hospital.latitude, longitude: hospital.longitude, departments: hospital.specialties ?? [], limit: 3 });
-        suggestions = matches.map((m) => (m.city ? `${m.name} (${m.city})` : m.name));
+        suggestions = matches.filter(isNearEnough).map((m) => (m.city ? `${m.name} (${m.city})` : m.name));
         // doctors of the same speciality and similar experience, nearest to the hospital asked for
         if (doctor?.specialization) {
           const docs = await networkDoctorMatches(db, { doctorId: doctor.id, city: hospital.city ?? null, state: hospital.state ?? null, latitude: hospital.latitude, longitude: hospital.longitude, years: doctor.years ?? null, specialization: doctor.specialization, limit: 3 });
-          doctorSuggestions = docs.map((d) => `${d.name} (${[d.speciality, d.yearsOfExperience ? `${d.yearsOfExperience} yrs` : null, d.hospitalName, d.city].filter(Boolean).join(", ")})`);
+          doctorSuggestions = docs.filter(isNearEnough).map((d) => `${d.name} (${[d.speciality, d.yearsOfExperience ? `${d.yearsOfExperience} yrs` : null, d.hospitalName, d.city].filter(Boolean).join(", ")})`);
         }
       }
     } catch {

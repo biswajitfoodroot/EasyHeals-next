@@ -9,6 +9,7 @@ import {
   buildSpecialityIndex,
   compareCandidates,
   distanceKm,
+  isNearEnough,
   networkDoctorMatches,
   networkHospitalMatches,
   networkHospitalsForTreatment,
@@ -84,6 +85,14 @@ describe("ranking", () => {
     expect(compareCandidates({ ...base, sameState: true }, { ...base, km: 900 })).toBeLessThan(0);
     expect(compareCandidates({ ...base, km: 40 }, { ...base, sameState: true })).toBeLessThan(0);
     expect(compareCandidates({ ...base, yearsGap: 2, years: 12 }, { ...base, yearsGap: 9, years: 25 })).toBeLessThan(0);
+  });
+  it("treats the same city, up to 300 km, or the same state without coordinates as near", () => {
+    const card = (reason: object, km: number | null, sameState = false) => ({ reason, km, sameState }) as never;
+    expect(isNearEnough(card({ kind: "speciality-city" }, null))).toBe(true);
+    expect(isNearEnough(card({ kind: "speciality-near" }, 250))).toBe(true);
+    expect(isNearEnough(card({ kind: "speciality-near" }, 420))).toBe(false);
+    expect(isNearEnough(card({ kind: "speciality" }, null, true))).toBe(true);
+    expect(isNearEnough(card({ kind: "speciality" }, null, false))).toBe(false);
   });
   it("measures distance, and says nothing when a place has no coordinates", () => {
     expect(distanceKm({ lat: 18.52, lng: 73.86 }, { lat: 19.07, lng: 72.88 })).toBeGreaterThan(100); // Pune to Mumbai
