@@ -15,6 +15,14 @@ describe("CRM lead tag for hospitals outside the network", () => {
     expect(lead.notes.indexOf("Asked for")).toBeLessThan(lead.notes.indexOf("Hospital:"));
   });
 
+  it("lists network doctors to offer, only when the hospital is outside the network", () => {
+    const doctors = ["Dr Rao (Cardiology, 15 yrs, Apollo, Bhubaneswar)"];
+    const out = buildDomesticLead({ ...base, notInNetwork: true, suggestions: [], doctorSuggestions: doctors }, null, null, "new");
+    expect(out.notes).toContain("Offer doctors: Dr Rao (Cardiology, 15 yrs, Apollo, Bhubaneswar)");
+    const inside = buildDomesticLead({ ...base, notInNetwork: false, doctorSuggestions: doctors }, null, null, "new");
+    expect(inside.notes).not.toContain("Offer doctors");
+  });
+
   it("adds nothing for a network hospital", () => {
     const lead = buildDomesticLead({ ...base, notInNetwork: false, suggestions: [] }, null, null, "new");
     expect(lead.notes).not.toContain("not in network");

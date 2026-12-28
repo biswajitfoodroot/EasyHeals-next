@@ -22,7 +22,7 @@ import { decryptPhone } from "@/lib/security/encryption";
 import { ENQUIRY_CONTEXT_EVENT, ENQUIRY_SOURCE } from "@/lib/domestic-enquiry";
 import { contextToSource, NEED_LABEL, type EnquiryContext } from "@/lib/enquiry-context";
 import { networkHospitalIds } from "@/lib/network-contact";
-import { networkHospitalMatches } from "@/lib/network-match";
+import { networkDoctorMatches, networkHospitalMatches } from "@/lib/network-match";
 import { markDocumentSent, sharedDocumentsFor, type SharedDocument } from "@/lib/appointment-documents";
 
 type Db = typeof AppDb;
@@ -83,6 +83,8 @@ export type RequestDetails = {
   notInNetwork?: boolean;
   /** two or three network hospitals that fit, for the advisor to offer */
   suggestions?: string[];
+  /** network doctors of the same speciality and similar experience, near the hospital asked for */
+  doctorSuggestions?: string[];
   /** what the enquiry said about itself: need, page, ad click ids (guest enquiries only) */
   context?: EnquiryContext | null;
 };
@@ -95,6 +97,7 @@ export function buildDomesticLead(details: RequestDetails, hospital: CrmHospital
     match === "requery" ? `RE-QUERY of ${previousRef}` : match === "shared_phone" ? `Shares a phone with ${previousRef}` : null,
     details.kind === "appointment" ? `Website appointment request ${details.ref}` : `Website callback request ${details.ref}`,
     details.notInNetwork && details.hospitalName ? `Asked for ${details.hospitalName} (not in network)${details.suggestions?.length ? `: offer ${details.suggestions.join("; ")}` : ""}` : null,
+    details.notInNetwork && details.doctorSuggestions?.length ? `Offer doctors: ${details.doctorSuggestions.join("; ")}` : null,
     details.hospitalName ? `Hospital: ${details.hospitalName}${details.hospitalCity ? `, ${details.hospitalCity}` : ""}${hospital ? "" : " (not matched in CRM: please choose it)"}` : null,
     details.context?.need ? `Need: ${NEED_LABEL[details.context.need]}` : null,
     details.doctorName || details.context?.doctorName ? `Doctor: ${details.doctorName ?? details.context?.doctorName}` : null,
@@ -201,20 +204,38 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
   }
   if (digits(phone).length < 7) return { outcome: "unusable", reason: "the patient's phone number is not valid" };
 
-  const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, crmHospitalId: hospitals.crmHospitalId, specialties: hospitals.specialties, latitude: hospitals.latitude, longitude: hospitals.longitude }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
-  const [doctor] = doctorId ? await db.select({ name: doctors.fullName }).from(doctors).where(eq(doctors.id, doctorId)).limit(1) : [];
+  const [hospital] = hospitalId ? await db.select({ name: hospitals.name, city: hospitals.city, state: hospitals.state, crmHospitalId: hospitals.crmHospitalId, specialties: hospitals.specialties, latitude: hospitals.latitude, longitude: hospitals.longitude }).from(hospitals).where(eq(hospitals.id, hospitalId)).limit(1) : [];
+  const doctorColumns = { id: doctors.id, name: doctors.fullName, specialization: doctors.specialization, years: doctors.yearsOfExperience };
+  let [doctor] = doctorId ? await db.select(doctorColumns).from(doctors).where(eq(doctors.id, doctorId)).limit(1) : [];
+  // a callback carries the doctor's name only: find the record (best effort), the one at the hospital first
+  const askedDoctor = context?.doctorName?.trim();
+  if (!doctor && askedDoctor) {
+    try {
+      const named = await db.select({ ...doctorColumns, hospitalId: doctors.hospitalId }).from(doctors).where(sql`lower(${doctors.fullName}) = lower(${askedDoctor})`).limit(5);
+      const found = named.find((row) => row.hospitalId === hospitalId) ?? named[0];
+      if (found) doctor = found;
+    } catch {
+      /* the lead goes out with the name alone */
+    }
+  }
 
   const documents = isLead ? [] : await sharedDocumentsFor(db, id);
 
   // a request for a hospital outside the network is tagged for the advisor, with network hospitals to offer
   let notInNetwork = false;
   let suggestions: string[] = [];
+  let doctorSuggestions: string[] = [];
   if (hospitalId && hospital) {
     try {
       notInNetwork = !(await networkHospitalIds(db, [hospitalId])).has(hospitalId);
       if (notInNetwork) {
-        const matches = await networkHospitalMatches(db, { hospitalId, city: hospital.city ?? null, latitude: hospital.latitude, longitude: hospital.longitude, departments: hospital.specialties ?? [], limit: 3 });
+        const matches = await networkHospitalMatches(db, { hospitalId, city: hospital.city ?? null, state: hospital.state ?? null, latitude: hospital.latitude, longitude: hospital.longitude, departments: hospital.specialties ?? [], limit: 3 });
         suggestions = matches.map((m) => (m.city ? `${m.name} (${m.city})` : m.name));
+        // doctors of the same speciality and similar experience, nearest to the hospital asked for
+        if (doctor?.specialization) {
+          const docs = await networkDoctorMatches(db, { doctorId: doctor.id, city: hospital.city ?? null, state: hospital.state ?? null, latitude: hospital.latitude, longitude: hospital.longitude, years: doctor.years ?? null, specialization: doctor.specialization, limit: 3 });
+          doctorSuggestions = docs.map((d) => `${d.name} (${[d.speciality, d.yearsOfExperience ? `${d.yearsOfExperience} yrs` : null, d.hospitalName, d.city].filter(Boolean).join(", ")})`);
+        }
       }
     } catch {
       notInNetwork = false; // a failed look-up never holds the lead back
@@ -241,6 +262,7 @@ export async function loadRequest(db: Db, topic: string, payload: Record<string,
       documents,
       notInNetwork,
       suggestions,
+      doctorSuggestions,
       context,
     },
   };

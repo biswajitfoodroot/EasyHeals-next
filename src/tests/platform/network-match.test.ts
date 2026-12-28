@@ -79,6 +79,12 @@ describe("ranking", () => {
     expect(compareCandidates({ ...base, rating: 4.8 }, { ...base, rating: 4.1 })).toBeLessThan(0);
     expect(compareCandidates({ ...base, tier: "premium" }, { ...base, tier: "basic" })).toBeLessThan(0);
   });
+  it("counts the same state as near when there are no coordinates, and prefers the closest experience", () => {
+    expect(compareCandidates({ ...base, sameState: true }, base)).toBeLessThan(0);
+    expect(compareCandidates({ ...base, sameState: true }, { ...base, km: 900 })).toBeLessThan(0);
+    expect(compareCandidates({ ...base, km: 40 }, { ...base, sameState: true })).toBeLessThan(0);
+    expect(compareCandidates({ ...base, yearsGap: 2, years: 12 }, { ...base, yearsGap: 9, years: 25 })).toBeLessThan(0);
+  });
   it("measures distance, and says nothing when a place has no coordinates", () => {
     expect(distanceKm({ lat: 18.52, lng: 73.86 }, { lat: 19.07, lng: 72.88 })).toBeGreaterThan(100); // Pune to Mumbai
     expect(distanceKm({ lat: 18.52, lng: 73.86 }, { lat: null, lng: null })).toBeNull();

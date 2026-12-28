@@ -182,6 +182,8 @@ type Candidate = {
   card: Omit<NetworkMatchCard, "reason">;
   specialities: Set<string>;
   cityKey: string;
+  /** normalised state, for places with no coordinates */
+  stateKey?: string;
   km: number | null;
   lat?: number | null;
   lng?: number | null;
@@ -190,21 +192,29 @@ type Candidate = {
 };
 
 /** Sort key, best first. Exported for the tests. */
-export function compareCandidates(a: { sameCity: boolean; km: number | null; fit: number; years: number; rating: number | null; tier: string | null }, b: typeof a): number {
+export function compareCandidates(
+  a: { sameCity: boolean; sameState?: boolean; km: number | null; fit: number; years: number; yearsGap?: number | null; rating: number | null; tier: string | null },
+  b: typeof a,
+): number {
+  // no coordinates: a place in the same state still counts as near, one in another state as far
+  const reach = (item: typeof a) => item.km ?? (item.sameState ? 500 : 1e9);
   return (
     Number(b.sameCity) - Number(a.sameCity) ||
-    (a.km ?? 1e9) - (b.km ?? 1e9) ||
+    reach(a) - reach(b) ||
     b.fit - a.fit ||
+    // when the experience of the doctor asked for is known, the closest in years comes first
+    (a.yearsGap ?? 0) - (b.yearsGap ?? 0) ||
     b.years - a.years ||
     (b.rating ?? 0) - (a.rating ?? 0) ||
     tierRank(a.tier) - tierRank(b.tier)
   );
 }
 
-type Viewer = { city: string | null; lat?: number | null; lng?: number | null; specialities: Set<string>; weights?: Map<string, number> };
+type Viewer = { city: string | null; state?: string | null; years?: number | null; lat?: number | null; lng?: number | null; specialities: Set<string>; weights?: Map<string, number> };
 
 function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, limit: number, treatment?: string): NetworkMatchCard[] {
   const viewerCity = cityKey(viewer.city);
+  const viewerState = normalise(viewer.state ?? "");
   const weight = (id: string) => viewer.weights?.get(id) ?? 1;
   const scored = candidates
     .map((candidate) => {
@@ -213,15 +223,17 @@ function rank(candidates: Candidate[], viewer: Viewer, index: SpecialityIndex, l
       // a hospital that itself lists the treatment outranks one that only has its speciality
       const exact = !!treatment && !!candidate.offered?.has(normalise(treatment));
       const fit = shared.reduce((sum, id) => sum + weight(id), 0) + (exact ? 100 : 0);
-      return { candidate, shared, exact, fit, sameCity: !!viewerCity && candidate.cityKey === viewerCity };
+      const sameState = !!viewerState && candidate.stateKey === viewerState;
+      const yearsGap = viewer.years != null && candidate.card.yearsOfExperience != null ? Math.abs(candidate.card.yearsOfExperience - viewer.years) : null;
+      return { candidate, shared, exact, fit, sameCity: !!viewerCity && candidate.cityKey === viewerCity, sameState, yearsGap };
     })
     // someone must be a real match: a shared speciality, or (treatment pages) already filtered by the caller
     .filter((item) => treatment || item.shared.length > 0);
 
   scored.sort((a, b) =>
     compareCandidates(
-      { sameCity: a.sameCity, km: a.candidate.km, fit: a.fit, years: a.candidate.card.yearsOfExperience ?? 0, rating: a.candidate.card.rating, tier: a.candidate.card.tier },
-      { sameCity: b.sameCity, km: b.candidate.km, fit: b.fit, years: b.candidate.card.yearsOfExperience ?? 0, rating: b.candidate.card.rating, tier: b.candidate.card.tier },
+      { sameCity: a.sameCity, sameState: a.sameState, yearsGap: a.yearsGap, km: a.candidate.km, fit: a.fit, years: a.candidate.card.yearsOfExperience ?? 0, rating: a.candidate.card.rating, tier: a.candidate.card.tier },
+      { sameCity: b.sameCity, sameState: b.sameState, yearsGap: b.yearsGap, km: b.candidate.km, fit: b.fit, years: b.candidate.card.yearsOfExperience ?? 0, rating: b.candidate.card.rating, tier: b.candidate.card.tier },
     ),
   );
 
@@ -245,7 +257,7 @@ const networkWhere = and(eq(providerAgreements.status, "accepted"), isNotNull(pr
 async function loadNetworkHospitals(db: Db, index: SpecialityIndex, excludeId?: string): Promise<Candidate[]> {
   const rows = await db
     .select({
-      id: hospitals.id, slug: hospitals.slug, name: hospitals.name, city: hospitals.city, specialties: hospitals.specialties,
+      id: hospitals.id, slug: hospitals.slug, name: hospitals.name, city: hospitals.city, state: hospitals.state, specialties: hospitals.specialties,
       rating: hospitals.rating, reviewCount: hospitals.reviewCount, latitude: hospitals.latitude, longitude: hospitals.longitude,
       tier: providerAgreements.tierCode,
     })
@@ -269,6 +281,7 @@ async function loadNetworkHospitals(db: Db, index: SpecialityIndex, excludeId?: 
     return {
       specialities,
       cityKey: cityKey(row.city),
+      stateKey: normalise(row.state ?? ""),
       km: null,
       offered: new Set(names.map(normalise)),
       card: {
@@ -295,11 +308,11 @@ async function loadNetworkHospitals(db: Db, index: SpecialityIndex, excludeId?: 
 /** Network hospitals that fit a page about a hospital (its city and departments) or a treatment. */
 export async function networkHospitalMatches(
   db: Db,
-  input: { hospitalId?: string; city: string | null; latitude?: number | null; longitude?: number | null; departments: string[]; limit?: number },
+  input: { hospitalId?: string; city: string | null; state?: string | null; latitude?: number | null; longitude?: number | null; departments: string[]; limit?: number },
 ): Promise<NetworkMatchCard[]> {
   const index = await loadSpecialityIndex(db);
   const weights = specialityWeights(input.departments, index);
-  const viewer: Viewer = { city: input.city, lat: input.latitude, lng: input.longitude, specialities: new Set(weights.keys()), weights };
+  const viewer: Viewer = { city: input.city, state: input.state, lat: input.latitude, lng: input.longitude, specialities: new Set(weights.keys()), weights };
   if (viewer.specialities.size === 0) return [];
   const candidates = await loadNetworkHospitals(db, index, input.hospitalId);
   for (const candidate of candidates) {
@@ -311,17 +324,17 @@ export async function networkHospitalMatches(
 /** Network doctors with the same speciality as the doctor viewed, nearest first. */
 export async function networkDoctorMatches(
   db: Db,
-  input: { doctorId?: string; city: string | null; specialization: string | null; limit?: number },
+  input: { doctorId?: string; city: string | null; state?: string | null; latitude?: number | null; longitude?: number | null; years?: number | null; specialization: string | null; limit?: number },
 ): Promise<NetworkMatchCard[]> {
   const index = await loadSpecialityIndex(db);
-  const viewer: Viewer = { city: input.city, specialities: resolveSpecialities([input.specialization], index) };
+  const viewer: Viewer = { city: input.city, state: input.state, years: input.years, lat: input.latitude, lng: input.longitude, specialities: resolveSpecialities([input.specialization], index) };
   if (viewer.specialities.size === 0) return [];
 
   const rows = await db
     .select({
       id: doctors.id, slug: doctors.slug, name: doctors.fullName, specialization: doctors.specialization, languages: doctors.languages,
       years: doctors.yearsOfExperience, rating: doctors.rating, reviewCount: doctors.reviewCount,
-      hospitalName: hospitals.name, hospitalCity: hospitals.city, tier: providerAgreements.tierCode,
+      hospitalName: hospitals.name, hospitalCity: hospitals.city, hospitalState: hospitals.state, lat: hospitals.latitude, lng: hospitals.longitude, tier: providerAgreements.tierCode,
     })
     .from(doctors)
     .innerJoin(doctorHospitalAffiliations, eq(doctorHospitalAffiliations.doctorId, doctors.id))
@@ -347,7 +360,8 @@ export async function networkDoctorMatches(
   const candidates: Candidate[] = [...best.values()].map((row) => ({
     specialities: resolveSpecialities([row.specialization], index),
     cityKey: cityKey(row.hospitalCity),
-    km: null,
+    stateKey: normalise(row.hospitalState ?? ""),
+    km: distanceKm({ lat: viewer.lat, lng: viewer.lng }, { lat: row.lat, lng: row.lng }),
     card: {
       kind: "doctor" as const,
       id: row.id,
